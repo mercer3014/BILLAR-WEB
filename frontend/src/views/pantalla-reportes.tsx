@@ -100,72 +100,84 @@ export function PantallaReportes() {
 
   return (
     <Marco>
-      <header className="flex flex-col gap-4 print:hidden" id="reportes-controles">
-        <p className="text-sm text-[var(--sec)]">Indicadores, gráficos y tablas del periodo elegido.</p>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Rango de fechas">
-          {PRESETS_RANGO_REPORTE.map((p) => (
-            <Boton
-              key={p}
-              variante={preset === p ? 'primario' : 'secundario'}
-              className="min-h-11"
-              aria-pressed={preset === p}
-              onClick={() => cambiarPreset(p)}
+      <header className="flex flex-col gap-2 print:hidden" id="reportes-controles">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div
+              className="inline-flex flex-wrap border border-[var(--linf)] bg-[var(--sup)]"
+              role="group"
+              aria-label="Rango de fechas"
             >
-              {ETIQUETA_PRESET[p]}
+              {PRESETS_RANGO_REPORTE.map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  aria-pressed={preset === p}
+                  onClick={() => cambiarPreset(p)}
+                  className={[
+                    'min-h-[44px] border-l border-[var(--linf)] px-3 text-sm font-semibold first:border-l-0',
+                    preset === p ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
+                  ].join(' ')}
+                >
+                  {ETIQUETA_PRESET[p]}
+                </button>
+              ))}
+            </div>
+            {preset === 'personalizado' ? (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <CampoFecha etiqueta="Desde" valor={desde} onChange={setDesde} />
+                <span className="text-xs text-[var(--sec)]" aria-hidden>
+                  —
+                </span>
+                <CampoFecha etiqueta="Hasta" valor={hasta} onChange={setHasta} />
+              </div>
+            ) : (
+              <p className="text-xs text-[var(--sec)]">
+                {formatoDia(filtro.desde)}
+                {filtro.desde !== filtro.hasta ? ` — ${formatoDia(filtro.hasta)}` : ''}
+              </p>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            {puedeConsolidar ? (
+              <select
+                aria-label="Sucursal"
+                className="min-h-[44px] border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)]"
+                value={sucursalId ?? 'todas'}
+                onChange={(e) => setSucursalId(e.target.value as 'todas' | string)}
+              >
+                <option value="todas">Todas las sucursales</option>
+                {usuario.sucursalesDisponibles.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.nombre}
+                  </option>
+                ))}
+              </select>
+            ) : null}
+            <Boton variante="secundario" className="!px-3" disabled={exportando} onClick={() => void exportar()}>
+              Exportar CSV
             </Boton>
-          ))}
+            <Boton variante="secundario" className="!px-3" onClick={() => window.print()}>
+              Imprimir
+            </Boton>
+          </div>
         </div>
         {preset === 'personalizado' && desde > hasta ? (
-          <p className="text-sm text-[var(--ocupada)]" role="alert">
+          <p className="text-xs text-[var(--ocupada)]" role="alert">
             La fecha «Desde» no puede ser posterior a «Hasta».
           </p>
         ) : null}
-        {preset === 'personalizado' ? (
-          <div className="flex flex-wrap items-end gap-3">
-            <CampoFecha etiqueta="Desde" valor={desde} onChange={setDesde} />
-            <CampoFecha etiqueta="Hasta" valor={hasta} onChange={setHasta} />
-          </div>
-        ) : (
-          <p className="text-sm text-[var(--sec)]">
-            {formatoDia(filtro.desde)}
-            {filtro.desde !== filtro.hasta ? ` — ${formatoDia(filtro.hasta)}` : ''}
-          </p>
-        )}
-        {puedeConsolidar ? (
-          <label className="flex max-w-md flex-col gap-1 text-sm">
-            <span className="text-[var(--sec)]">Sucursal</span>
-            <select
-              className="min-h-11 border border-[var(--linf)] bg-[var(--bg)] px-3"
-              value={sucursalId ?? 'todas'}
-              onChange={(e) => setSucursalId(e.target.value as 'todas' | string)}
-            >
-              <option value="todas">Todas las sucursales</option>
-              {usuario.sucursalesDisponibles.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.nombre}
-                </option>
-              ))}
-            </select>
-          </label>
-        ) : null}
-        <div className="flex flex-wrap gap-2">
-          <Boton variante="secundario" className="min-h-11" disabled={exportando} onClick={() => void exportar()}>
-            Exportar CSV
-          </Boton>
-          <Boton variante="secundario" className="min-h-11" onClick={() => window.print()}>
-            Imprimir
-          </Boton>
-        </div>
       </header>
 
-      <div id="reportes-contenido" className="flex flex-col gap-8">
+      <div id="reportes-contenido" className="flex flex-col gap-3">
         {consulta.isLoading ? (
-          <p className="py-12 text-center text-[var(--sec)]" aria-busy="true">
+          <p className="py-10 text-center text-sm text-[var(--sec)]" aria-busy="true">
             Cargando reportes…
           </p>
         ) : consulta.error ? (
-          <div className="flex flex-col items-center gap-3 py-12 text-center">
-            <p className="text-[var(--sec)]">{consulta.error.message}</p>
+          <div className="flex flex-col items-center gap-3 py-10 text-center">
+            <p className="text-sm text-[var(--sec)]">{consulta.error.message}</p>
             <Boton variante="primario" onClick={() => void consulta.refetch()}>
               Reintentar
             </Boton>
@@ -183,104 +195,147 @@ function CuerpoReporte({ datos }: { datos: ReporteResumen }) {
 
   return (
     <>
-      <section className="flex flex-col gap-3" aria-labelledby="tit-ventas">
-        <h2 id="tit-ventas" className="text-lg font-semibold">
+      {/* Indicadores principales en grilla compacta */}
+      <section aria-labelledby="tit-ventas">
+        <h2 id="tit-ventas" className="sr-only">
           Ventas
         </h2>
         {vacioVentas ? (
-          <p className="text-sm text-[var(--sec)]">No hubo cobros confirmados ni pendientes en este rango.</p>
+          <p className="border border-[var(--lin)] bg-[var(--sup)] px-3 py-3 text-sm text-[var(--sec)]">
+            No hubo cobros confirmados ni pendientes en este rango.
+          </p>
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <dl className="grid grid-cols-2 gap-px border border-[var(--lin)] bg-[var(--lin)] sm:grid-cols-4">
             <Tarjeta titulo="Total cobrado" valor={formatoBs(datos.ventas.totalConfirmado)} />
-            <Tarjeta titulo="Pendiente de verificar" valor={formatoBs(datos.ventas.totalPendiente)} />
             <Tarjeta titulo="Tiempo" valor={formatoBs(datos.ventas.tiempoConsumo.tiempo)} />
             <Tarjeta titulo="Consumo" valor={formatoBs(datos.ventas.tiempoConsumo.consumo)} />
+            <Tarjeta titulo="Total bruto" valor={formatoBs(datos.ventas.totalBruto)} />
+            <Tarjeta titulo="Cobros" valor={String(datos.ventas.cantidadCobros)} />
+            <Tarjeta
+              titulo="Pendiente"
+              valor={formatoBs(datos.ventas.totalPendiente)}
+              acento={datos.ventas.totalPendiente > 0 ? 'var(--excedida)' : undefined}
+            />
             <Tarjeta titulo="Descuentos" valor={formatoBs(datos.ventas.descuentos)} />
             <Tarjeta
-              titulo="Cuentas anuladas"
+              titulo="Anuladas"
               valor={`${datos.ventas.anulaciones.cantidad} · ${formatoBs(datos.ventas.anulaciones.monto)}`}
             />
-            <Tarjeta titulo="Cobros" valor={String(datos.ventas.cantidadCobros)} />
-            <Tarjeta titulo="Total bruto" valor={formatoBs(datos.ventas.totalBruto)} />
-          </div>
+          </dl>
         )}
-        <GraficoBarrasMetodos ventas={datos.ventas.ventas} />
       </section>
 
-      <section className="flex flex-col gap-3" aria-labelledby="tit-mesas">
-        <h2 id="tit-mesas" className="text-lg font-semibold">
-          Mesas
-        </h2>
-        <MapaCalorMesas heatmap={datos.mesas.heatmap} />
-        <TablaReporte
-          filas={datos.mesas.porMesa}
-          vacio="No se registró uso de mesas en este rango."
-          columnas={[
-            { id: 'mesa', titulo: 'Mesa', valor: (m) => m.nombre, orden: (a, b) => a.nombre.localeCompare(b.nombre) },
-            { id: 'tipo', titulo: 'Tipo', valor: (m) => m.tipo },
-            {
-              id: 'min',
-              titulo: 'Tiempo',
-              alinear: 'derecha',
-              valor: (m) => formatoDuracion(m.minutosJugados),
-              orden: (a, b) => a.minutosJugados - b.minutosJugados,
-            },
-            {
-              id: 'fac',
-              titulo: 'Facturación',
-              alinear: 'derecha',
-              valor: (m) => formatoBs(m.facturacion),
-              orden: (a, b) => a.facturacion - b.facturacion,
-            },
-          ]}
-        />
-      </section>
+      {/* Gráficos lado a lado */}
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
+        <section
+          className="flex min-w-0 flex-col gap-2.5 border border-[var(--lin)] bg-[var(--sup)] p-3.5 lg:col-span-5"
+          aria-labelledby="tit-metodos"
+        >
+          <h2 id="tit-metodos" className="etiqueta text-[var(--sec)]">
+            Ventas por método
+          </h2>
+          <GraficoBarrasMetodos ventas={datos.ventas.ventas} />
+        </section>
 
-      <section className="flex flex-col gap-3" aria-labelledby="tit-prod">
-        <h2 id="tit-prod" className="text-lg font-semibold">
-          Productos
-        </h2>
-        <TablaReporte
-          filas={datos.productos.masVendidos}
-          vacio="No hubo ventas de productos en este rango."
-          columnas={[
-            { id: 'nom', titulo: 'Producto', valor: (p) => p.nombre, orden: (a, b) => a.nombre.localeCompare(b.nombre) },
-            {
-              id: 'cant',
-              titulo: 'Cantidad',
-              alinear: 'derecha',
-              valor: (p) => p.cantidad.toFixed(0),
-              orden: (a, b) => a.cantidad - b.cantidad,
-            },
-            {
-              id: 'venta',
-              titulo: 'Venta',
-              alinear: 'derecha',
-              valor: (p) => formatoBs(p.venta),
-              orden: (a, b) => a.venta - b.venta,
-            },
-            {
-              id: 'margen',
-              titulo: 'Margen',
-              alinear: 'derecha',
-              valor: (p) => formatoBs(p.margen),
-              orden: (a, b) => a.margen - b.margen,
-            },
-          ]}
-        />
-        <p className="text-sm text-[var(--sec)]">
-          Stock valorizado: {formatoBs(datos.productos.totalStockValorizado)}
-        </p>
-      </section>
+        <section
+          className="flex min-w-0 flex-col gap-2.5 border border-[var(--lin)] bg-[var(--sup)] p-3.5 lg:col-span-7"
+          aria-labelledby="tit-ocupacion"
+        >
+          <h2 id="tit-ocupacion" className="etiqueta text-[var(--sec)]">
+            Ocupación por hora y día
+          </h2>
+          <MapaCalorMesas heatmap={datos.mesas.heatmap} />
+        </section>
+      </div>
 
-      <section className="flex flex-col gap-3" aria-labelledby="tit-turnos">
-        <h2 id="tit-turnos" className="text-lg font-semibold">
-          Turnos
+      {/* Tablas de Mesas y Productos lado a lado */}
+      <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2">
+        <section
+          className="flex min-w-0 flex-col gap-2 border border-[var(--lin)] bg-[var(--sup)] p-3.5"
+          aria-labelledby="tit-mesas"
+        >
+          <h2 id="tit-mesas" className="etiqueta text-[var(--sec)]">
+            Por mesa
+          </h2>
+          <TablaReporte
+            filas={datos.mesas.porMesa}
+            vacio="No se registró uso de mesas en este rango."
+            columnas={[
+              { id: 'mesa', titulo: 'Mesa', valor: (m) => m.nombre, orden: (a, b) => a.nombre.localeCompare(b.nombre) },
+              { id: 'tipo', titulo: 'Tipo', valor: (m) => m.tipo },
+              {
+                id: 'min',
+                titulo: 'Tiempo',
+                alinear: 'derecha',
+                valor: (m) => formatoDuracion(m.minutosJugados),
+                orden: (a, b) => a.minutosJugados - b.minutosJugados,
+              },
+              {
+                id: 'fac',
+                titulo: 'Facturación',
+                alinear: 'derecha',
+                valor: (m) => formatoBs(m.facturacion),
+                orden: (a, b) => a.facturacion - b.facturacion,
+              },
+            ]}
+          />
+        </section>
+
+        <section
+          className="flex min-w-0 flex-col gap-2 border border-[var(--lin)] bg-[var(--sup)] p-3.5"
+          aria-labelledby="tit-prod"
+        >
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="tit-prod" className="etiqueta text-[var(--sec)]">
+              Por producto
+            </h2>
+            <p className="text-xs text-[var(--sec)]">
+              Stock valorizado: <span className="cifras-sm text-[var(--txt)]">{formatoBs(datos.productos.totalStockValorizado)}</span>
+            </p>
+          </div>
+          <TablaReporte
+            filas={datos.productos.masVendidos}
+            vacio="No hubo ventas de productos en este rango."
+            columnas={[
+              { id: 'nom', titulo: 'Producto', valor: (p) => p.nombre, orden: (a, b) => a.nombre.localeCompare(b.nombre) },
+              {
+                id: 'cant',
+                titulo: 'Cant.',
+                alinear: 'derecha',
+                valor: (p) => p.cantidad.toFixed(0),
+                orden: (a, b) => a.cantidad - b.cantidad,
+              },
+              {
+                id: 'venta',
+                titulo: 'Venta',
+                alinear: 'derecha',
+                valor: (p) => formatoBs(p.venta),
+                orden: (a, b) => a.venta - b.venta,
+              },
+              {
+                id: 'margen',
+                titulo: 'Margen',
+                alinear: 'derecha',
+                valor: (p) => formatoBs(p.margen),
+                orden: (a, b) => a.margen - b.margen,
+              },
+            ]}
+          />
+        </section>
+      </div>
+
+      {/* Cierres de turno */}
+      <section
+        className="flex min-w-0 flex-col gap-2 border border-[var(--lin)] bg-[var(--sup)] p-3.5"
+        aria-labelledby="tit-turnos"
+      >
+        <h2 id="tit-turnos" className="etiqueta text-[var(--sec)]">
+          Turnos cerrados
         </h2>
         <TablaReporte
           filas={datos.turnos.cierres}
           vacio="No hay cierres de turno en este rango."
-          minAnchoTabla="38rem"
+          minAnchoTabla="34rem"
           columnas={[
             {
               id: 'num',
@@ -312,12 +367,17 @@ function CuerpoReporte({ datos }: { datos: ReporteResumen }) {
   );
 }
 
-function Tarjeta({ titulo, valor }: { titulo: string; valor: string }) {
+function Tarjeta({ titulo, valor, acento }: { titulo: string; valor: string; acento?: string }) {
   return (
-    <article className="border border-[var(--lin)] bg-[var(--ele)] px-4 py-3">
-      <p className="text-xs text-[var(--sec)]">{titulo}</p>
-      <p className="mt-1 text-lg font-semibold tabular-nums">{valor}</p>
-    </article>
+    <div className="bg-[var(--sup)] px-3 py-2">
+      <dt className="etiqueta text-[var(--sec)]">{titulo}</dt>
+      <dd
+        className="cifras-lg mt-0.5 tabular-nums"
+        style={acento ? { color: acento } : undefined}
+      >
+        {valor}
+      </dd>
+    </div>
   );
 }
 
@@ -331,21 +391,19 @@ function CampoFecha({
   onChange: (v: string) => void;
 }) {
   return (
-    <label className="flex flex-col gap-1 text-sm">
-      <span className="text-[var(--sec)]">{etiqueta}</span>
-      <input
-        type="date"
-        className="min-h-11 border border-[var(--linf)] bg-[var(--bg)] px-3"
-        value={valor}
-        onChange={(e) => onChange(e.target.value)}
-      />
-    </label>
+    <input
+      type="date"
+      aria-label={etiqueta}
+      className="min-h-[44px] w-auto border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)]"
+      value={valor}
+      onChange={(e) => onChange(e.target.value)}
+    />
   );
 }
 
 function Marco({ children }: { children: React.ReactNode }) {
   return (
-    <div className="reportes-pantalla flex min-w-0 flex-1 flex-col gap-6 px-4 py-4 lg:px-6 lg:py-[18px] print:px-0">
+    <div className="reportes-pantalla flex min-w-0 flex-1 flex-col gap-3 px-4 py-3 lg:px-5 lg:py-4 print:px-0">
       {children}
     </div>
   );

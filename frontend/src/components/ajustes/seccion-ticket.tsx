@@ -85,78 +85,174 @@ export function SeccionTicket() {
   if (!datos) return null;
 
   return (
-    <MarcoAjustes titulo="Ticket e impresión" descripcion="Texto del comprobante y comportamiento de la impresora.">
-      <form
-        id="form-ticket"
-        noValidate
-        className="flex flex-col gap-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void guardar();
-        }}
-      >
-      <div className="grid gap-4 border border-[var(--linf)] bg-[var(--sup)] p-4 lg:grid-cols-2 lg:p-5">
-        <label className="flex min-h-[44px] flex-col gap-1 text-sm">
-          <span className="etiqueta texto-secundario">Ancho de papel</span>
-          <select
-            className="min-h-[44px] border border-[var(--linf)] bg-[var(--bg)] px-3"
-            value={datos.anchoPapel}
-            onChange={(e) => cambiar('anchoPapel', e.target.value as ConfiguracionTicketDetalle['anchoPapel'])}
-          >
-            <option value="MM80">80 mm</option>
-            <option value="MM58">58 mm</option>
-          </select>
-        </label>
-        <CampoTexto
-          etiqueta="Nombre del negocio"
-          variante="textoLibre"
-          valor={datos.nombreNegocio}
-          onCambio={(v) => cambiar('nombreNegocio', v)}
-          mensajeError={errores.nombreNegocio}
-        />
-        <CampoTexto
-          etiqueta="Encabezado"
-          variante="textoLibre"
-          valor={datos.encabezado ?? ''}
-          onCambio={(v) => cambiar('encabezado', v || null)}
-          mensajeError={errores.encabezado}
-        />
-        <CampoTexto
-          etiqueta="Pie"
-          variante="textoLibre"
-          valor={datos.pie ?? ''}
-          onCambio={(v) => cambiar('pie', v || null)}
-          mensajeError={errores.pie}
-        />
-        <CampoTexto
-          etiqueta="Nombre de impresora"
-          valor={datos.nombreImpresora ?? ''}
-          onCambio={(v) => cambiar('nombreImpresora', v || null)}
-          mensajeError={errores.nombreImpresora}
-        />
-        <div className="flex flex-col gap-2 lg:col-span-2">
-          <Casilla etiqueta="Mostrar documento en el ticket" activo={datos.mostrarDocumento} onCambio={(v) => cambiar('mostrarDocumento', v)} />
-          <Casilla etiqueta="Abrir gaveta al cobrar" activo={datos.abrirGaveta} onCambio={(v) => cambiar('abrirGaveta', v)} />
-          <Casilla etiqueta="Imprimir al cobrar" activo={datos.imprimirAlCobrar} onCambio={(v) => cambiar('imprimirAlCobrar', v)} />
-        </div>
-      </div>
-      <div className="flex flex-wrap justify-end gap-3">
-        <Boton
-          variante="fantasma"
-          type="button"
-          disabled={!borrador || guardando}
-          onClick={() => {
-            setBorrador(null);
-            setErrores({});
+    <MarcoAjustes titulo="Ticket e impresión" descripcion="Texto del comprobante, ancho de papel y vista previa.">
+      <div className="grid min-w-0 grid-cols-1 items-start gap-3 lg:grid-cols-12">
+        <form
+          id="form-ticket"
+          noValidate
+          className="flex min-w-0 flex-col border border-[var(--linf)] bg-[var(--sup)] lg:col-span-7"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void guardar();
           }}
         >
-          Descartar
-        </Boton>
-        <Boton type="submit" form="form-ticket" variante="primario" disabled={guardando} aria-busy={guardando}>
-          {guardando ? 'Guardando…' : 'Guardar'}
-        </Boton>
+          <div className="flex flex-col gap-3 p-4">
+            <CampoTexto
+              etiqueta="Nombre del negocio"
+              variante="textoLibre"
+              valor={datos.nombreNegocio}
+              onCambio={(v) => cambiar('nombreNegocio', v)}
+              mensajeError={errores.nombreNegocio}
+            />
+
+            <CampoTexto
+              etiqueta="Encabezado"
+              variante="textoLibre"
+              valor={datos.encabezado ?? ''}
+              onCambio={(v) => cambiar('encabezado', v || null)}
+              mensajeError={errores.encabezado}
+            />
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
+              <div className="flex flex-col gap-1.5 sm:col-span-5">
+                <span className="etiqueta texto-secundario">Ancho de papel</span>
+                <div className="grid grid-cols-2 border border-[var(--linf)] bg-[var(--bg)]" role="group" aria-label="Ancho de papel">
+                  {(
+                    [
+                      ['MM58', '58 mm'],
+                      ['MM80', '80 mm'],
+                    ] as const
+                  ).map(([valor, texto]) => {
+                    const activo = datos.anchoPapel === valor;
+                    return (
+                      <button
+                        key={valor}
+                        type="button"
+                        aria-pressed={activo}
+                        onClick={() => cambiar('anchoPapel', valor)}
+                        className={[
+                          'min-h-[44px] border-l border-[var(--linf)] px-2 text-sm font-semibold first:border-l-0',
+                          activo ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
+                        ].join(' ')}
+                      >
+                        {texto}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="sm:col-span-7">
+                <CampoTexto
+                  etiqueta="Impresora"
+                  valor={datos.nombreImpresora ?? ''}
+                  onCambio={(v) => cambiar('nombreImpresora', v || null)}
+                  mensajeError={errores.nombreImpresora}
+                />
+              </div>
+            </div>
+
+            <CampoTexto
+              etiqueta="Pie del ticket"
+              variante="textoLibre"
+              valor={datos.pie ?? ''}
+              onCambio={(v) => cambiar('pie', v || null)}
+              mensajeError={errores.pie}
+            />
+
+            <div className="divide-y divide-[var(--lin)] border border-[var(--lin)] bg-[var(--bg)] px-3">
+              <Casilla
+                etiqueta="Mostrar documento en el ticket"
+                activo={datos.mostrarDocumento}
+                onCambio={(v) => cambiar('mostrarDocumento', v)}
+              />
+              <Casilla
+                etiqueta="Abrir gaveta al cobrar"
+                activo={datos.abrirGaveta}
+                onCambio={(v) => cambiar('abrirGaveta', v)}
+              />
+              <Casilla
+                etiqueta="Imprimir al cobrar"
+                activo={datos.imprimirAlCobrar}
+                onCambio={(v) => cambiar('imprimirAlCobrar', v)}
+              />
+            </div>
+          </div>
+
+          <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--lin)] bg-[var(--ele)] px-4 py-2.5">
+            <Boton
+              variante="fantasma"
+              type="button"
+              className="!px-3"
+              disabled={!borrador || guardando}
+              onClick={() => {
+                setBorrador(null);
+                setErrores({});
+              }}
+            >
+              Descartar
+            </Boton>
+            <Boton type="submit" form="form-ticket" variante="primario" disabled={guardando} aria-busy={guardando}>
+              {guardando ? 'Guardando…' : 'Guardar'}
+            </Boton>
+          </footer>
+        </form>
+
+        {/* Vista previa en vivo del ticket */}
+        <section
+          className="flex min-w-0 flex-col border border-[var(--lin)] bg-[var(--sup)] lg:col-span-5"
+          aria-label="Vista previa del ticket"
+        >
+          <header className="flex items-center justify-between gap-2 border-b border-[var(--lin)] px-3.5 py-2">
+            <h3 className="etiqueta text-[var(--sec)]">
+              Vista previa · {datos.anchoPapel === 'MM58' ? '58 mm · 32 col.' : '80 mm · 40 col.'}
+            </h3>
+          </header>
+          <div className="flex justify-center overflow-x-auto bg-[var(--bg)] p-4">
+            <article className={['ticket shadow-[var(--sombra-dialogo)]', datos.anchoPapel === 'MM58' ? 'ticket-58' : ''].join(' ')}>
+              <header className="ticket-centro">
+                <b>{datos.nombreNegocio || 'NOMBRE DEL NEGOCIO'}</b>
+                {datos.encabezado ? <span>{datos.encabezado}</span> : null}
+              </header>
+              <div className="ticket-bloque">
+                <p className="ticket-linea">
+                  <span>Ticket N.º 000482</span>
+                  <span>28/11/2026</span>
+                </p>
+                <p className="ticket-linea">
+                  <span>Mesa: POOL 3</span>
+                  <span>20:52</span>
+                </p>
+              </div>
+              <div className="ticket-bloque">
+                <p className="ticket-linea">
+                  <span>1 Tiempo mesa · 1h 15</span>
+                  <span>25,00</span>
+                </p>
+                <p className="ticket-linea">
+                  <span>2 Paceña 620 ml</span>
+                  <span>36,00</span>
+                </p>
+              </div>
+              <div className="ticket-bloque">
+                <p className="ticket-linea ticket-fuerte">
+                  <span>TOTAL Bs</span>
+                  <span>61,00</span>
+                </p>
+              </div>
+              {datos.mostrarDocumento ? (
+                <div className="ticket-bloque ticket-menor">
+                  <p>NIT/CI: 1029384015</p>
+                  <p>Razón social: Sánchez</p>
+                </div>
+              ) : null}
+              <footer className="ticket-centro ticket-pie ticket-menor">
+                <span>{datos.pie || 'Este ticket no es factura'}</span>
+              </footer>
+            </article>
+          </div>
+        </section>
       </div>
-      </form>
     </MarcoAjustes>
   );
 }

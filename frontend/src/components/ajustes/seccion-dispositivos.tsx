@@ -84,30 +84,51 @@ export function SeccionDispositivos() {
       titulo="Dispositivos"
       descripcion="Equipos autorizados para ingreso con PIN en la sucursal actual."
     >
-      <Boton variante="primario" onClick={() => setDialogo(true)}>
-        Registrar dispositivo
-      </Boton>
-      <ul className="divide-y divide-[var(--lin)] border border-[var(--linf)] bg-[var(--sup)]">
-        {lista.map((d) => (
-          <li key={d.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-            <div>
-              <p className="font-semibold text-[var(--txt)]">{d.nombre}</p>
-              <p className="text-sm text-[var(--sec)]">
-                {d.tipo} · {d.estado === 'ACTIVO' ? 'Activo' : 'Revocado'}
-                {d.ultimoUsoEn ? ` · Último uso ${formatoFechaHoraCorta(d.ultimoUsoEn)}` : ''}
-              </p>
-            </div>
-            {d.estado === 'ACTIVO' ? (
-              <Boton variante="secundario" onClick={() => void revocar(d.id, d.nombre)} aria-label={`Revocar ${d.nombre}`}>
-                Revocar
-              </Boton>
-            ) : null}
-          </li>
-        ))}
-        {lista.length === 0 ? (
-          <li className="px-4 py-6 text-center text-sm text-[var(--sec)]">No hay dispositivos registrados.</li>
-        ) : null}
-      </ul>
+      <section className="max-w-[54rem] border border-[var(--linf)] bg-[var(--sup)]" aria-label="Listado de dispositivos">
+        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--lin)] px-3.5 py-2">
+          <h3 className="etiqueta text-[var(--sec)]">Equipos registrados ({lista.length})</h3>
+          <Boton variante="primario" className="!px-3.5" onClick={() => setDialogo(true)}>
+            Registrar dispositivo
+          </Boton>
+        </header>
+        <ul className="divide-y divide-[var(--lin)]">
+          {lista.map((d) => (
+            <li key={d.id} className="flex min-h-[48px] flex-wrap items-center justify-between gap-2 px-3.5 py-2">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="text-sm font-semibold text-[var(--txt)]">{d.nombre}</p>
+                  <span
+                    className="border px-1.5 py-0.5 text-[10px] font-bold tracking-[0.06em] uppercase"
+                    style={{
+                      borderColor: d.estado === 'ACTIVO' ? 'var(--libre)' : 'var(--linf)',
+                      color: d.estado === 'ACTIVO' ? 'var(--libre)' : 'var(--sec)',
+                    }}
+                  >
+                    {d.estado === 'ACTIVO' ? 'Activo' : 'Revocado'}
+                  </span>
+                </div>
+                <p className="text-xs text-[var(--sec)]">
+                  {d.tipo}
+                  {d.ultimoUsoEn ? ` · Último uso ${formatoFechaHoraCorta(d.ultimoUsoEn)}` : ''}
+                </p>
+              </div>
+              {d.estado === 'ACTIVO' ? (
+                <Boton
+                  variante="secundario"
+                  className="!px-3"
+                  onClick={() => void revocar(d.id, d.nombre)}
+                  aria-label={`Revocar ${d.nombre}`}
+                >
+                  Revocar
+                </Boton>
+              ) : null}
+            </li>
+          ))}
+          {lista.length === 0 ? (
+            <li className="px-3.5 py-5 text-center text-sm text-[var(--sec)]">No hay dispositivos registrados.</li>
+          ) : null}
+        </ul>
+      </section>
 
       <Dialogo
         abierto={dialogo}
@@ -125,25 +146,27 @@ export function SeccionDispositivos() {
           </>
         }
       >
-        <form id={ID_REGISTRO} className="flex flex-col gap-4" onSubmit={(e) => void registrar(e)}>
-          <CampoTexto
-            etiqueta="Nombre"
-            valor={nombre}
-            onCambio={(v) => {
-              setNombre(v);
-              setErrores((p) => {
-                const resto = { ...p };
-                delete resto.nombre;
-                return resto;
-              });
-            }}
-            mensajeError={errores.nombre}
-            disabled={enviando}
-          />
-          <label className="flex min-h-[44px] flex-col gap-1 text-sm">
+        <form id={ID_REGISTRO} className="grid grid-cols-1 gap-3 sm:grid-cols-12" onSubmit={(e) => void registrar(e)}>
+          <div className="sm:col-span-7">
+            <CampoTexto
+              etiqueta="Nombre"
+              valor={nombre}
+              onCambio={(v) => {
+                setNombre(v);
+                setErrores((p) => {
+                  const resto = { ...p };
+                  delete resto.nombre;
+                  return resto;
+                });
+              }}
+              mensajeError={errores.nombre}
+              disabled={enviando}
+            />
+          </div>
+          <label className="flex min-h-[44px] flex-col gap-1.5 text-sm sm:col-span-5">
             <span className="etiqueta texto-secundario">Tipo</span>
             <select
-              className="min-h-[44px] border border-[var(--linf)] bg-[var(--bg)] px-3"
+              className="min-h-[44px] border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)]"
               value={tipo}
               onChange={(e) => setTipo(e.target.value as TipoDispositivoApi)}
             >

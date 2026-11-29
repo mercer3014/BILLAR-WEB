@@ -33,16 +33,36 @@ const ETIQUETA_TIPO: Record<ClienteDetalle['tipo'], string> = {
   EMPRESA: 'Empresa',
 };
 
+const COLORES_AVATAR = ['#b45309', '#1d4ed8', '#b91c1c', '#6d28d9', '#047857', '#4b5563'] as const;
+
+function inicialesDe(nombre: string): string {
+  const partes = nombre.trim().split(/\s+/).filter(Boolean);
+  if (partes.length === 0) return '?';
+  if (partes.length === 1) return partes[0]!.slice(0, 2).toUpperCase();
+  return `${partes[0]![0] ?? ''}${partes[1]![0] ?? ''}`.toUpperCase();
+}
+
+function colorAvatar(clave: string): string {
+  let hash = 0;
+  for (let i = 0; i < clave.length; i += 1) hash = (hash * 31 + clave.charCodeAt(i)) >>> 0;
+  return COLORES_AVATAR[hash % COLORES_AVATAR.length]!;
+}
+
 export function PanelClientes({ puedeEditar, puedeCobrar }: Props) {
   const invalidar = useInvalidarClientesYReservas();
   const [busqueda, setBusqueda] = useState('');
+  const [filtroSaldo, setFiltroSaldo] = useState<'todos' | 'conSaldo'>('todos');
   const buscar = useDeferredValue(busqueda.trim());
   const [seleccionadoId, setSeleccionadoId] = useState<string | null>(null);
   const [dialogo, setDialogo] = useState<DialogoActivo | null>(null);
   const [eliminando, setEliminando] = useState(false);
 
   const lista = useClientes(buscar, true);
-  const clientes = lista.data ?? [];
+  const todosClientes = lista.data ?? [];
+  const totalPorCobrar = todosClientes.reduce((acc, c) => acc + c.saldoPendiente, 0);
+  const cantidadConSaldo = todosClientes.filter((c) => c.saldoPendiente > 0).length;
+  const clientes = filtroSaldo === 'conSaldo' ? todosClientes.filter((c) => c.saldoPendiente > 0) : todosClientes;
+
   const clienteActivoId =
     seleccionadoId && clientes.some((c) => c.id === seleccionadoId)
       ? seleccionadoId
@@ -80,53 +100,105 @@ export function PanelClientes({ puedeEditar, puedeCobrar }: Props) {
   };
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div className="w-full sm:max-w-md">
-          <CampoTexto
-            etiqueta="Buscar por nombre, teléfono o CI/NIT"
-            valor={busqueda}
-            onCambio={setBusqueda}
-            autoComplete="off"
-          />
+    <div className="flex min-w-0 flex-1 flex-col gap-3">
+      {/* Indicadores compactos */}
+      <dl className="grid grid-cols-3 gap-px border border-[var(--lin)] bg-[var(--lin)]">
+        <div className="bg-[var(--sup)] px-3 py-2">
+          <dt className="etiqueta text-[var(--sec)]">Clientes</dt>
+          <dd className="cifras-lg mt-0.5">{todosClientes.length}</dd>
+        </div>
+        <div className="bg-[var(--sup)] px-3 py-2">
+          <dt className="etiqueta text-[var(--sec)]">Por cobrar</dt>
+          <dd
+            className="cifras-lg mt-0.5"
+            style={totalPorCobrar > 0 ? { color: 'var(--excedida)' } : undefined}
+          >
+            {formatoBs(totalPorCobrar)}
+          </dd>
+        </div>
+        <div className="bg-[var(--sup)] px-3 py-2">
+          <dt className="etiqueta text-[var(--sec)]">Con saldo</dt>
+          <dd className="cifras-lg mt-0.5">{cantidadConSaldo}</dd>
+        </div>
+      </dl>
+
+      {/* Buscador, filtro rápido y alta en una fila */}
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <div className="flex flex-wrap items-end gap-2">
+          <div className="w-full sm:w-64">
+            <CampoTexto
+              etiqueta="Buscar cliente"
+              valor={busqueda}
+              onCambio={setBusqueda}
+              autoComplete="off"
+            />
+          </div>
+          <div className="inline-flex border border-[var(--linf)] bg-[var(--sup)]" role="group" aria-label="Filtrar clientes">
+            <button
+              type="button"
+              aria-pressed={filtroSaldo === 'todos'}
+              onClick={() => setFiltroSaldo('todos')}
+              className={[
+                'min-h-[44px] px-3 text-xs font-semibold',
+                filtroSaldo === 'todos' ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
+              ].join(' ')}
+            >
+              Todos <span className="cifras-sm opacity-75">{todosClientes.length}</span>
+            </button>
+            <button
+              type="button"
+              aria-pressed={filtroSaldo === 'conSaldo'}
+              onClick={() => setFiltroSaldo('conSaldo')}
+              className={[
+                'min-h-[44px] border-l border-[var(--linf)] px-3 text-xs font-semibold',
+                filtroSaldo === 'conSaldo' ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
+              ].join(' ')}
+            >
+              Con saldo <span className="cifras-sm opacity-75">{cantidadConSaldo}</span>
+            </button>
+          </div>
         </div>
         {puedeEditar ? (
-          <Boton variante="primario" onClick={() => setDialogo({ tipo: 'crear' })}>
+          <Boton variante="primario" className="!px-4" onClick={() => setDialogo({ tipo: 'crear' })}>
             Nuevo cliente
           </Boton>
         ) : null}
       </div>
 
       {lista.isError ? (
-        <div className="flex flex-col items-center gap-3 border border-[var(--lin)] bg-[var(--sup)] p-8 text-center" role="alert">
+        <div className="flex flex-col items-center gap-3 border border-[var(--lin)] bg-[var(--sup)] p-6 text-center" role="alert">
           <p className="text-sm text-[var(--sec)]">{lista.error.message}</p>
           <Boton variante="primario" onClick={() => void lista.refetch()}>
             Reintentar
           </Boton>
         </div>
       ) : (
-        <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-12">
-          {/* Lista de clientes */}
+        <div className="grid min-w-0 grid-cols-1 items-start gap-3 lg:grid-cols-12">
+          {/* Lista densa de clientes */}
           <section
-            className="flex min-w-0 flex-col border border-[var(--lin)] bg-[var(--sup)] lg:col-span-5"
+            className="flex min-w-0 flex-col border border-[var(--lin)] bg-[var(--sup)] lg:col-span-7"
             aria-label="Lista de clientes"
           >
-            <header className="flex items-center justify-between border-b border-[var(--lin)] px-4 py-3">
-              <h2 className="etiqueta text-[var(--sec)]">Clientes ({clientes.length})</h2>
+            <header className="grid grid-cols-[1fr_auto] items-center gap-3 border-b border-[var(--lin)] bg-[var(--ele)] px-3 py-2 sm:grid-cols-[1fr_6.5rem_6.5rem]">
+              <span className="etiqueta text-[var(--sec)]">Cliente</span>
+              <span className="etiqueta hidden text-right text-[var(--sec)] sm:block">Límite</span>
+              <span className="etiqueta text-right text-[var(--sec)]">Saldo</span>
             </header>
 
             {lista.isPending ? (
-              <div className="flex flex-col gap-2 p-4" aria-busy="true">
-                <div className="h-14 animate-pulse bg-[var(--ele)]" />
-                <div className="h-14 animate-pulse bg-[var(--ele)]" />
-                <div className="h-14 animate-pulse bg-[var(--ele)]" />
+              <div className="flex flex-col gap-1.5 p-3" aria-busy="true">
+                <div className="h-11 animate-pulse bg-[var(--ele)]" />
+                <div className="h-11 animate-pulse bg-[var(--ele)]" />
+                <div className="h-11 animate-pulse bg-[var(--ele)]" />
               </div>
             ) : clientes.length === 0 ? (
-              <p className="p-6 text-center text-sm text-[var(--sec)]">
-                {buscar ? 'Ningún cliente coincide con la búsqueda.' : 'Todavía no hay clientes registrados.'}
+              <p className="p-5 text-center text-sm text-[var(--sec)]">
+                {buscar || filtroSaldo === 'conSaldo'
+                  ? 'Ningún cliente coincide con el filtro actual.'
+                  : 'Todavía no hay clientes registrados.'}
               </p>
             ) : (
-              <ul className="max-h-[65dvh] overflow-y-auto divide-y divide-[var(--lin)]">
+              <ul className="max-h-[65dvh] divide-y divide-[var(--lin)] overflow-y-auto">
                 {clientes.map((c) => {
                   const activo = c.id === clienteActivoId;
                   return (
@@ -136,28 +208,39 @@ export function PanelClientes({ puedeEditar, puedeCobrar }: Props) {
                         onClick={() => setSeleccionadoId(c.id)}
                         aria-current={activo ? 'true' : undefined}
                         className={[
-                          'flex min-h-[56px] w-full flex-col gap-1 px-4 py-3 text-left',
-                          activo ? 'bg-[var(--ele)]' : 'bg-transparent',
+                          'grid min-h-[48px] w-full grid-cols-[1fr_auto] items-center gap-3 px-3 py-1.5 text-left sm:grid-cols-[1fr_6.5rem_6.5rem]',
+                          activo
+                            ? 'border-l-2 border-l-[var(--neon)] bg-[var(--ele)] pl-[10px]'
+                            : 'bg-transparent hover:bg-[var(--ele)]/50',
                         ].join(' ')}
                       >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="text-sm font-semibold">{c.nombre}</span>
-                          {c.saldoPendiente > 0 ? (
-                            <Chip estado="excedida" texto={`Debe ${formatoBs(c.saldoPendiente)}`} />
-                          ) : c.limiteCredito > 0 ? (
-                            <Chip estado="libre" texto="Al día" />
-                          ) : null}
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <span
+                            className="flex size-8 shrink-0 items-center justify-center text-xs font-bold text-white"
+                            style={{ backgroundColor: colorAvatar(c.id) }}
+                            aria-hidden
+                          >
+                            {inicialesDe(c.nombre)}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold">{c.nombre}</p>
+                            <p className="truncate text-xs text-[var(--sec)]">
+                              {c.telefono ?? ETIQUETA_TIPO[c.tipo]}
+                              {c.documento ? ` · ${c.tipoDocumento ?? 'Doc.'} ${c.documento}` : ''}
+                            </p>
+                          </div>
                         </div>
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-[var(--sec)]">
-                          <span>{ETIQUETA_TIPO[c.tipo]}</span>
-                          {c.telefono ? <span>Tel. {c.telefono}</span> : null}
-                          {c.documento ? (
-                            <span>
-                              {c.tipoDocumento ?? 'Doc.'} {c.documento}
-                            </span>
-                          ) : null}
-                          <span>Límite {formatoBs(c.limiteCredito)}</span>
-                        </div>
+
+                        <span className="cifras-sm hidden text-right text-[var(--sec)] tabular-nums sm:block">
+                          {formatoBs(c.limiteCredito)}
+                        </span>
+
+                        <span
+                          className="cifras-md text-right tabular-nums"
+                          style={{ color: c.saldoPendiente > 0 ? 'var(--excedida)' : 'var(--sec)' }}
+                        >
+                          {formatoBs(c.saldoPendiente)}
+                        </span>
                       </button>
                     </li>
                   );
@@ -168,21 +251,21 @@ export function PanelClientes({ puedeEditar, puedeCobrar }: Props) {
 
           {/* Ficha y estado de cuenta */}
           <section
-            className="flex min-w-0 flex-col border border-[var(--lin)] bg-[var(--sup)] lg:col-span-7"
+            className="flex min-w-0 flex-col border border-[var(--lin)] bg-[var(--sup)] lg:col-span-5"
             aria-label="Ficha y estado de cuenta"
           >
             {!clienteActivoId ? (
-              <p className="p-8 text-center text-sm text-[var(--sec)]">
+              <p className="p-6 text-center text-sm text-[var(--sec)]">
                 Selecciona un cliente para ver su ficha y estado de cuenta.
               </p>
             ) : detalle.isPending ? (
-              <div className="flex flex-col gap-3 p-5" aria-busy="true">
-                <div className="h-8 w-48 animate-pulse bg-[var(--ele)]" />
+              <div className="flex flex-col gap-2.5 p-4" aria-busy="true">
+                <div className="h-7 w-40 animate-pulse bg-[var(--ele)]" />
+                <div className="h-20 animate-pulse bg-[var(--ele)]" />
                 <div className="h-24 animate-pulse bg-[var(--ele)]" />
-                <div className="h-32 animate-pulse bg-[var(--ele)]" />
               </div>
             ) : detalle.isError ? (
-              <div className="flex flex-col items-center gap-3 p-8 text-center" role="alert">
+              <div className="flex flex-col items-center gap-3 p-6 text-center" role="alert">
                 <p className="text-sm text-[var(--sec)]">{detalle.error.message}</p>
                 <Boton onClick={() => void detalle.refetch()}>Reintentar</Boton>
               </div>
@@ -266,87 +349,103 @@ function FichaClienteDetalle({
   return (
     <div className="flex flex-col divide-y divide-[var(--lin)]">
       {/* Encabezado de ficha */}
-      <div className="flex flex-col gap-3 p-5">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="etiqueta text-[var(--sec)]">{ETIQUETA_TIPO[cliente.tipo]}</p>
-            <h2 className="titulo-lg mt-0.5 break-words">{cliente.nombre}</h2>
+      <div className="flex flex-col gap-3 p-3.5">
+        <div className="flex items-start justify-between gap-2.5">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span
+              className="flex size-11 shrink-0 items-center justify-center text-sm font-bold text-white"
+              style={{ backgroundColor: colorAvatar(cliente.id) }}
+              aria-hidden
+            >
+              {inicialesDe(cliente.nombre)}
+            </span>
+            <div className="min-w-0">
+              <h2 className="titulo-md truncate">{cliente.nombre}</h2>
+              <p className="truncate text-xs text-[var(--sec)]">
+                {ETIQUETA_TIPO[cliente.tipo]}
+                {cliente.telefono ? ` · ${cliente.telefono}` : ''}
+                {cliente.documento ? ` · ${cliente.tipoDocumento ?? 'Doc.'} ${cliente.documento}` : ''}
+              </p>
+            </div>
           </div>
-          <div className="flex flex-wrap gap-2">
-            {puedeCobrar && saldoTotal > 0 ? (
-              <Boton variante="acento" onClick={() => onCobrar(null)}>
+          {puedeEditar ? (
+            <div className="flex shrink-0 gap-1">
+              <Boton variante="secundario" className="!px-3" onClick={onEditar} aria-label={`Editar ${cliente.nombre}`}>
+                Editar
+              </Boton>
+              <Boton variante="fantasma" className="!px-2.5" onClick={onEliminar} disabled={eliminando}>
+                Eliminar
+              </Boton>
+            </div>
+          ) : null}
+        </div>
+
+        {/* Bloque por cobrar destacado si tiene deuda, más métricas compactas */}
+        {saldoTotal > 0 ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-2 border-[var(--excedida)] bg-[var(--bg)] px-3 py-2">
+            <div>
+              <p className="etiqueta text-[var(--excedida)]">Por cobrar</p>
+              <p className="cifras-lg text-[var(--excedida)]">{formatoBs(saldoTotal)}</p>
+            </div>
+            {puedeCobrar ? (
+              <Boton variante="primario" className="!px-3.5" onClick={() => onCobrar(null)}>
                 Cobrar fiado
               </Boton>
             ) : null}
-            {puedeEditar ? (
-              <>
-                <Boton variante="secundario" onClick={onEditar} aria-label={`Editar ${cliente.nombre}`}>
-                  Editar
-                </Boton>
-                <Boton variante="fantasma" onClick={onEliminar} disabled={eliminando}>
-                  Eliminar
-                </Boton>
-              </>
-            ) : null}
           </div>
-        </div>
+        ) : null}
 
-        {/* Resumen de crédito */}
-        <dl className="grid grid-cols-1 gap-3 border border-[var(--lin)] bg-[var(--ele)] p-3 sm:grid-cols-3">
-          <div>
-            <dt className="etiqueta text-[var(--sec)]">Saldo fiado</dt>
-            <dd className="cifras-md mt-1">{formatoBs(saldoTotal)}</dd>
+        <dl className="grid grid-cols-3 gap-px border border-[var(--lin)] bg-[var(--lin)]">
+          <div className="bg-[var(--bg)] px-2.5 py-2">
+            <dt className="etiqueta text-[var(--sec)]">Saldo</dt>
+            <dd className="cifras-sm mt-0.5">{formatoBs(saldoTotal)}</dd>
           </div>
-          <div>
-            <dt className="etiqueta text-[var(--sec)]">Límite de crédito</dt>
-            <dd className="cifras-md mt-1">{formatoBs(cliente.limiteCredito)}</dd>
+          <div className="bg-[var(--bg)] px-2.5 py-2">
+            <dt className="etiqueta text-[var(--sec)]">Límite</dt>
+            <dd className="cifras-sm mt-0.5">{formatoBs(cliente.limiteCredito)}</dd>
           </div>
-          <div>
+          <div className="bg-[var(--bg)] px-2.5 py-2">
             <dt className="etiqueta text-[var(--sec)]">Disponible</dt>
-            <dd className="cifras-md mt-1">{formatoBs(disponible)}</dd>
+            <dd className="cifras-sm mt-0.5">{formatoBs(disponible)}</dd>
           </div>
         </dl>
 
-        {/* Datos de contacto y facturación */}
-        <dl className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
-          <div>
-            <dt className="text-xs text-[var(--sec)]">Teléfono</dt>
-            <dd>{cliente.telefono ?? '—'}</dd>
-          </div>
-          <div>
-            <dt className="text-xs text-[var(--sec)]">Correo</dt>
-            <dd className="break-all">{cliente.correo ?? '—'}</dd>
-          </div>
-          <div>
-            <dt className="text-xs text-[var(--sec)]">Documento</dt>
-            <dd>{cliente.documento ? `${cliente.tipoDocumento ?? ''} ${cliente.documento}`.trim() : '—'}</dd>
-          </div>
-          <div>
-            <dt className="text-xs text-[var(--sec)]">Razón social</dt>
-            <dd>{cliente.razonSocial ?? '—'}</dd>
-          </div>
-          {cliente.notas ? (
-            <div className="sm:col-span-2">
-              <dt className="text-xs text-[var(--sec)]">Notas</dt>
-              <dd>{cliente.notas}</dd>
-            </div>
-          ) : null}
-        </dl>
+        {/* Datos adicionales solo si existen */}
+        {cliente.correo || cliente.razonSocial || cliente.notas ? (
+          <dl className="grid grid-cols-1 gap-x-3 gap-y-1.5 text-xs sm:grid-cols-2">
+            {cliente.correo ? (
+              <div>
+                <dt className="text-[var(--sec)]">Correo</dt>
+                <dd className="break-all">{cliente.correo}</dd>
+              </div>
+            ) : null}
+            {cliente.razonSocial ? (
+              <div>
+                <dt className="text-[var(--sec)]">Razón social</dt>
+                <dd>{cliente.razonSocial}</dd>
+              </div>
+            ) : null}
+            {cliente.notas ? (
+              <div className="sm:col-span-2">
+                <dt className="text-[var(--sec)]">Notas</dt>
+                <dd>{cliente.notas}</dd>
+              </div>
+            ) : null}
+          </dl>
+        ) : null}
       </div>
 
       {/* Cuentas fiadas pendientes */}
-      <div className="flex flex-col gap-3 p-5">
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="etiqueta text-[var(--sec)]">Cuentas fiadas pendientes ({cuentasPendientes.length})</h3>
-        </div>
+      <div className="flex flex-col gap-2 p-3.5">
+        <h3 className="etiqueta text-[var(--sec)]">Cuentas fiadas pendientes ({cuentasPendientes.length})</h3>
         {cuentasPendientes.length === 0 ? (
-          <p className="text-sm text-[var(--sec)]">Este cliente no tiene cuentas fiadas pendientes.</p>
+          <p className="text-xs text-[var(--sec)]">Sin cuentas fiadas pendientes.</p>
         ) : (
-          <ul className="flex flex-col gap-2">
+          <ul className="divide-y divide-[var(--lin)] border-t border-[var(--lin)]">
             {cuentasPendientes.map((c) => (
               <li
                 key={c.id}
-                className="flex flex-col gap-2 border border-[var(--lin)] bg-[var(--bg)] p-3 sm:flex-row sm:items-center sm:justify-between"
+                className="flex min-h-[46px] flex-wrap items-center justify-between gap-2 py-2"
               >
                 <div className="min-w-0">
                   <p className="text-sm font-semibold">
@@ -354,12 +453,11 @@ function FichaClienteDetalle({
                     {c.mesa ? <span className="font-normal text-[var(--sec)]"> · {c.mesa}</span> : null}
                   </p>
                   <p className="text-xs text-[var(--sec)]">
-                    {formatoFechaHora(c.cerradaEn ?? c.abiertaEn)} · Total {formatoBs(c.total)} · Pagado{' '}
-                    {formatoBs(c.totalPagado)}
+                    {formatoFechaHora(c.cerradaEn ?? c.abiertaEn)} · Total {formatoBs(c.total)}
                   </p>
                 </div>
-                <div className="flex flex-wrap items-center gap-3">
-                  <span className="cifras-md">{formatoBs(c.saldo)}</span>
+                <div className="flex items-center gap-2">
+                  <span className="cifras-md text-[var(--excedida)]">{formatoBs(c.saldo)}</span>
                   {puedeCobrar ? (
                     <Boton
                       variante="secundario"
@@ -378,33 +476,31 @@ function FichaClienteDetalle({
       </div>
 
       {/* Historial de consumo */}
-      <div className="flex flex-col gap-3 p-5">
-        <h3 className="etiqueta text-[var(--sec)]">Historial de consumo ({historial.length})</h3>
+      <div className="flex flex-col gap-2 p-3.5">
+        <h3 className="etiqueta text-[var(--sec)]">Historial ({historial.length})</h3>
         {historial.length === 0 ? (
-          <p className="text-sm text-[var(--sec)]">Todavía no tiene cuentas registradas.</p>
+          <p className="text-xs text-[var(--sec)]">Todavía no tiene cuentas registradas.</p>
         ) : (
-          <ul className="flex flex-col gap-2">
+          <ul className="divide-y divide-[var(--lin)] border-t border-[var(--lin)]">
             {historial.map((c) => (
-              <li key={c.id} className="flex flex-col gap-1 border border-[var(--lin)] bg-[var(--bg)] p-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-sm font-semibold">
-                    Cuenta N.º {c.numero}
+              <li key={c.id} className="flex flex-col gap-0.5 py-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="truncate text-sm font-semibold">
+                    N.º {c.numero}
                     {c.mesa ? <span className="font-normal text-[var(--sec)]"> · {c.mesa}</span> : null}
                   </span>
-                  <div className="flex items-center gap-2">
+                  <div className="flex shrink-0 items-center gap-2">
+                    <span className="cifras-sm">{formatoBs(c.total)}</span>
                     <Chip
                       estado={c.estado === 'CREDITO' ? 'excedida' : c.estado === 'ABIERTA' ? 'ocupada' : 'libre'}
                       texto={c.estado === 'CREDITO' ? 'FIADA' : c.estado}
                     />
-                    <span className="cifras-sm">{formatoBs(c.total)}</span>
                   </div>
                 </div>
-                <p className="text-xs text-[var(--sec)]">{formatoFechaHora(c.abiertaEn)}</p>
-                {c.items.length > 0 ? (
-                  <p className="text-xs text-[var(--sec)]">
-                    {c.items.map((i) => `${i.cantidad}× ${i.descripcion}`).join(' · ')}
-                  </p>
-                ) : null}
+                <p className="truncate text-xs text-[var(--sec)]">
+                  {formatoFechaHora(c.abiertaEn)}
+                  {c.items.length > 0 ? ` · ${c.items.map((i) => `${i.cantidad}× ${i.descripcion}`).join(', ')}` : ''}
+                </p>
               </li>
             ))}
           </ul>

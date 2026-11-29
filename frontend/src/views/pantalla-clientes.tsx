@@ -63,14 +63,14 @@ export function PantallaClientes() {
   }
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-4 px-4 py-4 lg:px-6 lg:py-[18px]">
+    <div className="flex min-w-0 flex-1 flex-col gap-3 px-4 py-3 lg:px-5 lg:py-4">
       {sinConexion ? (
         <p className="text-center text-xs text-[var(--sec)]" role="status">
           Sin conexión en vivo
         </p>
       ) : null}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div
           className="inline-flex border border-[var(--linf)] bg-[var(--sup)]"
           role="tablist"
@@ -87,7 +87,7 @@ export function PantallaClientes() {
               onClick={() => setPestanaElegida('clientes')}
               onKeyDown={onFlechas}
               className={[
-                'min-h-[44px] px-5 text-sm font-semibold',
+                'min-h-[44px] px-4 text-sm font-semibold',
                 pestanaActiva === 'clientes' ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
               ].join(' ')}
             >
@@ -106,7 +106,7 @@ export function PantallaClientes() {
               onClick={() => setPestanaElegida('reservas')}
               onKeyDown={onFlechas}
               className={[
-                'min-h-[44px] border-l border-[var(--linf)] px-5 text-sm font-semibold first:border-l-0',
+                'min-h-[44px] border-l border-[var(--linf)] px-4 text-sm font-semibold first:border-l-0',
                 pestanaActiva === 'reservas' ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
               ].join(' ')}
             >
