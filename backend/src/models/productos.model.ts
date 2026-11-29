@@ -235,7 +235,7 @@ function operaciones(tx: Prisma.TransactionClient, sucursalId: string): Operacio
   return {
     async bloquearCodigo(codigo) {
       await tx.$queryRaw`
-        SELECT pg_advisory_xact_lock(hashtext(${sucursalId}), hashtext(${`prod:${codigo}`}))
+        SELECT pg_advisory_xact_lock(hashtext(${sucursalId}), hashtext(${`prod:${codigo}`}))::text
       `;
     },
 
@@ -370,7 +370,7 @@ function operaciones(tx: Prisma.TransactionClient, sucursalId: string): Operacio
 
     async bloquearNombreCategoria(nombre) {
       await tx.$queryRaw`
-        SELECT pg_advisory_xact_lock(hashtext(${sucursalId}), hashtext(${`cat:${nombre.toLocaleLowerCase('es')}`}))
+        SELECT pg_advisory_xact_lock(hashtext(${sucursalId}), hashtext(${`cat:${nombre.toLocaleLowerCase('es')}`}))::text
       `;
     },
 

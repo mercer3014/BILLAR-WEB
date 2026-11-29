@@ -1,3 +1,4 @@
+import './zod-es.js';
 export * from './rules/tarifa.rule.js';
 export * from './rules/bloqueo.rule.js';
 export * from './schemas/comunes.schema.js';

@@ -42,7 +42,7 @@ function operaciones(tx: Prisma.TransactionClient, sucursalId: string): Operacio
     },
     async bloquearNumeroConteo() {
       await tx.$queryRaw`
-        SELECT pg_advisory_xact_lock(hashtext(${sucursalId}), hashtext('conteo'))
+        SELECT pg_advisory_xact_lock(hashtext(${sucursalId}), hashtext('conteo'))::text
       `;
     },
     async siguienteNumeroConteo() {
