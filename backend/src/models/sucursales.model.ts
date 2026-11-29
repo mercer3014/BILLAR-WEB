@@ -14,7 +14,7 @@ const seleccionSucursal = {
   zona_horaria: true,
   hora_corte_jornada: true,
   imagen_id: true,
-  imagen: { select: { ruta: true } },
+  imagen: { select: { id: true, ruta: true } },
   parametros: {
     where: { clave: { in: [PARAMETRO_TOLERANCIA_ARQUEO, PARAMETRO_MINUTOS_CORTESIA] } },
     select: { clave: true, valor: true },

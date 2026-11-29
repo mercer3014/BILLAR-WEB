@@ -11,7 +11,7 @@ import { DialogoConteo } from '@/components/productos/dialogo-conteo';
 import { DialogoKardex } from '@/components/productos/dialogo-kardex';
 import { DialogoProducto } from '@/components/productos/dialogo-producto';
 import { DialogoProveedor } from '@/components/productos/dialogo-proveedor';
-import { CLASE_SELECT, ETIQUETA_TIPO, formatoStock, normalizar } from '@/components/productos/apoyo';
+import { CLASE_SELECT, formatoStock, normalizar } from '@/components/productos/apoyo';
 import { useSesion } from '@/components/providers/contexto-sesion';
 import { Boton } from '@/components/ui/boton';
 import { CampoTexto } from '@/components/ui/campos';
@@ -208,7 +208,7 @@ export function PantallaProductos() {
             filtrados.length === 0 ? (
               <Vacio texto="No hay productos con ese filtro." />
             ) : vista === 'grilla' ? (
-              <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
                 {filtrados.map((p) => (
                   <li key={p.id}>
                     <Tarjeta
@@ -311,13 +311,14 @@ function Vacio({ texto }: { texto: string }) {
   return <p className="py-12 text-center text-sm text-[var(--sec)]">{texto}</p>;
 }
 
-function Foto({ ruta, nombre }: { ruta: string | null; nombre: string }) {
-  if (!ruta || !ruta.startsWith('/')) {
-    return <div className="h-24 bg-[var(--ele)]" aria-hidden="true" />;
+function Foto({ url, nombre }: { url: string | null; nombre: string }) {
+  if (!url) {
+    return <div className="aspect-[4/3] bg-[var(--ele)]" aria-hidden="true" />;
   }
+  const src = url.startsWith('/') ? url : url;
   return (
-    <div className="relative h-24">
-      <Image src={ruta} alt={nombre} fill sizes="(min-width: 1280px) 33vw, (min-width: 640px) 50vw, 100vw" className="object-cover" />
+    <div className="relative aspect-[4/3]">
+      <Image src={src} alt={nombre} fill sizes="(min-width: 1440px) 15vw, 25vw" className="object-cover" />
     </div>
   );
 }
@@ -340,29 +341,33 @@ function Tarjeta({
         alerta ? 'border-[var(--ocupada)]' : 'border-[var(--lin)]',
       ].join(' ')}
     >
-      <Foto ruta={producto.imagen} nombre={producto.nombre} />
-      <div className="flex flex-1 flex-col gap-1 p-3">
-        <p className="text-xs text-[var(--sec)]">
+      <Foto url={producto.imagenUrl ?? producto.imagen} nombre={producto.nombre} />
+      <div className="flex flex-1 flex-col gap-0.5 p-2">
+        <h2 className="line-clamp-2 text-sm font-semibold leading-snug text-[var(--txt)]">{producto.nombre}</h2>
+        <p className="truncate text-xs text-[var(--sec)]">
           {producto.codigo} · {producto.categoria.nombre}
         </p>
-        <h2 className="font-semibold text-[var(--txt)]">{producto.nombre}</h2>
-        <p className="text-sm text-[var(--sec)]">
-          {ETIQUETA_TIPO[producto.tipo]} · {formatoBs(producto.precio)}
-        </p>
-        {producto.controlaStock ? (
-          <p className={alerta ? 'text-sm font-semibold text-[var(--ocupada)]' : 'text-sm text-[var(--sec)]'}>
-            Stock {formatoStock(producto.stock)} {producto.unidad.abreviatura}
-            {alerta ? ' · bajo el mínimo' : ''}
-          </p>
-        ) : (
-          <p className="text-sm text-[var(--sec)]">Sin control de stock</p>
-        )}
-        {producto.estado === 'INACTIVO' ? <p className="text-sm text-[var(--sec)]">Inactivo</p> : null}
+        <div className="mt-1 flex flex-wrap items-baseline justify-between gap-1">
+          <span className="cifras-md text-sm font-semibold">{formatoBs(producto.precio)}</span>
+          {producto.controlaStock ? (
+            <span className={alerta ? 'text-xs font-semibold text-[var(--ocupada)]' : 'text-xs text-[var(--sec)]'}>
+              {formatoStock(producto.stock)} {producto.unidad.abreviatura}
+            </span>
+          ) : (
+            <span className="text-xs text-[var(--sec)]">Sin stock</span>
+          )}
+        </div>
+        {producto.estado === 'INACTIVO' ? <p className="text-xs text-[var(--sec)]">Inactivo</p> : null}
         {puedeEditar ? (
-          <div className="mt-auto pt-2">
-            <Boton variante="secundario" onClick={onEditar} aria-label={`Editar ${producto.nombre}`}>
+          <div className="mt-auto pt-1">
+            <button
+              type="button"
+              className="min-h-[40px] px-2 text-xs font-semibold text-[var(--sec)] underline-offset-2 hover:text-[var(--txt)] hover:underline"
+              onClick={onEditar}
+              aria-label={`Editar ${producto.nombre}`}
+            >
               Editar
-            </Boton>
+            </button>
           </div>
         ) : null}
       </div>

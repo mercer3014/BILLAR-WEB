@@ -46,7 +46,9 @@ async function iniciar(): Promise<void> {
       Number(req.headers['content-length'] ?? 0) > 0 || req.headers['transfer-encoding'] !== undefined;
 
     if (contentType !== undefined || tieneCuerpo) {
-      if (!contentType || !/^application\/json(?:\s*;|$)/i.test(contentType)) {
+      const json = /^application\/json(?:\s*;|$)/i.test(contentType ?? '');
+      const multipart = /^multipart\/form-data(?:\s*;|$)/i.test(contentType ?? '');
+      if (!contentType || (!json && !multipart)) {
         res.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE).json({
           codigo: 'CONTENIDO_NO_SOPORTADO',
           mensaje: 'Solo se acepta contenido JSON (application/json).',

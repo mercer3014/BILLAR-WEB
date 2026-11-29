@@ -10,6 +10,8 @@ const esquemaEntorno = z.object({
   SECRETO_COOKIES: z.string().min(32),
   /** Duración de la sesión por inactividad, en minutos */
   MINUTOS_SESION: z.coerce.number().int().default(720),
+  /** Carpeta de subidas (fuera del código fuente). */
+  DIRECTORIO_SUBIDAS: z.string().default('backend/subidas'),
 });
 
 export type Entorno = z.infer<typeof esquemaEntorno>;

@@ -23,6 +23,7 @@ import {
   type OperacionesCatalogo,
 } from '../models/productos.model.js';
 import type { ContextoSolicitud } from '../types/contexto-solicitud.js';
+import { urlImagenProducto } from '../utils/url-archivo.js';
 import { BitacoraService } from './bitacora.service.js';
 
 /** CAPA SERVICE: catálogo de la sucursal. El costo con stock solo lo mueven las compras. */
@@ -47,6 +48,7 @@ export class ProductosService {
       stock: p.controla_stock ? Number(p.stock_actual) : null,
       categoria: p.categoria,
       imagen: p.imagen?.ruta ?? null,
+      imagenUrl: urlImagenProducto(p.imagen),
     }));
   }
 
@@ -333,7 +335,9 @@ function aFicha(p: FichaFila): FichaProducto {
     stockMinimo: Number(p.stock_minimo),
     categoria: p.categoria,
     unidad: p.unidad_medida,
+    imagenId: p.imagen_id,
     imagen: p.imagen?.ruta ?? null,
+    imagenUrl: urlImagenProducto(p.imagen),
     estado: p.estado,
     version: p.version,
     componentes: p.componentes.map((c) => ({
