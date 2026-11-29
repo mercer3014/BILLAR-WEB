@@ -2,6 +2,7 @@ import { HttpStatus, Injectable } from '@nestjs/common';
 import {
   calcularCobroTiempo,
   EVENTOS_CAJA,
+  EVENTOS_RESERVAS,
   EVENTOS_SALON,
   limiteDescuento,
   montoDescuento,
@@ -22,7 +23,12 @@ import {
 import { ErrorNegocio, NoEncontrado } from '../errors/error-negocio.js';
 import { EventosGateway } from '../gateways/eventos.gateway.js';
 import { Prisma } from '../generated/prisma/client.js';
-import { CuentasModel, type CuentaFila, type OperacionesCuenta } from '../models/cuentas.model.js';
+import {
+  CuentasModel,
+  type CuentaFila,
+  type OperacionesCuenta,
+  type ReservaParaAbrirFila,
+} from '../models/cuentas.model.js';
 import type { ContextoSolicitud } from '../types/contexto-solicitud.js';
 import { BitacoraService } from './bitacora.service.js';
 
@@ -76,16 +82,22 @@ export class CuentasService {
           throw new ErrorNegocio('MESA_COBRA_TIEMPO', 'Esta mesa cobra tiempo: ábrela desde el salón.');
         }
         const turno = await exigirTurnoAbierto(op, ctx.usuarioId);
+        const reserva = await resolverReservaParaAbrir(op, mesa.id, d.reservaId, ahora);
         const cuenta = await op.crearCuenta({
           turno_id: turno.id,
           jornada_id: turno.jornada_id,
           numero: await op.siguienteNumeroCuenta(),
           origen: 'MESA',
           mesa_id: mesa.id,
+          cliente_id: reserva?.cliente_id ?? null,
+          reserva_id: reserva?.id ?? null,
           abierta_por_id: ctx.usuarioId,
           abierta_en: ahora,
         });
-        return { cuentaId: cuenta.id, mesaId: mesa.id, numero: cuenta.numero };
+        if (reserva) {
+          await op.marcarReservaCumplida(reserva.id);
+        }
+        return { cuentaId: cuenta.id, mesaId: mesa.id, numero: cuenta.numero, reservaId: reserva?.id ?? null };
       });
     } catch (error) {
       if (esDuplicado(error)) throw errorMesaOcupada();
@@ -97,6 +109,9 @@ export class CuentasService {
       descripcion: `Cuenta de consumo N.º ${creada.numero}`, datos_despues: { ...creada },
     });
     this.avisarSalon(ctx, creada.mesaId);
+    if (creada.reservaId) {
+      this.tiempoReal.emitir(ctx.sucursalId, EVENTOS_RESERVAS.cambio, { reservaId: creada.reservaId });
+    }
     return creada;
   }
 
@@ -567,6 +582,32 @@ export function exigirMesaActiva(mesa: { estado_fisico: string }): void {
 export async function exigirMesaLibre(op: OperacionesCuenta, mesa: { id: string }): Promise<void> {
   const ocupacion = await op.ocupacionMesa(mesa.id);
   if (ocupacion.cuentaAbierta || ocupacion.partidaEnCurso) throw errorMesaOcupada();
+}
+
+/**
+ * Resuelve la reserva a cumplir al abrir una mesa: si se pasó `reservaId`, exige que pertenezca
+ * a esa mesa y esté vigente; si no, toma la reserva vigente dentro de la ventana de 60 minutos.
+ */
+export async function resolverReservaParaAbrir(
+  op: OperacionesCuenta,
+  mesaId: string,
+  reservaId: string | null | undefined,
+  ahora: Date,
+): Promise<ReservaParaAbrirFila | null> {
+  const reserva = await op.buscarReservaParaAbrir(mesaId, reservaId, ahora);
+  if (reservaId) {
+    if (!reserva) throw new NoEncontrado('La reserva');
+    if (reserva.estado !== 'PENDIENTE' && reserva.estado !== 'CONFIRMADA') {
+      throw new ErrorNegocio(
+        'RESERVA_NO_VIGENTE',
+        'La reserva ya fue cumplida, cancelada o marcada como no asistió.',
+        HttpStatus.CONFLICT,
+      );
+    }
+    return reserva;
+  }
+  if (!reserva || (reserva.estado !== 'PENDIENTE' && reserva.estado !== 'CONFIRMADA')) return null;
+  return reserva;
 }
 
 export async function exigirTurnoAbierto(

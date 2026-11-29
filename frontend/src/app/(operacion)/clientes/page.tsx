@@ -1,9 +1,8 @@
 import type { Metadata } from 'next';
-import { modulosPendientes } from '@/constants/modulos-pendientes';
-import { PantallaModuloPendiente } from '@/views/pantalla-modulo-pendiente';
+import { PantallaClientes } from '@/views/pantalla-clientes';
 
-export const metadata: Metadata = { title: 'Clientes' };
+export const metadata: Metadata = { title: 'Clientes y reservas' };
 
 export default function PaginaClientes() {
-  return <PantallaModuloPendiente {...modulosPendientes.clientes} />;
+  return <PantallaClientes />;
 }

@@ -182,11 +182,11 @@ describe('SalonService — estados, franja vigente y métricas', () => {
         ],
         items: [],
       },
-      // Mesa M1 (solo consumo): cuenta abierta con sesión SIN_TIEMPO o vía reserva → OCUPADA + Bs 28
+      // Mesa M1 (solo consumo): cuenta abierta en la mesa → OCUPADA + Bs 28
       {
         id: 'c-m1',
         origen: 'MESA',
-        mesa_id: null,
+        mesa_id: 'm-consumo',
         abierta_en: new Date('2026-11-28T22:00:00Z'),
         descuento_total: dec(0),
         total_pagado: dec(0),
@@ -267,7 +267,7 @@ describe('SalonService — estados, franja vigente y métricas', () => {
     });
   });
 
-  it('una cuenta reabierta sin mesa no ocupa su mesa antigua, pero sigue por cobrar', async () => {
+  it('una cuenta reabierta sin mesa (incluso con reserva enlazada) no ocupa su mesa antigua, pero sigue por cobrar', async () => {
     const reabierta: CuentaAbiertaSalonFila = {
       id: 'c-reabierta',
       origen: 'MESA',
@@ -276,7 +276,7 @@ describe('SalonService — estados, franja vigente y métricas', () => {
       descuento_total: dec(5),
       total_pagado: dec(8),
       cliente: null,
-      reserva: null,
+      reserva: { mesa_id: 'm-1' },
       sesiones_mesa: [
         {
           id: 's-fin',

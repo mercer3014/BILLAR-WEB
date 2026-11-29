@@ -33,3 +33,48 @@ export function formatoFechaHoraCorta(fecha: Date | string, zona: string = ZONA_
     timeZone: zona,
   });
 }
+
+/** Fecha actual AAAA-MM-DD en la zona horaria del local (para `<input type="date">`). */
+export function fechaHoyLocal(zona: string = ZONA_LOCAL, ahora: Date = new Date()): string {
+  const partes = new Intl.DateTimeFormat('en-CA', {
+    timeZone: zona,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(ahora);
+  const v = (tipo: Intl.DateTimeFormatPartTypes) => partes.find((p) => p.type === tipo)?.value ?? '00';
+  return `${v('year')}-${v('month')}-${v('day')}`;
+}
+
+/** Suma o resta días calendario sobre una fecha AAAA-MM-DD. */
+export function desplazarFechaIso(fecha: string, dias: number): string {
+  const [y = 2026, m = 1, d = 1] = fecha.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + dias));
+  const anio = dt.getUTCFullYear();
+  const mes = String(dt.getUTCMonth() + 1).padStart(2, '0');
+  const dia = String(dt.getUTCDate()).padStart(2, '0');
+  return `${anio}-${mes}-${dia}`;
+}
+
+/** Extrae fecha AAAA-MM-DD y hora HH:MM en la zona local a partir de un ISO. */
+export function fechaYHoraLocales(iso: string, zona: string = ZONA_LOCAL): { fecha: string; hora: string } {
+  const dt = new Date(iso);
+  return { fecha: fechaHoyLocal(zona, dt), hora: formatoHora(dt, zona) };
+}
+
+/** Construye ISO con desplazamiento de Bolivia (-04:00) desde fecha AAAA-MM-DD y hora HH:MM. */
+export function isoLocalBolivia(fecha: string, hora: string): string {
+  return `${fecha}T${hora}:00-04:00`;
+}
+
+export function formatoFechaLarga(fecha: string): string {
+  const [y = 2026, m = 1, d = 1] = fecha.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+  return dt.toLocaleDateString('es-BO', {
+    weekday: 'long',
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+}

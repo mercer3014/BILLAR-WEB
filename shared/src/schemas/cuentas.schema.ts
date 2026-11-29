@@ -22,6 +22,8 @@ export const abrirMesaSchema = z
     modalidad: z.enum(['LIBRE', 'FIJO']),
     minutosContratados: z.number().int().min(1).max(MAX_MINUTOS_CONTRATADOS).nullish(),
     jugadores: z.number().int().min(1).max(MAX_JUGADORES).nullish(),
+    /** Reserva a cumplir al abrir la mesa (si falta, el servidor enlaza la vigente en ventana) */
+    reservaId: idSchema.nullish(),
   })
   .refine((d) => d.modalidad !== 'FIJO' || d.minutosContratados != null, {
     path: ['minutosContratados'],
@@ -29,7 +31,10 @@ export const abrirMesaSchema = z
   });
 
 /** Cuenta de consumo en una mesa que no cobra tiempo. */
-export const crearCuentaSchema = z.strictObject({ mesaId: idSchema });
+export const crearCuentaSchema = z.strictObject({
+  mesaId: idSchema,
+  reservaId: idSchema.nullish(),
+});
 
 export const agregarItemSchema = z.strictObject({
   productoId: idSchema,
@@ -211,6 +216,7 @@ export interface ResultadoCuentaCreada {
   cuentaId: string;
   mesaId: string;
   numero: number;
+  reservaId?: string | null;
 }
 
 export interface ResultadoAbrirMesa extends ResultadoCuentaCreada {

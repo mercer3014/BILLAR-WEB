@@ -17,6 +17,7 @@ import { MesasModule } from './modules/mesas.module.js';
 import { MetodosPagoModule } from './modules/metodos-pago.module.js';
 import { ProductosModule } from './modules/productos.module.js';
 import { RealtimeModule } from './modules/realtime.module.js';
+import { ReservasModule } from './modules/reservas.module.js';
 import { SalonModule } from './modules/salon.module.js';
 import { UsuariosModule } from './modules/usuarios.module.js';
 
@@ -44,6 +45,7 @@ import { UsuariosModule } from './modules/usuarios.module.js';
     ProductosModule,
     MetodosPagoModule,
     ClientesModule,
+    ReservasModule,
   ],
   controllers: [SaludController],
   providers: [
