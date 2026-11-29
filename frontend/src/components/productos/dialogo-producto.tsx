@@ -1,6 +1,5 @@
 'use client';
 
-import Image from 'next/image';
 import { useId, useRef, useState, type FormEvent } from 'react';
 import {
   actualizarProductoSchema,
@@ -14,6 +13,7 @@ import {
 import { Boton } from '@/components/ui/boton';
 import { CampoCodigo, CampoCodigoBarras, CampoEntero, CampoMonto, CampoTexto } from '@/components/ui/campos';
 import { Dialogo, avisar, confirmar } from '@/components/ui/dialogo';
+import { SelectorImagen } from '@/components/ui/selector-imagen';
 import { useInvalidarInventario } from '@/hooks/use-inventario';
 import { actualizarProducto, crearProducto, eliminarProducto } from '@/services/inventario.service';
 import { formatoBs } from '@/utils/formato';
@@ -47,6 +47,8 @@ export function DialogoProducto({ ficha, categorias, unidades, productos, onCerr
   const [controlaStock, setControlaStock] = useState(ficha?.controlaStock ?? true);
   const [stockMinimo, setStockMinimo] = useState(ficha ? String(ficha.stockMinimo) : '0');
   const [estado, setEstado] = useState<'ACTIVO' | 'INACTIVO'>(ficha?.estado ?? 'ACTIVO');
+  const [imagenId, setImagenId] = useState<string | null>(ficha?.imagenId ?? null);
+  const [vistaImagen, setVistaImagen] = useState<string | null>(ficha?.imagenUrl ?? ficha?.imagen ?? null);
   const [componentes, setComponentes] = useState<FilaComponente[]>(
     ficha?.componentes.map((c) => ({ productoId: c.productoId, cantidad: String(c.cantidad) })) ?? [],
   );
@@ -86,6 +88,7 @@ export function DialogoProducto({ ficha, categorias, unidades, productos, onCerr
       presentaciones: presentaciones
         .filter((p) => p.nombre.trim())
         .map((p) => ({ nombre: p.nombre, factor: Number(p.factor) })),
+      imagenId: imagenId ?? null,
     };
     const parsed = ficha
       ? actualizarProductoSchema.safeParse({
@@ -172,16 +175,27 @@ export function DialogoProducto({ ficha, categorias, unidades, productos, onCerr
         </>
       }
     >
-      <form id={ID_FORMULARIO} noValidate className="flex flex-col gap-4" onSubmit={(e) => void enviar(e)}>
-        <CampoCodigo etiqueta="Código" valor={codigo} onCambio={setCodigo} mensajeError={errores.codigo} disabled={enviando} />
-        <CampoTexto etiqueta="Nombre" valor={nombre} onCambio={setNombre} mensajeError={errores.nombre} disabled={enviando} />
-        <CampoTexto
-          etiqueta="Descripción"
-          valor={descripcion}
-          onCambio={setDescripcion}
-          variante="textoLibre"
-          mensajeError={errores.descripcion}
+      <form
+        id={ID_FORMULARIO}
+        noValidate
+        className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(200px,240px)_1fr] lg:gap-6"
+        onSubmit={(e) => void enviar(e)}
+      >
+        <SelectorImagen
+          uso="producto"
+          imagenId={imagenId}
+          vistaPrevia={vistaImagen}
+          deshabilitado={enviando}
+          onCambio={(id, vista) => {
+            setImagenId(id);
+            setVistaImagen(vista);
+          }}
         />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
+        <div className="sm:col-span-1 lg:col-span-1">
+        <CampoCodigo etiqueta="Código" valor={codigo} onCambio={setCodigo} mensajeError={errores.codigo} disabled={enviando} />
+        </div>
+        <div className="sm:col-span-1 lg:col-span-1">
         <CampoCodigoBarras
           etiqueta="Código de barras"
           valor={codigoBarras}
@@ -189,7 +203,20 @@ export function DialogoProducto({ ficha, categorias, unidades, productos, onCerr
           mensajeError={errores.codigoBarras}
           disabled={enviando}
         />
-        <label htmlFor={idCategoria} className="flex flex-col gap-1.5">
+        </div>
+        <div className="sm:col-span-2 lg:col-span-6">
+        <CampoTexto etiqueta="Nombre" valor={nombre} onCambio={setNombre} mensajeError={errores.nombre} disabled={enviando} />
+        </div>
+        <div className="sm:col-span-2 lg:col-span-6">
+        <CampoTexto
+          etiqueta="Descripción"
+          valor={descripcion}
+          onCambio={setDescripcion}
+          variante="textoLibre"
+          mensajeError={errores.descripcion}
+        />
+        </div>
+        <label htmlFor={idCategoria} className="flex flex-col gap-1.5 sm:col-span-1 lg:col-span-2">
           <span className="etiqueta texto-secundario">Categoría</span>
           <select
             id={idCategoria}
@@ -207,7 +234,7 @@ export function DialogoProducto({ ficha, categorias, unidades, productos, onCerr
           </select>
           {errores.categoriaId ? <span className="text-sm text-[var(--ocupada)]">{errores.categoriaId}</span> : null}
         </label>
-        <label htmlFor={idUnidad} className="flex flex-col gap-1.5">
+        <label htmlFor={idUnidad} className="flex flex-col gap-1.5 sm:col-span-1 lg:col-span-2">
           <span className="etiqueta texto-secundario">Unidad</span>
           <select
             id={idUnidad}
@@ -223,7 +250,7 @@ export function DialogoProducto({ ficha, categorias, unidades, productos, onCerr
             ))}
           </select>
         </label>
-        <label htmlFor={idTipo} className="flex flex-col gap-1.5">
+        <label htmlFor={idTipo} className="flex flex-col gap-1.5 sm:col-span-1 lg:col-span-2">
           <span className="etiqueta texto-secundario">Tipo</span>
           <select
             id={idTipo}
@@ -239,21 +266,27 @@ export function DialogoProducto({ ficha, categorias, unidades, productos, onCerr
             ))}
           </select>
         </label>
+        <div className="sm:col-span-1 lg:col-span-2">
         <CampoMonto etiqueta="Precio de venta" valor={precio} onCambio={setPrecio} mensajeError={errores.precio} />
+        </div>
         {costoBloqueado && ficha ? (
-          <p className="text-sm text-[var(--sec)]">
+          <p className="text-sm text-[var(--sec)] sm:col-span-2 lg:col-span-6">
             Costo promedio {formatoBs(ficha.costo)}. Con stock, solo cambia al registrar una compra.
           </p>
         ) : (
+          <div className="sm:col-span-1 lg:col-span-2">
           <CampoMonto etiqueta="Costo" valor={costo} onCambio={setCosto} mensajeError={errores.costo} />
+          </div>
         )}
+        <div className="sm:col-span-1 lg:col-span-2">
         <CampoEntero
           etiqueta="Stock mínimo"
           valor={stockMinimo}
           onCambio={setStockMinimo}
           mensajeError={errores.stockMinimo}
         />
-        <label htmlFor={idControlStock} className="flex min-h-[44px] items-center gap-3">
+        </div>
+        <label htmlFor={idControlStock} className="flex min-h-[44px] items-center gap-3 sm:col-span-2 lg:col-span-6">
           <input
             id={idControlStock}
             type="checkbox"
@@ -265,7 +298,7 @@ export function DialogoProducto({ ficha, categorias, unidades, productos, onCerr
           <span>{compuesto ? 'El stock sale de los componentes' : 'Controla stock'}</span>
         </label>
         {ficha ? (
-          <label className="flex flex-col gap-1.5">
+          <label className="flex flex-col gap-1.5 sm:col-span-1 lg:col-span-2">
             <span className="etiqueta texto-secundario">Estado</span>
             <select
               className={CLASE_SELECT}
@@ -278,7 +311,7 @@ export function DialogoProducto({ ficha, categorias, unidades, productos, onCerr
           </label>
         ) : null}
         {compuesto ? (
-          <fieldset className="flex flex-col gap-3 border border-[var(--lin)] p-3">
+          <fieldset className="flex flex-col gap-3 border border-[var(--lin)] p-3 sm:col-span-2 lg:col-span-6">
             <legend className="etiqueta px-1">Componentes</legend>
             {componentes.map((fila, indice) => (
               <div key={`${fila.productoId}-${indice}`} className="grid grid-cols-1 items-end gap-2 sm:grid-cols-[1fr_7rem_auto]">
@@ -316,7 +349,7 @@ export function DialogoProducto({ ficha, categorias, unidades, productos, onCerr
             {errores.componentes ? <p className="text-sm text-[var(--ocupada)]">{errores.componentes}</p> : null}
           </fieldset>
         ) : null}
-        <fieldset className="flex flex-col gap-3 border border-[var(--lin)] p-3">
+        <fieldset className="flex flex-col gap-3 border border-[var(--lin)] p-3 sm:col-span-2 lg:col-span-6">
           <legend className="etiqueta px-1">Se compra por</legend>
           {presentaciones.map((fila, indice) => (
             <div key={indice} className="grid grid-cols-1 items-end gap-2 sm:grid-cols-[1fr_7rem_auto]">
@@ -343,11 +376,7 @@ export function DialogoProducto({ ficha, categorias, unidades, productos, onCerr
           </Boton>
           {errores.presentaciones ? <p className="text-sm text-[var(--ocupada)]">{errores.presentaciones}</p> : null}
         </fieldset>
-        {ficha?.imagen ? (
-          <div className="relative h-24">
-            <Image src={ficha.imagen} alt="" fill sizes="360px" className="object-cover" />
-          </div>
-        ) : null}
+        </div>
       </form>
     </Dialogo>
   );

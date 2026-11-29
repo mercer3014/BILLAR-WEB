@@ -129,6 +129,7 @@ export interface ProductoCatalogo {
   stock: number | null;
   categoria: { id: string; nombre: string };
   imagen: string | null;
+  imagenUrl: string | null;
 }
 
 export interface MetodoPagoDisponible {

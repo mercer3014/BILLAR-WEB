@@ -243,7 +243,10 @@ export interface FichaProducto {
   stockMinimo: number;
   categoria: { id: string; nombre: string };
   unidad: { id: string; codigo: string; nombre: string; abreviatura: string };
+  imagenId: string | null;
   imagen: string | null;
+  /** URL para `<img>`: demo en `/demo/...` o subida en `/api/v1/archivos/:id`. */
+  imagenUrl: string | null;
   estado: 'ACTIVO' | 'INACTIVO';
   version: number;
   componentes: ComponenteProductoApi[];

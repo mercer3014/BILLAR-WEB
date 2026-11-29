@@ -51,6 +51,7 @@ export interface SucursalDetalle extends ActualizarSucursal {
   zonaHoraria: string;
   /** Ruta pública de la foto actual */
   imagen: string | null;
+  imagenUrl: string | null;
 }
 
 export interface FotoDisponible {

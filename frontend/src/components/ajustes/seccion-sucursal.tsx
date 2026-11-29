@@ -5,12 +5,8 @@ import { actualizarSucursalSchema, type ActualizarSucursal, type SucursalDetalle
 import { Boton } from '@/components/ui/boton';
 import { CampoCodigo, CampoEntero, CampoMonto, CampoTelefono, CampoTexto } from '@/components/ui/campos';
 import { avisar } from '@/components/ui/dialogo';
-import {
-  CLAVE_SUCURSAL,
-  useFotosSucursal,
-  useInvalidarAjustes,
-  useSucursalAjustes,
-} from '@/hooks/use-ajustes';
+import { SelectorImagen } from '@/components/ui/selector-imagen';
+import { CLAVE_SUCURSAL, useInvalidarAjustes, useSucursalAjustes } from '@/hooks/use-ajustes';
 import { actualizarSucursalActual } from '@/services/sucursales.service';
 import { ErrorApiCliente } from '@/services/api';
 import { EstadoCarga, EstadoError, MarcoAjustes } from './estado-carga';
@@ -32,7 +28,6 @@ function formularioDesde(d: SucursalDetalle): ActualizarSucursal {
 
 export function SeccionSucursal() {
   const consulta = useSucursalAjustes(true);
-  const fotos = useFotosSucursal(consulta.isSuccess);
   const invalidar = useInvalidarAjustes();
   const [borrador, setBorrador] = useState<ActualizarSucursal | null>(null);
   const [guardando, setGuardando] = useState(false);
@@ -156,40 +151,14 @@ export function SeccionSucursal() {
           ) : null}
         </div>
         <div className="lg:col-span-2">
-          <p className="etiqueta texto-secundario mb-2">Foto de la sucursal</p>
-          {sucursalActual.imagen ? (
-            // eslint-disable-next-line @next/next/no-img-element -- ruta pública del servidor
-            <img src={sucursalActual.imagen} alt="" className="max-h-40 border border-[var(--lin)] object-cover" />
-          ) : (
-            <p className="text-sm text-[var(--sec)]">Sin foto asignada.</p>
-          )}
-          {fotos.data && fotos.data.length > 0 ? (
-            <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Elegir foto de la sucursal">
-              {fotos.data.map((f) => (
-                <button
-                  key={f.id}
-                  type="button"
-                  aria-pressed={datos.imagenId === f.id}
-                  className={[
-                    'min-h-[44px] border px-3 text-sm',
-                    datos.imagenId === f.id
-                      ? 'border-[var(--neon)] bg-[var(--ele)] text-[var(--txt)]'
-                      : 'border-[var(--linf)] text-[var(--sec)]',
-                  ].join(' ')}
-                  onClick={() => cambiar('imagenId', f.id)}
-                >
-                  {f.nombre ?? 'Foto'}
-                </button>
-              ))}
-              <button
-                type="button"
-                className="min-h-[44px] border border-[var(--linf)] px-3 text-sm text-[var(--sec)]"
-                onClick={() => cambiar('imagenId', null)}
-              >
-                Quitar foto
-              </button>
-            </div>
-          ) : null}
+          <SelectorImagen
+            uso="sucursal"
+            etiqueta="Foto de la sucursal"
+            imagenId={datos.imagenId}
+            vistaPrevia={sucursalActual.imagenUrl ?? sucursalActual.imagen}
+            deshabilitado={guardando}
+            onCambio={(id) => cambiar('imagenId', id)}
+          />
         </div>
       </div>
       <div className="flex flex-wrap justify-end gap-3">

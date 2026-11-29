@@ -1,11 +1,20 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { crearMesaSchema, crearZonaSchema, type CrearMesa, type MesaAdministrada, type ZonaDetalle } from '@taco/shared';
+import {
+  actualizarMesaSchema,
+  crearMesaSchema,
+  crearZonaSchema,
+  type ActualizarMesa,
+  type CrearMesa,
+  type MesaAdministrada,
+  type ZonaDetalle,
+} from '@taco/shared';
 import { Boton } from '@/components/ui/boton';
 import { CampoCodigo, CampoEntero, CampoTexto } from '@/components/ui/campos';
 import { Dialogo, avisar, confirmar } from '@/components/ui/dialogo';
 import { Insignia } from '@/components/ui/insignia';
+import { SelectorImagen } from '@/components/ui/selector-imagen';
 import {
   CLAVE_MESAS,
   CLAVE_ZONAS,
@@ -15,13 +24,14 @@ import {
   useTiposMesa,
   useZonas,
 } from '@/hooks/use-ajustes';
-import { crearMesa } from '@/services/mesas.service';
+import { actualizarMesa, crearMesa } from '@/services/mesas.service';
 import { actualizarZona, crearZona } from '@/services/zonas.service';
 import { ErrorApiCliente } from '@/services/api';
 import { EstadoCarga, EstadoError, MarcoAjustes } from './estado-carga';
 
 const ID_ZONA_NUEVA = 'form-zona-nueva';
 const ID_MESA_NUEVA = 'form-mesa-nueva';
+const ID_MESA_EDITAR = 'form-mesa-editar';
 
 export function SeccionMesasZonas() {
   const zonasQ = useZonas(true);
@@ -32,6 +42,10 @@ export function SeccionMesasZonas() {
 
   const [nombreZona, setNombreZona] = useState('');
   const [dialogoMesa, setDialogoMesa] = useState(false);
+  const [mesaEditar, setMesaEditar] = useState<MesaAdministrada | null>(null);
+  const [borradorMesa, setBorradorMesa] = useState<Partial<ActualizarMesa>>({});
+  const [vistaImagenMesa, setVistaImagenMesa] = useState<string | null>(null);
+  const [enviandoEdicion, setEnviandoEdicion] = useState(false);
   const [enviandoZona, setEnviandoZona] = useState(false);
   const [enviandoMesa, setEnviandoMesa] = useState(false);
   const [erroresZona, setErroresZona] = useState<Record<string, string>>({});
@@ -234,6 +248,21 @@ export function SeccionMesasZonas() {
                   {m.tarifa ? ` · ${m.tarifa.nombre}` : ''} · {m.estado_fisico}
                 </p>
               </div>
+              <Boton
+                variante="fantasma"
+                onClick={() => {
+                  setMesaEditar(m);
+                  setBorradorMesa({
+                    nombre: m.nombre,
+                    imagenId: m.imagen_id,
+                    version: m.version,
+                  });
+                  setVistaImagenMesa(null);
+                  setErroresMesa({});
+                }}
+              >
+                Editar
+              </Boton>
             </li>
           ))}
           {mesas.length === 0 ? (
@@ -251,6 +280,88 @@ export function SeccionMesasZonas() {
           </p>
         );
       })}
+
+      <Dialogo
+        abierto={mesaEditar != null}
+        titulo="Editar mesa"
+        mensaje={mesaEditar ? `${mesaEditar.codigo} · versión ${mesaEditar.version}` : ''}
+        onCerrar={() => setMesaEditar(null)}
+        amplio
+        acciones={
+          <>
+            <Boton variante="fantasma" onClick={() => setMesaEditar(null)}>
+              Cancelar
+            </Boton>
+            <Boton
+              type="submit"
+              form={ID_MESA_EDITAR}
+              variante="primario"
+              disabled={enviandoEdicion}
+              aria-busy={enviandoEdicion}
+            >
+              Guardar
+            </Boton>
+          </>
+        }
+      >
+        {mesaEditar ? (
+          <form
+            id={ID_MESA_EDITAR}
+            className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(200px,240px)_1fr]"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void (async () => {
+                if (enviandoEdicion) return;
+                const datos = {
+                  ...borradorMesa,
+                  version: mesaEditar.version,
+                };
+                const parsed = actualizarMesaSchema.safeParse(datos);
+                if (!parsed.success) {
+                  const mapa: Record<string, string> = {};
+                  for (const issue of parsed.error.issues) mapa[String(issue.path[0] ?? '_')] = issue.message;
+                  setErroresMesa(mapa);
+                  return;
+                }
+                setEnviandoEdicion(true);
+                try {
+                  await actualizarMesa(mesaEditar.id, parsed.data);
+                  invalidar([CLAVE_MESAS]);
+                  await avisar({ titulo: 'Mesa actualizada', mensaje: 'Los cambios ya están en el salón.' });
+                  setMesaEditar(null);
+                } catch (err) {
+                  await avisar({
+                    titulo: 'No se guardó',
+                    mensaje: err instanceof Error ? err.message : 'Intenta de nuevo.',
+                  });
+                } finally {
+                  setEnviandoEdicion(false);
+                }
+              })();
+            }}
+          >
+            <SelectorImagen
+              uso="mesa"
+              imagenId={borradorMesa.imagenId}
+              vistaPrevia={vistaImagenMesa}
+              deshabilitado={enviandoEdicion}
+              onCambio={(id, vista) => {
+                setBorradorMesa((p) => ({ ...p, imagenId: id }));
+                setVistaImagenMesa(vista);
+              }}
+            />
+            <div className="grid gap-3 sm:grid-cols-2">
+              <CampoTexto
+                etiqueta="Nombre"
+                valor={borradorMesa.nombre ?? ''}
+                onCambio={(v) => setBorradorMesa((p) => ({ ...p, nombre: v }))}
+                mensajeError={erroresMesa.nombre}
+                disabled={enviandoEdicion}
+              />
+            </div>
+          </form>
+        ) : null}
+      </Dialogo>
 
       <Dialogo
         abierto={dialogoMesa}

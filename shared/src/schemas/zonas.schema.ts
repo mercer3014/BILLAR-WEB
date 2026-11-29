@@ -54,4 +54,5 @@ export interface MesaAdministrada {
   zona: { id: string; nombre: string } | null;
   tipo_mesa: { id: string; codigo: string; nombre: string; cobra_tiempo: boolean };
   tarifa: { id: string; nombre: string } | null;
+  imagen_id: string | null;
 }

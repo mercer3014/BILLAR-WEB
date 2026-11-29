@@ -12,6 +12,7 @@ import { ErrorNegocio, NoEncontrado } from '../errors/error-negocio.js';
 import { EventosGateway } from '../gateways/eventos.gateway.js';
 import { SucursalesModel, type SucursalFila } from '../models/sucursales.model.js';
 import type { ContextoSolicitud } from '../types/contexto-solicitud.js';
+import { urlImagenProducto } from '../utils/url-archivo.js';
 import { BitacoraService } from './bitacora.service.js';
 
 /**
@@ -112,6 +113,7 @@ function aDetalle(s: SucursalFila): SucursalDetalle {
     zonaHoraria: s.zona_horaria,
     imagenId: s.imagen_id,
     imagen: s.imagen?.ruta ?? null,
+    imagenUrl: urlImagenProducto(s.imagen),
     corteJornada: s.hora_corte_jornada.toISOString().slice(11, 16),
     toleranciaArqueo: parametro(PARAMETRO_TOLERANCIA_ARQUEO, TOLERANCIA_ARQUEO_POR_DEFECTO),
     minutosCortesia: parametro(PARAMETRO_MINUTOS_CORTESIA, 0),
