@@ -1,0 +1,27 @@
+node_modules/
+dist/
+build/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+.turbo/
+
+# Entorno: nunca subir secretos
+.env
+.env.*
+!.env.example
+
+# Prisma
+apps/api/src/generated/
+
+# Sistema / editores
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.log
+
+# Archivos subidos en desarrollo
+apps/api/almacenamiento/

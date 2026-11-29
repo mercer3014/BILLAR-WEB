@@ -1,0 +1,21 @@
+{
+  "name": "billar-web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "TACO — sistema web para billares con varias sucursales",
+  "packageManager": "pnpm@10.18.3",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm -r --parallel --filter ./apps/** dev",
+    "dev:api": "pnpm --filter @taco/api dev",
+    "dev:web": "pnpm --filter @taco/web dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm -r lint",
+    "test": "pnpm -r test",
+    "db:validar": "pnpm --filter @taco/api db:validar",
+    "db:generar": "pnpm --filter @taco/api db:generar"
+  }
+}
