@@ -753,6 +753,7 @@ CREATE TABLE "cuenta" (
     "jornada_id" UUID NOT NULL,
     "numero" INTEGER NOT NULL,
     "origen" "origen_cuenta" NOT NULL,
+    "mesa_id" UUID,
     "cliente_id" UUID,
     "reserva_id" UUID,
     "cuenta_origen_id" UUID,
@@ -1404,6 +1405,9 @@ CREATE INDEX "cuenta_jornada_id_estado_idx" ON "cuenta"("jornada_id", "estado");
 CREATE INDEX "cuenta_turno_id_estado_idx" ON "cuenta"("turno_id", "estado");
 
 -- CreateIndex
+CREATE INDEX "cuenta_mesa_id_estado_idx" ON "cuenta"("mesa_id", "estado");
+
+-- CreateIndex
 CREATE UNIQUE INDEX "cuenta_sucursal_id_numero_key" ON "cuenta"("sucursal_id", "numero");
 
 -- CreateIndex
@@ -1774,6 +1778,9 @@ ALTER TABLE "cuenta" ADD CONSTRAINT "cuenta_turno_id_fkey" FOREIGN KEY ("turno_i
 
 -- AddForeignKey
 ALTER TABLE "cuenta" ADD CONSTRAINT "cuenta_jornada_id_fkey" FOREIGN KEY ("jornada_id") REFERENCES "jornada"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "cuenta" ADD CONSTRAINT "cuenta_mesa_id_fkey" FOREIGN KEY ("mesa_id") REFERENCES "mesa"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "cuenta" ADD CONSTRAINT "cuenta_cliente_id_fkey" FOREIGN KEY ("cliente_id") REFERENCES "cliente"("id") ON DELETE SET NULL ON UPDATE CASCADE;
