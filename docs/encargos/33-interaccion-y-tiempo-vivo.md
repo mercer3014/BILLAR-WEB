@@ -51,6 +51,21 @@ Para partidas con tiempo **fijo/prepago** (`minutosContratados`):
   Calcula X evaluando la regla con el tiempo contratado y Y = total − X (función pura en `shared` si hace falta, con prueba). Para tiempo libre, el desglose muestra los tramos de `detalle` (franja, minutos, precio/h, monto) si hay más de uno.
 - El mismo desglose aparece en el diálogo de cobro y en la pre-cuenta.
 
+## 6. Productos: vista de tarjetas y vista de lista (`views/pantalla-productos.tsx`)
+
+Ya existe un interruptor Grilla/Lista con texto y una tabla pobre (sin fotos). Mejóralo:
+
+- **Interruptor con íconos** (`grilla` y `lista`, 2 botones de solo ícono con tooltip y `aria-pressed`), junto al buscador. La elección se **recuerda** (`localStorage`, clave por usuario o general).
+- **Vista lista tipo escritorio**: miniatura 40×40 (la misma imagen de la tarjeta, recortada, con el ícono de respaldo si no hay foto), Código, Nombre (y código de barras debajo, en pequeño), Categoría, Tipo, Precio, Costo, Margen %, Stock (en rojo si está bajo el mínimo, "—" si no controla stock) y Estado. Encabezados **ordenables** (clic alterna asc/desc, `aria-sort`). Filas compactas (48 px), encabezado fijo al desplazar, hover de fila. En móvil se convierte en lista de filas con foto + nombre + precio + stock (sin tabla ancha).
+- **Abrir edición con un clic** en la tarjeta o en la fila (no doble clic: igual que en el catálogo de la mesa, funciona en tablet). Quita el enlace de texto "Editar" de la tarjeta.
+- **Acciones visibles sin abrir nada**: en la tarjeta, al pasar el cursor (y siempre visibles en táctil) dos botones de ícono en la esquina: lápiz (Editar) y basurero (Eliminar, rojo al pasar). En la lista, la columna final con los mismos dos íconos.
+- **Eliminar** reutiliza `eliminarProducto` (borrado lógico que ya existe; el backend impide borrar si es componente de un combo). Confirmación en diálogo centrado: "¿Eliminar Paceña 620 ml? Ya no aparecerá para vender; su historial de ventas se conserva." con **Eliminar** (rojo) y **Cancelar**. El error del backend se muestra en el mismo diálogo.
+- El diálogo de edición sigue teniendo su propio botón Eliminar.
+
+## 7. Salón: abrir la mesa con un clic (ya funciona, que se note)
+
+En las tarjetas de mesa ocupadas, un clic ya abre el detalle (consumo, agregar y quitar productos), y en las libres abre la mesa. No agregues doble clic (el primer clic ya navega). Solo asegúrate de que se note: cursor de mano, hover del punto 1 y un `title` "Ver consumo de Pool 1".
+
 ## Verificación
 
 Typecheck y lint del frontend (y `shared` build/test si tocas shared). Prueba en 1366×768 y 375 px, claro y oscuro. No hagas commits, no instales dependencias, no toques backend ni la base. Resumen final en español con archivos cambiados.
