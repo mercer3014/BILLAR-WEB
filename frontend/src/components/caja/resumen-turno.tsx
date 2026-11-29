@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from 'react';
 import type { ClaseMovimientoCaja, MovimientoCajaDetalle, ResumenTurnoCaja } from '@taco/shared';
 import { Boton } from '@/components/ui/boton';
+import { FilaDesplazable } from '@/components/ui/fila-desplazable';
 import { formatoConSigno, formatoDia, NOMBRE_CLASE } from '@/utils/caja-vista';
 import { formatoFechaHoraCorta, formatoHora } from '@/utils/fecha';
 import { formatoBs } from '@/utils/formato';
@@ -122,29 +123,35 @@ export function ResumenTurno({
             titulo={`Movimientos (${turno.movimientos.length})`}
             derecha={
               turno.movimientos.length > 0 ? (
-                <div className="inline-flex border border-[var(--linf)] bg-[var(--bg)]" role="group" aria-label="Filtrar movimientos">
-                  {(
-                    [
-                      ['TODOS', 'Todos'],
-                      ['EGRESO', 'Egresos'],
-                      ['INGRESO', 'Ingresos'],
-                      ['SANGRIA', 'Sangrías'],
-                    ] as const
-                  ).map(([valor, texto]) => (
-                    <button
-                      key={valor}
-                      type="button"
-                      aria-pressed={filtroMov === valor}
-                      onClick={() => setFiltroMov(valor)}
-                      className={[
-                        'min-h-[44px] border-l border-[var(--linf)] px-2.5 text-xs font-semibold first:border-l-0',
-                        filtroMov === valor ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--sec)]',
-                      ].join(' ')}
-                    >
-                      {texto}
-                    </button>
-                  ))}
-                </div>
+                <FilaDesplazable etiqueta="Filtrar movimientos" fondo="superficie">
+                  <div
+                    className="inline-flex flex-nowrap border border-[var(--linf)] bg-[var(--bg)]"
+                    role="group"
+                    aria-label="Filtrar movimientos"
+                  >
+                    {(
+                      [
+                        ['TODOS', 'Todos'],
+                        ['EGRESO', 'Egresos'],
+                        ['INGRESO', 'Ingresos'],
+                        ['SANGRIA', 'Sangrías'],
+                      ] as const
+                    ).map(([valor, texto]) => (
+                      <button
+                        key={valor}
+                        type="button"
+                        aria-pressed={filtroMov === valor}
+                        onClick={() => setFiltroMov(valor)}
+                        className={[
+                          'min-h-[44px] shrink-0 whitespace-nowrap border-l border-[var(--linf)] px-2.5 text-xs font-semibold first:border-l-0',
+                          filtroMov === valor ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--sec)]',
+                        ].join(' ')}
+                      >
+                        {texto}
+                      </button>
+                    ))}
+                  </div>
+                </FilaDesplazable>
               ) : null
             }
           >

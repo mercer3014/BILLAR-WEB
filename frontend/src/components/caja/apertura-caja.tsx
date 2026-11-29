@@ -6,6 +6,7 @@ import { ContadorDenominaciones } from '@/components/caja/contador-denominacione
 import { Boton } from '@/components/ui/boton';
 import { CamposCompactos } from '@/components/ui/campo';
 import { avisar, confirmar } from '@/components/ui/dialogo';
+import { FilaDesplazable } from '@/components/ui/fila-desplazable';
 import { useInvalidarCaja } from '@/hooks/use-caja';
 import { abrirTurno } from '@/services/caja.service';
 import { lineasDeConteo, totalDeCantidades, type CantidadesConteo } from '@/utils/caja-vista';
@@ -84,23 +85,25 @@ export function AperturaCaja({ cajas, denominaciones }: Props) {
       </header>
 
       {cajas.length > 1 ? (
-        <div className="inline-flex flex-wrap border border-[var(--linf)] bg-[var(--sup)] self-start" role="group" aria-label="Caja">
-          {cajas.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              aria-pressed={c.id === caja.id}
-              disabled={enviando}
-              onClick={() => setCajaId(c.id)}
-              className={[
-                'min-h-[44px] border-l border-[var(--linf)] px-4 text-sm font-semibold first:border-l-0',
-                c.id === caja.id ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
-              ].join(' ')}
-            >
-              {c.nombre}
-            </button>
-          ))}
-        </div>
+        <FilaDesplazable etiqueta="Seleccionar caja" className="self-start">
+          <div className="inline-flex flex-nowrap border border-[var(--linf)] bg-[var(--sup)]" role="group" aria-label="Caja">
+            {cajas.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                aria-pressed={c.id === caja.id}
+                disabled={enviando}
+                onClick={() => setCajaId(c.id)}
+                className={[
+                  'min-h-[44px] shrink-0 whitespace-nowrap border-l border-[var(--linf)] px-4 text-sm font-semibold first:border-l-0',
+                  c.id === caja.id ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
+                ].join(' ')}
+              >
+                {c.nombre}
+              </button>
+            ))}
+          </div>
+        </FilaDesplazable>
       ) : null}
 
       <div className="border border-[var(--linf)] bg-[var(--sup)] p-3">

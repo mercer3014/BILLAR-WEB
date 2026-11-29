@@ -11,8 +11,9 @@ import { SeccionTarifas } from '@/components/ajustes/seccion-tarifas';
 import { SeccionTicket } from '@/components/ajustes/seccion-ticket';
 import { SeccionUsuariosRoles } from '@/components/ajustes/seccion-usuarios-roles';
 import { useSesion } from '@/components/providers/contexto-sesion';
-import { Boton } from '@/components/ui/boton';
+import { FilaDesplazable } from '@/components/ui/fila-desplazable';
 import { Icono } from '@/components/ui/icono';
+import { useFlechasPestanas } from '@/hooks/use-pestanas-teclado';
 
 type IdSeccion =
   | 'sucursal'
@@ -103,16 +104,17 @@ export function PantallaAjustes() {
 
   const visibles = useMemo(() => secciones.filter((s) => s.visible), [secciones]);
   const [activaElegida, setActivaElegida] = useState<IdSeccion | null>(null);
-  /** En teléfono: null = lista de secciones; con id = sección abierta */
-  const [movilAbierta, setMovilAbierta] = useState<IdSeccion | null>(null);
 
-  const activaEscritorio = useMemo(() => {
+  const activa = useMemo(() => {
     if (visibles.length === 0) return null;
     if (activaElegida && visibles.some((s) => s.id === activaElegida)) return activaElegida;
     return visibles[0]!.id;
   }, [visibles, activaElegida]);
 
-  const seccionEscritorio = visibles.find((s) => s.id === activaEscritorio) ?? visibles[0];
+  const idsVisibles = useMemo(() => visibles.map((s) => s.id), [visibles]);
+  const onFlechas = useFlechasPestanas(idsVisibles, activa ?? 'sucursal', setActivaElegida);
+
+  const seccionActiva = visibles.find((s) => s.id === activa) ?? visibles[0];
 
   if (visibles.length === 0) {
     return (
@@ -130,6 +132,33 @@ export function PantallaAjustes() {
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col gap-4 lg:flex-row lg:gap-6">
+        {/* Menú horizontal desplazable en teléfono y tablet; en escritorio se muestra el menú lateral */}
+        <FilaDesplazable etiqueta="Secciones de ajustes" className="lg:hidden">
+          <nav
+            className="inline-flex flex-nowrap border border-[var(--linf)] bg-[var(--sup)]"
+            aria-label="Secciones de ajustes"
+          >
+            {visibles.map((s) => {
+              const seleccionada = seccionActiva?.id === s.id;
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  className={[
+                    'min-h-[44px] shrink-0 whitespace-nowrap border-l border-[var(--linf)] px-3.5 text-sm font-semibold first:border-l-0',
+                    seleccionada ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
+                  ].join(' ')}
+                  aria-current={seleccionada ? 'page' : undefined}
+                  onClick={() => setActivaElegida(s.id)}
+                  onKeyDown={onFlechas}
+                >
+                  {s.titulo}
+                </button>
+              );
+            })}
+          </nav>
+        </FilaDesplazable>
+
         <nav
           className="hidden flex-col gap-1 border border-[var(--linf)] bg-[var(--sup)] p-2 lg:flex lg:w-56 lg:shrink-0"
           aria-label="Secciones de ajustes"
@@ -139,51 +168,13 @@ export function PantallaAjustes() {
               key={s.id}
               titulo={s.titulo}
               descripcion={s.descripcion}
-              seleccionado={seccionEscritorio?.id === s.id}
+              seleccionado={seccionActiva?.id === s.id}
               onClick={() => setActivaElegida(s.id)}
             />
           ))}
         </nav>
 
-        {(() => {
-          const idSeccion = movilAbierta ?? activaEscritorio;
-          const seccionActiva = visibles.find((s) => s.id === idSeccion) ?? seccionEscritorio;
-          const mostrarContenidoMovil = movilAbierta !== null;
-          return (
-            <>
-              {!mostrarContenidoMovil ? (
-                <ul className="divide-y divide-[var(--lin)] border border-[var(--linf)] bg-[var(--sup)] lg:hidden">
-                  {visibles.map((s) => (
-                    <li key={s.id}>
-                      <button
-                        type="button"
-                        className="flex min-h-[44px] w-full flex-col items-start gap-0.5 px-4 py-3 text-left"
-                        onClick={() => setMovilAbierta(s.id)}
-                      >
-                        <span className="font-semibold text-[var(--txt)]">{s.titulo}</span>
-                        <span className="text-sm text-[var(--sec)]">{s.descripcion}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-              <div
-                className={[
-                  'min-w-0 flex-1 flex-col gap-3',
-                  mostrarContenidoMovil ? 'flex' : 'hidden',
-                  'lg:flex',
-                ].join(' ')}
-              >
-                {mostrarContenidoMovil ? (
-                  <Boton variante="fantasma" className="lg:hidden" onClick={() => setMovilAbierta(null)}>
-                    Volver a secciones
-                  </Boton>
-                ) : null}
-                {seccionActiva?.contenido}
-              </div>
-            </>
-          );
-        })()}
+        <div className="flex min-w-0 flex-1 flex-col gap-3">{seccionActiva?.contenido}</div>
       </div>
     </MarcoPantalla>
   );

@@ -8,6 +8,7 @@ import { Boton } from '@/components/ui/boton';
 import { CampoTexto } from '@/components/ui/campos';
 import { Chip } from '@/components/ui/chip';
 import { avisar, confirmar } from '@/components/ui/dialogo';
+import { FilaDesplazable } from '@/components/ui/fila-desplazable';
 import {
   useClientes,
   useEstadoCuentaCliente,
@@ -127,8 +128,8 @@ export function PanelClientes({ puedeEditar, puedeCobrar, buscarSincronizado, on
       </dl>
 
       {/* Buscador, filtro rápido y alta en una fila */}
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div className="flex flex-wrap items-end gap-2">
+      <div className="flex min-w-0 flex-wrap items-end justify-between gap-2">
+        <div className="flex min-w-0 max-w-full flex-wrap items-end gap-2">
           <div className="w-full sm:w-64">
             <CampoTexto
               etiqueta="Buscar cliente"
@@ -137,30 +138,36 @@ export function PanelClientes({ puedeEditar, puedeCobrar, buscarSincronizado, on
               autoComplete="off"
             />
           </div>
-          <div className="inline-flex border border-[var(--linf)] bg-[var(--sup)]" role="group" aria-label="Filtrar clientes">
-            <button
-              type="button"
-              aria-pressed={filtroSaldo === 'todos'}
-              onClick={() => setFiltroSaldo('todos')}
-              className={[
-                'min-h-[44px] px-3 text-xs font-semibold',
-                filtroSaldo === 'todos' ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
-              ].join(' ')}
+          <FilaDesplazable etiqueta="Filtrar clientes">
+            <div
+              className="inline-flex flex-nowrap border border-[var(--linf)] bg-[var(--sup)]"
+              role="group"
+              aria-label="Filtrar clientes"
             >
-              Todos <span className="cifras-sm opacity-75">{todosClientes.length}</span>
-            </button>
-            <button
-              type="button"
-              aria-pressed={filtroSaldo === 'conSaldo'}
-              onClick={() => setFiltroSaldo('conSaldo')}
-              className={[
-                'min-h-[44px] border-l border-[var(--linf)] px-3 text-xs font-semibold',
-                filtroSaldo === 'conSaldo' ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
-              ].join(' ')}
-            >
-              Con saldo <span className="cifras-sm opacity-75">{cantidadConSaldo}</span>
-            </button>
-          </div>
+              <button
+                type="button"
+                aria-pressed={filtroSaldo === 'todos'}
+                onClick={() => setFiltroSaldo('todos')}
+                className={[
+                  'min-h-[44px] shrink-0 whitespace-nowrap px-3 text-xs font-semibold',
+                  filtroSaldo === 'todos' ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
+                ].join(' ')}
+              >
+                Todos <span className="cifras-sm opacity-75">{todosClientes.length}</span>
+              </button>
+              <button
+                type="button"
+                aria-pressed={filtroSaldo === 'conSaldo'}
+                onClick={() => setFiltroSaldo('conSaldo')}
+                className={[
+                  'min-h-[44px] shrink-0 whitespace-nowrap border-l border-[var(--linf)] px-3 text-xs font-semibold',
+                  filtroSaldo === 'conSaldo' ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
+                ].join(' ')}
+              >
+                Con saldo <span className="cifras-sm opacity-75">{cantidadConSaldo}</span>
+              </button>
+            </div>
+          </FilaDesplazable>
         </div>
         {puedeEditar ? (
           <Boton variante="primario" className="!px-4" onClick={() => setDialogo({ tipo: 'crear' })}>

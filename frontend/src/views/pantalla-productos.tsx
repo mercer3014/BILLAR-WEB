@@ -15,6 +15,7 @@ import { CLASE_SELECT, formatoStock, normalizar } from '@/components/productos/a
 import { useSesion } from '@/components/providers/contexto-sesion';
 import { Boton } from '@/components/ui/boton';
 import { CampoTexto } from '@/components/ui/campos';
+import { FilaDesplazable } from '@/components/ui/fila-desplazable';
 import {
   useAlertas,
   useCategorias,
@@ -101,29 +102,31 @@ export function PantallaProductos() {
         ) : null}
       </div>
 
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Secciones de productos">
-        {PESTANAS.map((p) => (
-          <button
-            key={p.id}
-            id={idTab(p.id)}
-            type="button"
-            role="tab"
-            aria-selected={pestana === p.id}
-            aria-controls={idPanel(p.id)}
-            tabIndex={pestana === p.id ? 0 : -1}
-            className={[
-              'min-h-[44px] px-4 text-sm font-semibold',
-              pestana === p.id
-                ? 'bg-[var(--txt)] text-[var(--bg)]'
-                : 'border border-[var(--linf)] text-[var(--txt)]',
-            ].join(' ')}
-            onClick={() => setPestana(p.id)}
-            onKeyDown={onFlechasPestana}
-          >
-            {p.etiqueta}
-          </button>
-        ))}
-      </div>
+      <FilaDesplazable etiqueta="Secciones de productos">
+        <div className="flex flex-nowrap gap-2" role="tablist" aria-label="Secciones de productos">
+          {PESTANAS.map((p) => (
+            <button
+              key={p.id}
+              id={idTab(p.id)}
+              type="button"
+              role="tab"
+              aria-selected={pestana === p.id}
+              aria-controls={idPanel(p.id)}
+              tabIndex={pestana === p.id ? 0 : -1}
+              className={[
+                'min-h-[44px] shrink-0 whitespace-nowrap px-4 text-sm font-semibold',
+                pestana === p.id
+                  ? 'bg-[var(--txt)] text-[var(--bg)]'
+                  : 'border border-[var(--linf)] text-[var(--txt)]',
+              ].join(' ')}
+              onClick={() => setPestana(p.id)}
+              onKeyDown={onFlechasPestana}
+            >
+              {p.etiqueta}
+            </button>
+          ))}
+        </div>
+      </FilaDesplazable>
 
       {error ? (
         <div className="flex flex-col items-center gap-4 py-16 text-center" role="alert">
