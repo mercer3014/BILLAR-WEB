@@ -6,10 +6,14 @@ import { useEffect, type ReactNode } from 'react';
 import { yo } from '@/services/auth.service';
 import { ProveedorSesion } from '@/components/providers/contexto-sesion';
 import { LayoutOperacion } from '@/components/layout/layout-operacion';
+import { enlacesOperacion } from '@/constants/enlaces-nav';
 
+/** El título de la barra superior es la etiqueta del menú de la ruta actual. */
 function tituloDesdeRuta(pathname: string): string {
-  if (pathname.startsWith('/salon')) return 'Salón';
-  return 'Operación';
+  const enlace = enlacesOperacion.find(
+    ({ href }) => pathname === href || pathname.startsWith(`${href}/`),
+  );
+  return enlace?.etiqueta ?? 'Operación';
 }
 
 type PropsProtegerOperacion = {

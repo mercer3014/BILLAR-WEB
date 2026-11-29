@@ -7,7 +7,7 @@ import { ProveedorDialogo } from '@/components/ui/dialogo';
 import '@/styles/globals.css';
 
 export const metadata: Metadata = {
-  title: 'TACO · Billar El Junte',
+  title: { template: '%s · TACO', default: 'TACO · Billar El Junte' },
   description: 'Operación de mesas, caja y salón',
 };
 

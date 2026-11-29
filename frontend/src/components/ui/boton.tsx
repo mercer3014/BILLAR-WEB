@@ -16,23 +16,23 @@ const estilos: Record<VarianteBoton, string> = {
   acento: 'bg-[var(--neon)] text-[var(--bg)] font-semibold [&_svg_path]:stroke-current [&_svg_circle]:stroke-current',
 };
 
+/** Apariencia del botón. También la usa `EnlaceBoton`, para navegar con el mismo estilo. */
+export function clasesBoton(variante: VarianteBoton = 'secundario', altoExtra = false, className = '') {
+  return [
+    'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[var(--radio-chico)] px-5',
+    'whitespace-nowrap focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2',
+    altoExtra ? 'min-h-[56px] text-base' : 'text-sm',
+    estilos[variante],
+    className,
+  ].join(' ');
+}
+
 export const Boton = forwardRef<HTMLButtonElement, PropsBoton>(function Boton(
   { variante = 'secundario', altoExtra, className = '', children, type = 'button', ...rest },
   ref,
 ) {
   return (
-    <button
-      ref={ref}
-      type={type}
-      className={[
-        'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[var(--radio-chico)] px-5',
-        'whitespace-nowrap focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2',
-        altoExtra ? 'min-h-[56px] text-base' : 'text-sm',
-        estilos[variante],
-        className,
-      ].join(' ')}
-      {...rest}
-    >
+    <button ref={ref} type={type} className={clasesBoton(variante, altoExtra, className)} {...rest}>
       {children}
     </button>
   );
