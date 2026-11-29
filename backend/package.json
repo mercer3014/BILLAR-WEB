@@ -11,10 +11,12 @@
     "db:validar": "prisma validate",
     "db:generar": "prisma generate",
     "db:sql": "prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script",
-    "db:migrar": "prisma migrate dev",
+    "db:migrar": "prisma migrate deploy",
     "db:semilla": "tsx prisma/semilla.ts",
     "postinstall": "prisma generate",
-    "db:probar-reglas": "prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script > prisma/sql/esquema-generado.sql && node prisma/sql/probar-reglas.mjs prisma/sql/esquema-generado.sql prisma/sql/reglas-base.sql"
+    "db:probar-reglas": "prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script > prisma/sql/esquema-generado.sql && node prisma/sql/probar-reglas.mjs prisma/sql/esquema-generado.sql prisma/sql/reglas-base.sql",
+    "db:demo": "tsx prisma/demo.ts",
+    "db:reiniciar": "prisma migrate reset --force && tsx prisma/semilla.ts && tsx prisma/demo.ts"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.0",
