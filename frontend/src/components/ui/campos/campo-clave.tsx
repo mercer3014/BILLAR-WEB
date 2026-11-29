@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Campo } from '@/components/ui/campo';
+import { Icono } from '@/components/ui/icono';
 
 type PropsCampoClave = {
   etiqueta: string;
@@ -11,6 +12,8 @@ type PropsCampoClave = {
   id?: string;
   disabled?: boolean;
   autoComplete?: 'current-password' | 'new-password';
+  /** Ícono de candado a la izquierda */
+  conIcono?: boolean;
 };
 
 export function CampoClave({
@@ -21,6 +24,7 @@ export function CampoClave({
   id,
   disabled,
   autoComplete = 'current-password',
+  conIcono,
 }: PropsCampoClave) {
   const [visible, setVisible] = useState(false);
 
@@ -33,17 +37,22 @@ export function CampoClave({
       disabled={disabled}
       type={visible ? 'text' : 'password'}
       autoComplete={autoComplete}
+      autoCapitalize="none"
+      autoCorrect="off"
+      spellCheck={false}
       maxLength={128}
       onChange={(e) => onCambio(e.target.value.slice(0, 128))}
-      adorno={
+      adorno={conIcono ? <Icono nombre="candado" tamano={18} className="text-[var(--sec)]" /> : undefined}
+      adornoFinal={
         <button
           type="button"
-          className="shrink-0 px-1 text-sm font-semibold text-[var(--sec)] underline-offset-2 hover:underline"
+          className="-mr-3 flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center text-[var(--sec)] hover:text-[var(--txt)] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--pano)]"
           onClick={() => setVisible((v) => !v)}
           aria-label={visible ? 'Ocultar contraseña' : 'Mostrar contraseña'}
           aria-pressed={visible}
+          title={visible ? 'Ocultar contraseña' : 'Mostrar contraseña'}
         >
-          {visible ? 'Ocultar' : 'Mostrar'}
+          <Icono nombre={visible ? 'ojo-tachado' : 'ojo'} tamano={20} />
         </button>
       }
     />

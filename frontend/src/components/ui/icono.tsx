@@ -20,7 +20,11 @@ export type NombreIcono =
   | 'consumo'
   | 'mas'
   | 'cobrar'
-  | 'borrar-pin';
+  | 'borrar-pin'
+  | 'ojo'
+  | 'ojo-tachado'
+  | 'correo'
+  | 'teclado';
 
 type PropsIcono = {
   nombre: NombreIcono;
@@ -193,6 +197,35 @@ export function Icono({
           <>
             <path d="M22 4H8L2 12l6 8h14z" />
             <path className={a || 'stroke-[var(--neon)]'} d="M12 9l6 6M18 9l-6 6" />
+          </>
+        );
+      case 'ojo':
+        return (
+          <>
+            <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+            <circle className={a} cx="12" cy="12" r="3" />
+          </>
+        );
+      case 'ojo-tachado':
+        return (
+          <>
+            <path d="M6.5 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7c2 0 3.8-.7 5.3-1.6M10 5.2c.6-.1 1.3-.2 2-.2 6.4 0 10 7 10 7s-.9 1.7-2.6 3.5" />
+            <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+            <path className={a} d="M3 3l18 18" />
+          </>
+        );
+      case 'correo':
+        return (
+          <>
+            <path d="M3 5h18v14H3z" />
+            <path className={a} d="M3 6l9 7 9-7" />
+          </>
+        );
+      case 'teclado':
+        return (
+          <>
+            <path d="M5 4h4v4H5zM10 4h4v4h-4zM15 4h4v4h-4zM5 10h4v4H5zM10 10h4v4h-4zM15 10h4v4h-4z" />
+            <path className={a} d="M10 16h4v4h-4z" />
           </>
         );
       default:

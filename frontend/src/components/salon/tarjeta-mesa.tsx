@@ -112,14 +112,14 @@ export function TarjetaMesa({ mesa, ahora, destacada }: PropsTarjetaMesa) {
           <div className="absolute inset-x-2 bottom-2 z-[1] flex gap-1.5">
             <button
               type="button"
-              className="flex h-[34px] min-h-[34px] flex-1 items-center justify-center gap-1.5 bg-[var(--txt)] text-[13px] font-bold text-[var(--bg)]"
+              className="flex h-11 min-h-11 flex-1 items-center justify-center gap-1.5 bg-[var(--txt)] text-[13px] font-bold text-[var(--bg)]"
             >
               <Icono nombre="mas" tamano={16} className="text-[var(--bg)]" />
               Agregar
             </button>
             <button
               type="button"
-              className="flex h-[34px] min-h-[34px] flex-1 items-center justify-center gap-1.5 border border-[var(--linf)] bg-[var(--bg)] text-[13px] font-bold text-[var(--txt)]"
+              className="flex h-11 min-h-11 flex-1 items-center justify-center gap-1.5 border border-[var(--linf)] bg-[var(--bg)] text-[13px] font-bold text-[var(--txt)]"
             >
               <Icono nombre="cobrar" tamano={16} accentuar />
               Cobrar

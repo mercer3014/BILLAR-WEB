@@ -6,6 +6,7 @@
  * Para empezar de cero: pnpm --filter @taco/backend db:reiniciar  (borra y vuelve a crear la base)
  *
  * CREDENCIALES DE DEMO (no usar en producción):
+ *   Admin      admin@gmail.com         / admin123454321    (propietario, todas las sucursales)
  *   Dueño      dueno@eljunte.demo      / DemoTaco2026      (todas las sucursales)
  *   Encargado  encargado@eljunte.demo  / DemoTaco2026      PIN 2468 (Centro y Equipetrol)
  *   Cajera     Mariela R.              PIN 1357 (Centro)
@@ -22,6 +23,8 @@ import { Prisma, PrismaClient } from '../src/generated/prisma/client.js';
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL ?? '' }) });
 
 const CLAVE_DEMO = 'DemoTaco2026';
+const ADMIN_CORREO = 'admin@gmail.com';
+const ADMIN_CLAVE = 'admin123454321';
 export const TOKEN_DISPOSITIVO_DEMO = 'DEMO-TABLET-CENTRO-0001';
 const ZONA = 'America/La_Paz';
 const ahora = new Date();
@@ -392,7 +395,44 @@ async function main(): Promise<void> {
   console.log('Demo creada: Billar El Junte (3 sucursales). Credenciales en el encabezado de prisma/demo.ts');
 }
 
+/**
+ * Usuario administrador de la demo: propietario con rol Dueño en todas las sucursales.
+ * Es idempotente: si la demo ya existe, solo lo crea o le restablece la clave.
+ */
+async function asegurarAdministrador(): Promise<void> {
+  const org = await db.organizacion.findFirst({ where: { nombre_comercial: 'Billar El Junte' } });
+  if (!org) return;
+  const rolDueno = await db.rol.findFirst({ where: { organizacion_id: org.id, nombre: 'Dueño' } });
+  if (!rolDueno) return;
+  const hash = await argon2.hash(ADMIN_CLAVE, { type: argon2.argon2id });
+
+  let admin = await db.usuario.findFirst({ where: { organizacion_id: org.id, correo: ADMIN_CORREO } });
+  if (admin) {
+    admin = await db.usuario.update({
+      where: { id: admin.id },
+      data: { hash_contrasena: hash, es_propietario: true, debe_cambiar_clave: false },
+    });
+  } else {
+    const persona = await db.persona.create({
+      data: { organizacion_id: org.id, nombres: 'Administrador', apellidos: 'General' },
+    });
+    admin = await db.usuario.create({
+      data: { organizacion_id: org.id, persona_id: persona.id, correo: ADMIN_CORREO, hash_contrasena: hash, es_propietario: true, debe_cambiar_clave: false },
+    });
+  }
+
+  const sucursales = await db.sucursal.findMany({ where: { organizacion_id: org.id }, select: { id: true } });
+  for (const s of sucursales) {
+    const existe = await db.usuarioSucursal.findFirst({ where: { usuario_id: admin.id, sucursal_id: s.id } });
+    if (!existe) {
+      await db.usuarioSucursal.create({ data: { usuario_id: admin.id, sucursal_id: s.id, rol_id: rolDueno.id } });
+    }
+  }
+  console.log(`Administrador listo: ${ADMIN_CORREO} (Dueño en ${sucursales.length} sucursales).`);
+}
+
 main()
+  .then(() => asegurarAdministrador())
   .catch((e) => {
     console.error(e);
     process.exitCode = 1;

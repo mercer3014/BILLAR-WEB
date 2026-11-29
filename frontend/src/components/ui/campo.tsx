@@ -3,10 +3,13 @@ import type { InputHTMLAttributes, ReactNode } from 'react';
 type PropsCampo = InputHTMLAttributes<HTMLInputElement> & {
   etiqueta: string;
   mensajeError?: string | undefined;
+  /** Elemento a la izquierda (ícono) */
   adorno?: ReactNode;
+  /** Elemento a la derecha (botón Mostrar, unidad) */
+  adornoFinal?: ReactNode;
 };
 
-export function Campo({ etiqueta, mensajeError, adorno, id, className = '', ...inputProps }: PropsCampo) {
+export function Campo({ etiqueta, mensajeError, adorno, adornoFinal, id, className = '', ...inputProps }: PropsCampo) {
   const idCampo = id ?? etiqueta.replace(/\s+/g, '-').toLowerCase();
   const tieneError = Boolean(mensajeError);
 
@@ -17,7 +20,7 @@ export function Campo({ etiqueta, mensajeError, adorno, id, className = '', ...i
       </label>
       <div
         className={[
-          'flex min-h-[44px] items-center gap-2 border bg-[var(--bg)] px-3',
+          'flex min-h-[44px] items-center gap-2 border bg-[var(--bg)] px-3 focus-within:border-[var(--pano)] focus-within:outline focus-within:outline-1 focus-within:outline-[var(--pano)]',
           tieneError ? 'border-[var(--ocupada)]' : 'border-[var(--linf)]',
           className,
         ].join(' ')}
@@ -30,6 +33,7 @@ export function Campo({ etiqueta, mensajeError, adorno, id, className = '', ...i
           aria-describedby={tieneError ? `${idCampo}-error` : undefined}
           {...inputProps}
         />
+        {adornoFinal}
       </div>
       {tieneError ? (
         <p id={`${idCampo}-error`} className="text-sm text-[var(--ocupada)]" role="alert">

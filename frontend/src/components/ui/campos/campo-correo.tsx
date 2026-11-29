@@ -1,6 +1,7 @@
 'use client';
 
 import { Campo } from '@/components/ui/campo';
+import { Icono } from '@/components/ui/icono';
 import { useCampo } from '@/hooks/use-campo';
 
 type PropsCampoCorreo = {
@@ -10,10 +11,13 @@ type PropsCampoCorreo = {
   mensajeError?: string;
   id?: string;
   disabled?: boolean;
+  /** Ícono de sobre a la izquierda */
+  conIcono?: boolean;
+  autoFocus?: boolean;
 };
 
 export function CampoCorreo(props: PropsCampoCorreo) {
-  const { etiqueta, valor, onCambio, mensajeError, id, disabled } = props;
+  const { etiqueta, valor, onCambio, mensajeError, id, disabled, conIcono, autoFocus } = props;
   const campo = useCampo('correo', valor, onCambio);
 
   return (
@@ -25,7 +29,13 @@ export function CampoCorreo(props: PropsCampoCorreo) {
       disabled={disabled}
       type="email"
       inputMode="email"
-      autoComplete="email"
+      autoComplete="username"
+      autoCapitalize="none"
+      autoCorrect="off"
+      spellCheck={false}
+      autoFocus={autoFocus}
+      placeholder="nombre@correo.com"
+      adorno={conIcono ? <Icono nombre="correo" tamano={18} className="text-[var(--sec)]" /> : undefined}
       maxLength={campo.maxLength}
       onChange={campo.manejarCambio}
       onPaste={campo.manejarPegado}
