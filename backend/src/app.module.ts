@@ -19,6 +19,7 @@ import { MetodosPagoModule } from './modules/metodos-pago.module.js';
 import { ProductosModule } from './modules/productos.module.js';
 import { ReportesModule } from './modules/reportes.module.js';
 import { RealtimeModule } from './modules/realtime.module.js';
+import { ReservasModule } from './modules/reservas.module.js';
 import { SalonModule } from './modules/salon.module.js';
 import { SucursalesModule } from './modules/sucursales.module.js';
 import { TarifasModule } from './modules/tarifas.module.js';
@@ -56,6 +57,7 @@ import { ZonasModule } from './modules/zonas.module.js';
     ZonasModule,
     TarifasModule,
     TicketModule,
+    ReservasModule,
   ],
   controllers: [SaludController],
   providers: [

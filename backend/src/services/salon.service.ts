@@ -110,7 +110,8 @@ export class SalonService {
         }
       }
 
-      // La cuenta sabe en qué mesa está (incluye mesas de solo consumo, sin partida)
+      // La cuenta sabe en qué mesa está (incluye mesas de solo consumo, sin partida).
+      // Una cuenta reabierta sin mesa (`mesa_id === null`) nunca ocupa su mesa reservada anterior.
       if (cuenta.mesa_id) {
         mesasConCuentaAbierta.add(cuenta.mesa_id);
         cuentaPorMesa.set(cuenta.mesa_id, {
@@ -119,10 +120,6 @@ export class SalonService {
           consumo: consumoProductosCentavos / 100,
           ...descuento,
         });
-      }
-
-      if (cuenta.origen === 'MESA' && cuenta.reserva?.mesa_id) {
-        mesasConCuentaAbierta.add(cuenta.reserva.mesa_id);
       }
 
       const saldoCuentaCentavos = Math.max(

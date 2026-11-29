@@ -26,7 +26,10 @@ export function DialogoAbrirMesa({ mesa, onCerrar, onCuentaCreada, alDevolverFoc
   const invalidar = useInvalidarOperacion();
   const [modalidad, setModalidad] = useState<'LIBRE' | 'FIJO'>('LIBRE');
   const [minutos, setMinutos] = useState('60');
-  const [jugadores, setJugadores] = useState('2');
+  const reservaActiva = mesa.estado === 'RESERVADA' ? mesa.reserva : null;
+  const [jugadores, setJugadores] = useState(
+    reservaActiva?.personas ? String(reservaActiva.personas) : '2',
+  );
   const [errores, setErrores] = useState<{ minutos?: string; jugadores?: string }>({});
   const [enviando, setEnviando] = useState(false);
   const enCurso = useRef(false);
@@ -64,11 +67,15 @@ export function DialogoAbrirMesa({ mesa, onCerrar, onCuentaCreada, alDevolverFoc
           modalidad,
           minutosContratados: modalidad === 'FIJO' ? nMinutos : null,
           jugadores: nJugadores,
+          ...(reservaActiva ? { reservaId: reservaActiva.id } : {}),
         });
         invalidar();
         onCerrar();
       } else {
-        const creada = await crearCuenta({ mesaId: mesa.id });
+        const creada = await crearCuenta({
+          mesaId: mesa.id,
+          ...(reservaActiva ? { reservaId: reservaActiva.id } : {}),
+        });
         invalidar();
         onCuentaCreada(creada.cuentaId);
       }

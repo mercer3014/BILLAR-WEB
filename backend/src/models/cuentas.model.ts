@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../database/prisma.service.js';
-import { Prisma, type EstadoSesionMesa } from '../generated/prisma/client.js';
+import { Prisma, type EstadoReserva, type EstadoSesionMesa } from '../generated/prisma/client.js';
 
 const seleccionCuenta = {
   id: true,
@@ -181,6 +181,13 @@ export interface EmisorTicket {
   cajero: string;
 }
 
+export interface ReservaParaAbrirFila {
+  id: string;
+  cliente_id: string | null;
+  personas: number | null;
+  estado: EstadoReserva;
+}
+
 /** Los datos nuevos llegan sin `sucursal_id`: lo pone siempre la transacción. */
 type SinSucursal<T> = Omit<T, 'sucursal_id'>;
 
@@ -197,6 +204,14 @@ export interface OperacionesCuenta {
   siguienteNumeroCuenta(): Promise<number>;
   crearCuenta(datos: SinSucursal<Prisma.CuentaUncheckedCreateInput>): Promise<{ id: string; numero: number }>;
   crearSesion(datos: SinSucursal<Prisma.SesionMesaUncheckedCreateInput>): Promise<{ id: string }>;
+  /** Busca la reserva indicada (o la vigente en ventana de 60 min) para enlazarla al abrir la mesa. */
+  buscarReservaParaAbrir(
+    mesaId: string,
+    reservaId: string | null | undefined,
+    ahora: Date,
+  ): Promise<ReservaParaAbrirFila | null>;
+  /** Marca la reserva como CUMPLIDA solo si seguía PENDIENTE o CONFIRMADA. */
+  marcarReservaCumplida(reservaId: string): Promise<boolean>;
 
   /** Bloquea la cuenta y sus partidas */
   bloquearCuenta(cuentaId: string): Promise<CuentaFila | null>;
@@ -375,6 +390,48 @@ function operaciones(tx: Prisma.TransactionClient, sucursalId: string): Operacio
 
     crearSesion(datos) {
       return tx.sesionMesa.create({ data: { ...datos, sucursal_id: sucursalId }, select: { id: true } });
+    },
+
+    async buscarReservaParaAbrir(mesaId, reservaId, ahora) {
+      if (reservaId) {
+        await tx.$queryRaw`
+          SELECT id FROM reserva
+          WHERE id = ${reservaId}::uuid AND sucursal_id = ${sucursalId}::uuid AND mesa_id = ${mesaId}::uuid
+          FOR UPDATE
+        `;
+        return tx.reserva.findFirst({
+          where: { id: reservaId, sucursal_id: sucursalId, mesa_id: mesaId },
+          select: { id: true, cliente_id: true, personas: true, estado: true },
+        });
+      }
+      const hastaVentana = new Date(ahora.getTime() + 60 * 60_000);
+      const candidata = await tx.reserva.findFirst({
+        where: {
+          sucursal_id: sucursalId,
+          mesa_id: mesaId,
+          estado: { in: ['PENDIENTE', 'CONFIRMADA'] },
+          inicia_en: { lte: hastaVentana },
+          termina_en: { gt: ahora },
+        },
+        select: { id: true, cliente_id: true, personas: true, estado: true },
+        orderBy: { inicia_en: 'asc' },
+      });
+      if (!candidata) return null;
+      await tx.$queryRaw`
+        SELECT id FROM reserva WHERE id = ${candidata.id}::uuid AND sucursal_id = ${sucursalId}::uuid FOR UPDATE
+      `;
+      return tx.reserva.findFirst({
+        where: { id: candidata.id, sucursal_id: sucursalId },
+        select: { id: true, cliente_id: true, personas: true, estado: true },
+      });
+    },
+
+    async marcarReservaCumplida(reservaId) {
+      const r = await tx.reserva.updateMany({
+        where: { id: reservaId, sucursal_id: sucursalId, estado: { in: ['PENDIENTE', 'CONFIRMADA'] } },
+        data: { estado: 'CUMPLIDA' },
+      });
+      return r.count > 0;
     },
 
     async bloquearCuenta(cuentaId) {

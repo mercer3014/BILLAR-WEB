@@ -1,5 +1,6 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
+  EVENTOS_RESERVAS,
   EVENTOS_SALON,
   type AbrirMesa,
   type ResultadoAbrirMesa,
@@ -21,6 +22,7 @@ import {
   exigirMesaActiva,
   exigirMesaLibre,
   exigirTurnoAbierto,
+  resolverReservaParaAbrir,
 } from './cuentas.service.js';
 
 /** CAPA SERVICE: partidas por tiempo (abrir, traspasar, pausar y reanudar). */
@@ -50,6 +52,7 @@ export class SesionesMesaService {
         }
         const tarifa = fotoTarifa(mesa);
         const turno = await exigirTurnoAbierto(op, ctx.usuarioId);
+        const reserva = await resolverReservaParaAbrir(op, mesa.id, d.reservaId, ahora);
 
         const cuenta = await op.crearCuenta({
           turno_id: turno.id,
@@ -57,6 +60,8 @@ export class SesionesMesaService {
           numero: await op.siguienteNumeroCuenta(),
           origen: 'MESA',
           mesa_id: mesa.id,
+          cliente_id: reserva?.cliente_id ?? null,
+          reserva_id: reserva?.id ?? null,
           abierta_por_id: ctx.usuarioId,
           abierta_en: ahora,
         });
@@ -66,12 +71,22 @@ export class SesionesMesaService {
           tarifa_id: tarifa.id,
           modalidad: d.modalidad,
           minutos_contratados: d.modalidad === 'FIJO' ? d.minutosContratados : null,
-          jugadores: d.jugadores ?? null,
+          jugadores: d.jugadores ?? reserva?.personas ?? null,
           inicia_en: ahora,
           tarifa_aplicada: tarifa.aplicada as unknown as Prisma.InputJsonValue,
           estado: 'EN_JUEGO',
         });
-        return { cuentaId: cuenta.id, sesionId: sesion.id, mesaId: mesa.id, numero: cuenta.numero, nombre: mesa.nombre };
+        if (reserva) {
+          await op.marcarReservaCumplida(reserva.id);
+        }
+        return {
+          cuentaId: cuenta.id,
+          sesionId: sesion.id,
+          mesaId: mesa.id,
+          numero: cuenta.numero,
+          reservaId: reserva?.id ?? null,
+          nombre: mesa.nombre,
+        };
       });
     } catch (error) {
       if (esDuplicado(error)) throw errorMesaOcupada();
@@ -90,6 +105,9 @@ export class SesionesMesaService {
       },
     });
     this.tiempoReal.emitir(ctx.sucursalId, EVENTOS_SALON.cambioMesa, { mesaId: resultado.mesaId });
+    if (resultado.reservaId) {
+      this.tiempoReal.emitir(ctx.sucursalId, EVENTOS_RESERVAS.cambio, { reservaId: resultado.reservaId });
+    }
     return resultado;
   }
 

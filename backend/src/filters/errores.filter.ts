@@ -4,6 +4,7 @@ import type { Response } from 'express';
 import type { ErrorApi } from '@taco/shared';
 import { ErrorNegocio } from '../errors/error-negocio.js';
 import { Prisma } from '../generated/prisma/client.js';
+import { esErrorSolapeReserva } from '../services/reservas.service.js';
 
 /**
  * Convierte cualquier error en el formato estándar { codigo, mensaje, detalles }.
@@ -77,6 +78,13 @@ export class FiltroErrores implements ExceptionFilter {
 }
 
 function traducirErrorPrisma(error: unknown): { estado: number; codigo: string; mensaje: string } | null {
+  if (esErrorSolapeReserva(error)) {
+    return {
+      estado: HttpStatus.CONFLICT,
+      codigo: 'RESERVA_SOLAPADA',
+      mensaje: 'Ya existe una reserva para esa mesa en ese horario. Elige otra hora o mesa.',
+    };
+  }
   const codigoPrisma = extraerCodigoPrisma(error);
   if (!codigoPrisma) return null;
 

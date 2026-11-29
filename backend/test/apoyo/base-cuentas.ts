@@ -105,6 +105,7 @@ function crearBase() {
     traspasos: [] as Fila[],
     comprobantes: [] as Fila[],
     claves: [] as Fila[],
+    reservas: [] as Fila[],
     correlativo: 0,
     correlativoTicket: 0,
   };
@@ -113,7 +114,7 @@ function crearBase() {
 export type Base = ReturnType<typeof crearBase>;
 const TABLAS = [
   'mesas', 'productos', 'clientes', 'cuentas', 'sesiones', 'pausas', 'items', 'descuentos', 'pagos',
-  'movimientos', 'traspasos', 'comprobantes', 'claves',
+  'movimientos', 'traspasos', 'comprobantes', 'claves', 'reservas',
 ] as const;
 
 function filaCuenta(base: Base, cuentaId: string): CuentaFila | null {
@@ -174,6 +175,31 @@ function operaciones(base: Base): OperacionesCuenta {
       const sesion = { minutos_contratados: null, jugadores: null, minutos_jugados: null, minutos_cobrados: null, monto_tiempo: null, ...d, id: id('sesion') };
       base.sesiones.push(sesion);
       return { id: sesion.id };
+    },
+    buscarReservaParaAbrir: async (mesaId: string, reservaId: string | null | undefined, ahora: Date) => {
+      if (reservaId) {
+        const r = base.reservas.find((x) => x.id === reservaId && x.mesa_id === mesaId);
+        return r ? { id: r.id, cliente_id: r.cliente_id ?? null, personas: r.personas ?? null, estado: r.estado } : null;
+      }
+      const hasta = new Date(ahora.getTime() + 60 * 60_000);
+      const r = base.reservas
+        .filter(
+          (x) =>
+            x.mesa_id === mesaId &&
+            (x.estado === 'PENDIENTE' || x.estado === 'CONFIRMADA') &&
+            x.inicia_en <= hasta &&
+            x.termina_en > ahora,
+        )
+        .sort((a, b) => a.inicia_en.getTime() - b.inicia_en.getTime())[0];
+      return r ? { id: r.id, cliente_id: r.cliente_id ?? null, personas: r.personas ?? null, estado: r.estado } : null;
+    },
+    marcarReservaCumplida: async (reservaId: string) => {
+      const r = base.reservas.find(
+        (x) => x.id === reservaId && (x.estado === 'PENDIENTE' || x.estado === 'CONFIRMADA'),
+      );
+      if (!r) return false;
+      r.estado = 'CUMPLIDA';
+      return true;
     },
     bloquearCuenta: async (cuentaId: string) => filaCuenta(base, cuentaId),
     leerCuenta: async (cuentaId: string) => filaCuenta(base, cuentaId),

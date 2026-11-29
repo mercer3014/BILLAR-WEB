@@ -13,9 +13,4 @@ export const modulosPendientes = {
     icono: 'productos',
     funciones: ['Catálogo por categoría', 'Precios', 'Stock con kardex', 'Alertas de stock mínimo'],
   },
-  clientes: {
-    titulo: 'Clientes',
-    icono: 'clientes',
-    funciones: ['Fichas', 'Crédito con límite', 'Historial de consumo', 'Reservas'],
-  },
 } satisfies Record<string, ModuloPendiente>;
