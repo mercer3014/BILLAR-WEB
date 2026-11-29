@@ -7,12 +7,14 @@ import {
   cobrarCuentaSchema,
   crearCuentaSchema,
   descuentoSchema,
+  dividirCuentaSchema,
   type AgregarItem,
   type AnularCuenta,
   type AnularItem,
   type CobrarCuenta,
   type CrearCuenta,
   type CrearDescuento,
+  type DividirCuenta,
 } from '@taco/shared';
 import { Contexto } from '../decorators/contexto.decorator.js';
 import { Requiere } from '../decorators/requiere.decorator.js';
@@ -92,6 +94,18 @@ export class CuentasController {
   }
 
   @Requiere('cuentas.cobrar')
+  @Post(':id/dividir')
+  @HttpCode(200)
+  dividir(
+    @Contexto() ctx: ContextoSolicitud,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Headers('idempotency-key') cabecera: string | undefined,
+    @Body(new ValidacionZod(dividirCuentaSchema)) d: DividirCuenta,
+  ) {
+    return this.cuentas.dividir(ctx, id, d, claveDividirOpcional(cabecera, d.claveIdempotencia));
+  }
+
+  @Requiere('cuentas.cobrar')
   @Post(':id/cobrar')
   @HttpCode(200)
   cobrar(
@@ -102,6 +116,17 @@ export class CuentasController {
   ) {
     return this.cobros.cobrar(ctx, id, d, claveDeCobro(cabecera, d.claveIdempotencia));
   }
+}
+
+/** Clave de idempotencia opcional para dividir cuenta (cabecera o cuerpo). */
+export function claveDividirOpcional(cabecera: string | undefined, cuerpo: string | undefined): string | undefined {
+  const error = (mensaje: string) => new ErrorNegocio('CLAVE_INVALIDA', mensaje, HttpStatus.BAD_REQUEST);
+  if (cabecera && cuerpo && cabecera !== cuerpo) throw error('La clave de división no coincide.');
+  const clave = cabecera || cuerpo;
+  if (!clave) return undefined;
+  const valida = claveIdempotenciaSchema.safeParse(clave);
+  if (!valida.success) throw error('La clave de división no es válida.');
+  return valida.data;
 }
 
 /** La clave puede llegar en la cabecera `Idempotency-Key` o en el cuerpo; sin ella no se cobra. */

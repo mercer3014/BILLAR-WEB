@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
   calcularCobroTiempo,
@@ -15,6 +16,8 @@ import {
   type CrearDescuento,
   type CuentaPorCobrar,
   type DetalleCuenta,
+  type DividirCuenta,
+  type ResultadoDividirCuenta,
   type PagoCuentaDetalle,
   type ResultadoCalculoTiempo,
   type ResultadoCuentaAnulada,
@@ -387,6 +390,186 @@ export class CuentasService {
     return aDetalleCuenta(r.cuenta, ahora);
   }
 
+  /**
+   * Parte consumo en una cuenta nueva sin mesa. El tiempo de mesa sigue en la cuenta original.
+   * Idempotente si envían `claveIdempotencia` (cabecera o cuerpo).
+   */
+  async dividir(
+    ctx: ContextoSolicitud,
+    cuentaId: string,
+    d: DividirCuenta,
+    clave: string | undefined,
+    ahora: Date = new Date(),
+  ): Promise<ResultadoDividirCuenta> {
+    const hash = huellaDivision(cuentaId, d);
+    if (clave) {
+      const previa = await this.respuestaDivisionPrevia(ctx, clave, hash);
+      if (previa) return previa;
+    }
+
+    let resultado: ResultadoDividirCuenta;
+    try {
+      resultado = await this.cuentas.transaccion(ctx.sucursalId, async (op) => {
+        if (clave) {
+          await op.reservarClave({
+            clave,
+            hash_solicitud: hash,
+            ruta: `cuentas/${cuentaId}/dividir`,
+            codigo_estado: HttpStatus.OK,
+            dispositivo_id: ctx.dispositivoId,
+            creada_en: ahora,
+          });
+        }
+        const r = await this.registrarDivision(op, ctx, cuentaId, d, ahora);
+        if (clave) {
+          await op.guardarRespuestaClave(clave, r as unknown as Prisma.InputJsonValue);
+        }
+        return r;
+      });
+    } catch (error) {
+      if (clave && esDuplicado(error)) {
+        const repetida = await this.respuestaDivisionPrevia(ctx, clave, hash);
+        if (repetida) return repetida;
+      }
+      throw error;
+    }
+
+    await this.bitacora.registrar(ctx, {
+      modulo: 'cuentas',
+      accion: 'dividir',
+      entidad: 'cuenta',
+      entidad_id: cuentaId,
+      descripcion: `Cuenta N.º ${resultado.original.numero} → nueva N.º ${resultado.nueva.numero}`,
+      datos_despues: {
+        cuentaOrigenId: resultado.original.id,
+        cuentaNuevaId: resultado.nueva.id,
+        items: d.items,
+        totalNueva: resultado.nueva.totales.total,
+        totalOriginal: resultado.original.totales.total,
+      },
+    });
+    this.avisarSalon(ctx, resultado.original.mesa?.id ?? null);
+    this.tiempoReal.emitir(ctx.sucursalId, EVENTOS_CAJA.cambio, {});
+    return resultado;
+  }
+
+  private async respuestaDivisionPrevia(
+    ctx: ContextoSolicitud,
+    clave: string,
+    hash: string,
+  ): Promise<ResultadoDividirCuenta | null> {
+    const fila = await this.cuentas.buscarClave(ctx.sucursalId, clave);
+    if (!fila) return null;
+    if (fila.hash_solicitud !== hash || fila.respuesta == null) {
+      throw new ErrorNegocio(
+        'CLAVE_REUTILIZADA',
+        'Esta clave ya se usó con otros datos. Revisa las cuentas antes de dividir de nuevo.',
+        HttpStatus.CONFLICT,
+      );
+    }
+    return fila.respuesta as unknown as ResultadoDividirCuenta;
+  }
+
+  private async registrarDivision(
+    op: OperacionesCuenta,
+    ctx: ContextoSolicitud,
+    cuentaId: string,
+    d: DividirCuenta,
+    ahora: Date,
+  ): Promise<ResultadoDividirCuenta> {
+    const cuenta = exigirCuentaAbierta(await op.bloquearCuenta(cuentaId));
+    if (cuenta.pagos.length > 0) {
+      throw new ErrorNegocio(
+        'CUENTA_CON_PAGOS',
+        'La cuenta ya tiene pagos registrados: no se puede dividir.',
+        HttpStatus.CONFLICT,
+      );
+    }
+    if (cuenta.descuentos.some((x) => x.item_id === null) || cuenta.items.some((i) => i.descuento.gt(0))) {
+      throw new ErrorNegocio(
+        'CUENTA_CON_DESCUENTO',
+        'Quita el descuento antes de dividir.',
+        HttpStatus.CONFLICT,
+      );
+    }
+    if (d.clienteId && !(await op.bloquearCliente(d.clienteId))) {
+      throw new ErrorNegocio('CLIENTE_INVALIDO', 'El cliente no está activo en esta sucursal.', HttpStatus.BAD_REQUEST);
+    }
+
+    const movimientos = new Map(d.items.map((fila) => [fila.itemId, new Prisma.Decimal(fila.cantidad)]));
+    exigirConsumoRestanteTrasDivision(cuenta, movimientos, ahora);
+
+    const turno =
+      cuenta.turno_id != null && cuenta.jornada_id != null
+        ? { id: cuenta.turno_id, jornada_id: cuenta.jornada_id }
+        : await exigirTurnoAbierto(op, ctx.usuarioId);
+
+    const nueva = await op.crearCuenta({
+      turno_id: turno.id,
+      jornada_id: turno.jornada_id,
+      numero: await op.siguienteNumeroCuenta(),
+      origen: 'MOSTRADOR',
+      mesa_id: null,
+      cliente_id: d.clienteId ?? null,
+      cuenta_origen_id: cuentaId,
+      abierta_por_id: ctx.usuarioId,
+      abierta_en: ahora,
+    });
+
+    for (const fila of d.items) {
+      const item = cuenta.items.find((i) => i.id === fila.itemId);
+      if (!item) {
+        throw new ErrorNegocio('ITEM_AJENO', 'Uno de los ítems no pertenece a esta cuenta.', HttpStatus.BAD_REQUEST);
+      }
+      if (item.tipo === 'TIEMPO') {
+        throw new ErrorNegocio('ITEM_NO_DIVISIBLE', 'El tiempo de mesa no se divide.', HttpStatus.BAD_REQUEST);
+      }
+      if (item.tipo !== 'PRODUCTO' && item.tipo !== 'SERVICIO') {
+        throw new ErrorNegocio('ITEM_NO_DIVISIBLE', 'Ese ítem no se puede dividir.', HttpStatus.BAD_REQUEST);
+      }
+      const mover = new Prisma.Decimal(fila.cantidad);
+      if (mover.lte(0) || mover.gt(item.cantidad)) {
+        throw new ErrorNegocio(
+          'CANTIDAD_INVALIDA',
+          `La cantidad de «${item.descripcion}» no puede superar ${Number(item.cantidad)}.`,
+          HttpStatus.BAD_REQUEST,
+        );
+      }
+
+      if (mover.equals(item.cantidad)) {
+        const ok = await op.moverItemACuenta(item.id, nueva.id);
+        if (!ok) throw new NoEncontrado('El ítem activo');
+      } else {
+        const { nuevo, restante } = subtotalesDivision(item, mover);
+        const ok = await op.actualizarItem(item.id, {
+          cantidad: item.cantidad.minus(mover),
+          subtotal: restante,
+        });
+        if (!ok) throw new NoEncontrado('El ítem activo');
+        await op.crearItem({
+          cuenta_id: nueva.id,
+          tipo: item.tipo,
+          producto_id: item.producto_id,
+          descripcion: item.descripcion,
+          cantidad: mover,
+          precio_unitario: item.precio_unitario,
+          costo_unitario: item.costo_unitario,
+          subtotal: nuevo,
+          agregado_por_id: item.agregado_por_id,
+          agregado_en: ahora,
+        });
+      }
+    }
+
+    const original = await recalcularTotales(op, cuentaId);
+    const nuevaFila = await recalcularTotales(op, nueva.id);
+
+    return {
+      original: aDetalleCuenta(original, ahora),
+      nueva: aDetalleCuenta(nuevaFila, ahora),
+    };
+  }
+
   private avisarSalon(ctx: ContextoSolicitud, mesaId: string | null): void {
     if (mesaId) this.tiempoReal.emitir(ctx.sucursalId, EVENTOS_SALON.cambioMesa, { mesaId });
     else this.tiempoReal.emitir(ctx.sucursalId, EVENTOS_SALON.cambioGeneral, {});
@@ -580,6 +763,7 @@ export function aDetalleCuenta(cuenta: CuentaFila, ahora: Date): DetalleCuenta {
       fecha: d.fecha.toISOString(),
     })),
     cliente: cuenta.cliente,
+    cuentaOrigenNumero: cuenta.cuenta_origen?.numero ?? null,
     totales: {
       tiempo: Number(c.tiempo),
       consumo: Number(c.consumo),
@@ -721,4 +905,50 @@ export function errorMesaOcupada(): ErrorNegocio {
 /** Violación de un índice único (otro dispositivo llegó primero). */
 export function esDuplicado(error: unknown): boolean {
   return typeof error === 'object' && error !== null && (error as { code?: unknown }).code === 'P2002';
+}
+
+function huellaDivision(cuentaId: string, d: DividirCuenta): string {
+  const contenido = [
+    cuentaId,
+    d.items.map((i) => [i.itemId, i.cantidad]),
+    d.clienteId ?? null,
+  ];
+  return createHash('sha256').update(JSON.stringify(contenido)).digest('hex');
+}
+
+function subtotalesDivision(
+  item: { cantidad: Prisma.Decimal; precio_unitario: Prisma.Decimal; subtotal: Prisma.Decimal },
+  mover: Prisma.Decimal,
+): { nuevo: Prisma.Decimal; restante: Prisma.Decimal } {
+  const nuevo = item.precio_unitario.mul(mover).toDecimalPlaces(2);
+  return { nuevo, restante: item.subtotal.minus(nuevo) };
+}
+
+/** La mesa u origen debe seguir con consumo o tiempo por cobrar. */
+function exigirConsumoRestanteTrasDivision(
+  cuenta: CuentaFila,
+  movimientos: Map<string, Prisma.Decimal>,
+  ahora: Date,
+): void {
+  const cero = new Prisma.Decimal(0);
+  let consumoRestante = cero;
+  for (const item of cuenta.items) {
+    if (item.tipo !== 'PRODUCTO' && item.tipo !== 'SERVICIO') continue;
+    const mover = movimientos.get(item.id);
+    if (mover === undefined) {
+      consumoRestante = consumoRestante.plus(item.subtotal);
+      continue;
+    }
+    if (mover.lt(item.cantidad)) {
+      consumoRestante = consumoRestante.plus(subtotalesDivision(item, mover).restante);
+    }
+  }
+  const tiempo = calcularCuenta(cuenta, ahora).tiempo;
+  if (consumoRestante.lte(0) && tiempo.lte(0)) {
+    throw new ErrorNegocio(
+      'DIVISION_VACIA',
+      'La mesa debe quedar con consumo o tiempo por cobrar.',
+      HttpStatus.BAD_REQUEST,
+    );
+  }
 }

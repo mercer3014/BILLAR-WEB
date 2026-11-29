@@ -8,6 +8,10 @@ const seleccionCuenta = {
   estado: true,
   origen: true,
   mesa_id: true,
+  turno_id: true,
+  jornada_id: true,
+  cuenta_origen_id: true,
+  cuenta_origen: { select: { numero: true } },
   abierta_en: true,
   cerrada_en: true,
   subtotal: true,
@@ -47,8 +51,10 @@ const seleccionCuenta = {
       descripcion: true,
       cantidad: true,
       precio_unitario: true,
+      costo_unitario: true,
       descuento: true,
       subtotal: true,
+      agregado_por_id: true,
       agregado_en: true,
     },
     orderBy: { agregado_en: 'asc' },
@@ -241,6 +247,10 @@ export interface OperacionesCuenta {
   descontarStock(productoId: string, cantidad: Prisma.Decimal): Promise<Prisma.Decimal | null>;
   devolverStock(productoId: string, cantidad: Prisma.Decimal): Promise<Prisma.Decimal>;
   crearItem(datos: SinSucursal<Prisma.ItemCuentaUncheckedCreateInput>): Promise<{ id: string }>;
+  /** Cambia la cuenta del ítem (división total de línea). */
+  moverItemACuenta(itemId: string, cuentaId: string): Promise<boolean>;
+  /** Ajusta cantidad y subtotal de un ítem activo. */
+  actualizarItem(itemId: string, datos: { cantidad: Prisma.Decimal; subtotal: Prisma.Decimal }): Promise<boolean>;
   /** Devuelve false si el ítem ya no estaba activo. */
   anularItem(itemId: string, datos: { usuarioId: string; fecha: Date; motivo: string }): Promise<boolean>;
   /** Salidas de inventario que generó un ítem (una por componente, si es combo o preparado). */
@@ -497,6 +507,22 @@ function operaciones(tx: Prisma.TransactionClient, sucursalId: string): Operacio
 
     crearItem(datos) {
       return tx.itemCuenta.create({ data: { ...datos, sucursal_id: sucursalId }, select: { id: true } });
+    },
+
+    async moverItemACuenta(itemId, cuentaId) {
+      const r = await tx.itemCuenta.updateMany({
+        where: { id: itemId, sucursal_id: sucursalId, estado: 'ACTIVO' },
+        data: { cuenta_id: cuentaId },
+      });
+      return r.count > 0;
+    },
+
+    async actualizarItem(itemId, datos) {
+      const r = await tx.itemCuenta.updateMany({
+        where: { id: itemId, sucursal_id: sucursalId, estado: 'ACTIVO' },
+        data: datos,
+      });
+      return r.count > 0;
     },
 
     async anularItem(itemId, { usuarioId, fecha, motivo }) {

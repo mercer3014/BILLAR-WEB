@@ -87,6 +87,34 @@ export const pagoCuentaSchema = z.strictObject({
   referencia: textoLibreSchema.pipe(z.string().max(MAX_REFERENCIA_PAGO)).optional(),
 });
 
+const cantidadDivisiónSchema = z
+  .number()
+  .positive('La cantidad debe ser mayor que cero')
+  .max(MAX_CANTIDAD_ITEM)
+  .refine((v) => Number(v.toFixed(3)) === v, 'Máximo 3 decimales');
+
+export const itemDivisionSchema = z.strictObject({
+  itemId: idSchema,
+  cantidad: cantidadDivisiónSchema,
+});
+
+/** Mueve ítems de consumo a una cuenta nueva sin mesa (por cobrar). */
+export const dividirCuentaSchema = z
+  .strictObject({
+    items: z.array(itemDivisionSchema).min(1, 'Elige al menos un ítem'),
+    clienteId: idSchema.optional(),
+    claveIdempotencia: claveIdempotenciaSchema.optional(),
+  })
+  .superRefine((d, ctx) => {
+    const vistos = new Set<string>();
+    for (const [i, fila] of d.items.entries()) {
+      if (vistos.has(fila.itemId)) {
+        ctx.addIssue({ code: 'custom', path: ['items', i, 'itemId'], message: 'Ítem repetido' });
+      }
+      vistos.add(fila.itemId);
+    }
+  });
+
 export const cobrarCuentaSchema = z.strictObject({
   pagos: z.array(pagoCuentaSchema).max(10),
   /** Total que vio el cajero. Si el servidor calcula otro, no se cobra (no se confía en él para cobrar). */
@@ -116,6 +144,8 @@ export type AgregarItem = z.infer<typeof agregarItemSchema>;
 export type AnularItem = z.infer<typeof anularItemSchema>;
 export type PagoCuenta = z.infer<typeof pagoCuentaSchema>;
 export type CobrarCuenta = z.infer<typeof cobrarCuentaSchema>;
+export type DividirCuenta = z.infer<typeof dividirCuentaSchema>;
+export type ItemDivision = z.infer<typeof itemDivisionSchema>;
 export type BuscarProductos = z.infer<typeof buscarProductosSchema>;
 
 // ---------------------------------------------------------------------------
@@ -217,6 +247,13 @@ export interface DetalleCuenta {
   /** Solo cuando la cuenta se fio */
   cliente: { id: string; nombre: string } | null;
   totales: { tiempo: number; consumo: number; descuento: number; total: number; pagado: number; saldo: number };
+  /** Presente si la cuenta salió de una división */
+  cuentaOrigenNumero: number | null;
+}
+
+export interface ResultadoDividirCuenta {
+  original: DetalleCuenta;
+  nueva: DetalleCuenta;
 }
 
 export interface ResultadoCuentaCreada {

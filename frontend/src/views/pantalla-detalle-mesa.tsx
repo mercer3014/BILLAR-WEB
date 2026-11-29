@@ -11,6 +11,7 @@ import {
   type ItemCuentaDetalle,
   type ProductoCatalogo,
   type ResultadoCobro,
+  type ResultadoDividirCuenta,
 } from '@taco/shared';
 import { useSesion } from '@/components/providers/contexto-sesion';
 import { cuentaDeMesa } from '@/components/salon/acciones-mesa';
@@ -19,6 +20,7 @@ import { DialogoCobrar } from '@/components/salon/dialogo-cobrar';
 import { DialogoCobrado } from '@/components/salon/dialogo-cobrado';
 import { DialogoDescuento } from '@/components/salon/dialogo-descuento';
 import { DialogoMotivo } from '@/components/salon/dialogo-motivo';
+import { DialogoDividirCuenta, motivoDividirDeshabilitado } from '@/components/salon/dialogo-dividir-cuenta';
 import { DialogoTraspaso } from '@/components/salon/dialogo-traspaso';
 import { PanelCuentaMesa } from '@/components/salon/panel-cuenta-mesa';
 import { PanelEstadoMesa } from '@/components/salon/panel-estado-mesa';
@@ -32,12 +34,13 @@ import { offsetServidorMs } from '@/utils/salon-vista';
 type PestañaDetalle = 'productos' | 'cuenta' | 'mesa';
 
 type DialogoDetalle =
-  | { tipo: 'cobrar' }
+  | { tipo: 'cobrar'; cuentaId?: string; etiqueta?: string }
   | { tipo: 'cobrado'; resultado: ResultadoCobro }
   | { tipo: 'traspaso' }
   | { tipo: 'descuento' }
   | { tipo: 'anular'; item: ItemCuentaDetalle }
-  | { tipo: 'precuenta' };
+  | { tipo: 'precuenta' }
+  | { tipo: 'dividir' };
 
 type Props = { mesaId: string };
 
@@ -179,6 +182,8 @@ export function PantallaDetalleMesa({ mesaId }: Props) {
   }
 
   const detalle = cuenta.data;
+  const puedeCobrar = puede('cuentas.cobrar');
+  const motivoSinDividir = motivoDividirDeshabilitado(puedeCobrar, detalle);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -226,14 +231,17 @@ export function PantallaDetalleMesa({ mesaId }: Props) {
             onTraspasar={() => setDialogo({ tipo: 'traspaso' })}
             onPausar={() => void pausarOReanudar()}
             onExtender={extender}
+            onDividir={() => setDialogo({ tipo: 'dividir' })}
+            dividirDeshabilitado={Boolean(motivoSinDividir) || ocupado}
+            motivoSinDividir={motivoSinDividir}
           />
         </PanelResponsive>
       </div>
 
       {dialogo?.tipo === 'cobrar' ? (
         <DialogoCobrar
-          cuentaId={cuentaId}
-          nombreMesa={mesa.nombre}
+          cuentaId={dialogo.cuentaId ?? cuentaId}
+          nombreMesa={dialogo.etiqueta ?? mesa.nombre}
           onCerrar={() => setDialogo(null)}
           onCobrado={(resultado) => setDialogo({ tipo: 'cobrado', resultado })}
         />
@@ -245,6 +253,23 @@ export function PantallaDetalleMesa({ mesaId }: Props) {
           onCerrar={() => {
             setDialogo(null);
             router.push('/salon');
+          }}
+        />
+      ) : null}
+      {dialogo?.tipo === 'dividir' ? (
+        <DialogoDividirCuenta
+          cuentaId={cuentaId}
+          nombreMesa={mesa.nombre}
+          detalle={detalle}
+          onCerrar={() => setDialogo(null)}
+          onDividida={(resultado: ResultadoDividirCuenta, cobrarDespues: boolean) => {
+            queryClient.setQueryData([...CLAVE_CUENTA, cuentaId], resultado.original);
+            invalidar();
+            setDialogo(
+              cobrarDespues
+                ? { tipo: 'cobrar', cuentaId: resultado.nueva.id, etiqueta: `cuenta N.º ${resultado.nueva.numero}` }
+                : null,
+            );
           }}
         />
       ) : null}
