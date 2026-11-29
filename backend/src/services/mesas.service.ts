@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { ActualizarMesa, CrearMesa, OrdenarMesas } from '@taco/shared';
+import { EVENTOS_SALON, type ActualizarMesa, type CrearMesa, type OrdenarMesas } from '@taco/shared';
 import type { ContextoSolicitud } from '../types/contexto-solicitud.js';
 import { ConflictoVersion, ErrorNegocio, NoEncontrado } from '../errors/error-negocio.js';
 import { EventosGateway } from '../gateways/eventos.gateway.js';
@@ -50,7 +50,7 @@ export class MesasService {
       modulo: 'mesas', accion: 'crear', entidad: 'mesa', entidad_id: mesa.id,
       descripcion: `Mesa ${mesa.codigo} · ${mesa.nombre}`, datos_despues: mesa as never,
     });
-    this.tiempoReal.emitir(ctx.sucursalId, 'mesas:cambio', { id: mesa.id });
+    this.tiempoReal.emitir(ctx.sucursalId, EVENTOS_SALON.cambioMesa, { mesaId: mesa.id });
     return mesa;
   }
 
@@ -77,14 +77,14 @@ export class MesasService {
       modulo: 'mesas', accion: 'actualizar', entidad: 'mesa', entidad_id: id,
       datos_antes: antes as never, datos_despues: despues as never,
     });
-    this.tiempoReal.emitir(ctx.sucursalId, 'mesas:cambio', { id });
+    this.tiempoReal.emitir(ctx.sucursalId, EVENTOS_SALON.cambioMesa, { mesaId: id });
     return despues;
   }
 
   async ordenar(ctx: ContextoSolicitud, d: OrdenarMesas): Promise<void> {
     await this.mesas.ordenar(ctx.sucursalId, d.orden);
     await this.bitacora.registrar(ctx, { modulo: 'mesas', accion: 'ordenar', descripcion: `${d.orden.length} mesas` });
-    this.tiempoReal.emitir(ctx.sucursalId, 'mesas:orden', {});
+    this.tiempoReal.emitir(ctx.sucursalId, EVENTOS_SALON.cambioGeneral, {});
   }
 
   /** Solo se elimina una mesa sin historial; si tiene partidas, se desactiva. */
@@ -97,6 +97,6 @@ export class MesasService {
     await this.bitacora.registrar(ctx, {
       modulo: 'mesas', accion: 'eliminar', entidad: 'mesa', entidad_id: id, datos_antes: mesa as never,
     });
-    this.tiempoReal.emitir(ctx.sucursalId, 'mesas:cambio', { id });
+    this.tiempoReal.emitir(ctx.sucursalId, EVENTOS_SALON.cambioMesa, { mesaId: id });
   }
 }

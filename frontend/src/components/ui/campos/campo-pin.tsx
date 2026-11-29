@@ -1,0 +1,199 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { CAMPOS, filtrarCampo } from '@taco/shared';
+import { Icono } from '@/components/ui/icono';
+
+const MAX_PIN = CAMPOS.pin.max;
+
+type PropsCampoPin = {
+  etiqueta?: string;
+  valor: string;
+  onCambio: (v: string) => void;
+  longitudObjetivo?: number;
+  mensajeError?: string;
+  deshabilitado?: boolean;
+  mostrarTeclado?: boolean;
+};
+
+export function CampoPin({
+  etiqueta = 'PIN',
+  valor,
+  onCambio,
+  longitudObjetivo = 4,
+  mensajeError,
+  deshabilitado,
+  mostrarTeclado = true,
+}: PropsCampoPin) {
+  const [indiceActivo, setIndiceActivo] = useState(0);
+  const inputOcultoRef = useRef<HTMLInputElement>(null);
+  const idCampo = 'campo-pin';
+  const idError = `${idCampo}-error`;
+
+  const aplicarPin = useCallback(
+    (siguiente: string) => {
+      const filtrado = filtrarCampo('pin', siguiente);
+      onCambio(filtrado);
+      setIndiceActivo(Math.min(filtrado.length, longitudObjetivo - 1));
+    },
+    [onCambio, longitudObjetivo],
+  );
+
+  const agregarDigito = useCallback(
+    (d: string) => {
+      if (valor.length >= MAX_PIN) return;
+      aplicarPin(valor + d);
+    },
+    [aplicarPin, valor],
+  );
+
+  const borrar = useCallback(() => {
+    aplicarPin(valor.slice(0, -1));
+  }, [aplicarPin, valor]);
+
+  useEffect(() => {
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (deshabilitado) return;
+      if (document.activeElement === inputOcultoRef.current) return;
+      if (e.key >= '0' && e.key <= '9') {
+        e.preventDefault();
+        agregarDigito(e.key);
+      } else if (e.key === 'Backspace') {
+        e.preventDefault();
+        borrar();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [agregarDigito, borrar, deshabilitado]);
+
+  const manejarTecladoOculto = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Backspace') {
+      e.preventDefault();
+      borrar();
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-3">
+      <span id={`${idCampo}-etiqueta`} className="etiqueta texto-secundario">
+        {etiqueta}
+      </span>
+      <input
+        ref={inputOcultoRef}
+        type="text"
+        inputMode="numeric"
+        autoComplete="one-time-code"
+        pattern="[0-9]*"
+        className="sr-only"
+        value={valor}
+        maxLength={MAX_PIN}
+        disabled={deshabilitado}
+        aria-invalid={Boolean(mensajeError)}
+        aria-describedby={mensajeError ? idError : undefined}
+        aria-labelledby={`${idCampo}-etiqueta`}
+        onChange={(e) => aplicarPin(e.target.value)}
+        onPaste={(e) => {
+          e.preventDefault();
+          aplicarPin(valor + e.clipboardData.getData('text'));
+        }}
+        onKeyDown={manejarTecladoOculto}
+      />
+      <div
+        className="flex gap-2.5"
+        role="group"
+        aria-label="Dígitos del PIN"
+        aria-describedby={mensajeError ? idError : undefined}
+      >
+        {Array.from({ length: longitudObjetivo }, (_, i) => {
+          const lleno = valor.length > i;
+          const cursor = i === indiceActivo && valor.length < longitudObjetivo;
+          return (
+            <button
+              key={i}
+              type="button"
+              className={[
+                'flex h-16 w-14 items-center justify-center border bg-[var(--bg)]',
+                cursor ? 'border-2 border-[var(--pano)]' : 'border border-[var(--linf)]',
+              ].join(' ')}
+              disabled={deshabilitado}
+              onClick={() => {
+                setIndiceActivo(i);
+                inputOcultoRef.current?.focus();
+              }}
+              aria-label={`Dígito ${i + 1}${lleno ? ', ingresado' : ''}`}
+            >
+              {lleno ? (
+                <b className="h-3.5 w-3.5 rounded-full bg-[var(--txt)]" aria-hidden />
+              ) : cursor ? (
+                <u className="h-7 w-0.5 bg-[var(--pano)] not-italic" aria-hidden />
+              ) : null}
+            </button>
+          );
+        })}
+      </div>
+      {mensajeError ? (
+        <p id={idError} className="text-sm text-[var(--ocupada)]" role="alert">
+          {mensajeError}
+        </p>
+      ) : null}
+      {mostrarTeclado ? (
+        <div
+          className="grid max-w-xs grid-cols-3 gap-2"
+          style={{ gridTemplateColumns: 'repeat(3, minmax(72px, 1fr))' }}
+          role="group"
+          aria-label="Teclado numérico"
+        >
+          {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => (
+            <Tecla key={d} deshabilitado={deshabilitado} onClick={() => agregarDigito(d)}>
+              {d}
+            </Tecla>
+          ))}
+          <Tecla deshabilitado={deshabilitado} onClick={borrar} aria-label="Borrar">
+            <Icono nombre="borrar-pin" tamano={24} className="text-[var(--sec)]" />
+          </Tecla>
+          <Tecla deshabilitado={deshabilitado} onClick={() => agregarDigito('0')}>
+            0
+          </Tecla>
+          <Tecla
+            deshabilitado={deshabilitado}
+            onClick={() => setIndiceActivo(longitudObjetivo - 1)}
+            className="bg-[var(--txt)] font-bold text-[var(--bg)]"
+          >
+            OK
+          </Tecla>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function Tecla({
+  children,
+  onClick,
+  className = '',
+  deshabilitado,
+  'aria-label': ariaLabel,
+}: {
+  children: ReactNode;
+  onClick: () => void;
+  className?: string;
+  deshabilitado?: boolean;
+  'aria-label'?: string;
+}) {
+  return (
+    <button
+      type="button"
+      disabled={deshabilitado}
+      className={[
+        'flex min-h-[54px] items-center justify-center border border-[var(--lin)] bg-[var(--ele)]',
+        'cifras-lg font-medium',
+        className,
+      ].join(' ')}
+      onClick={onClick}
+      aria-label={ariaLabel}
+    >
+      {children}
+    </button>
+  );
+}

@@ -1,85 +1,114 @@
 'use client';
 
 import Image from 'next/image';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRouter } from 'next/navigation';
+import { useCallback, useMemo, useState } from 'react';
+import type { UsuarioPinDisponible } from '@taco/shared';
 import { Boton } from '@/components/ui/boton';
 import { Icono } from '@/components/ui/icono';
 import { Insignia } from '@/components/ui/insignia';
+import { CampoClave, CampoCorreo, CampoPin } from '@/components/ui/campos';
+import { avisar } from '@/components/ui/dialogo';
+import { ingresar, ingresarPin, usuariosPin } from '@/services/auth.service';
+import { useReloj } from '@/hooks/use-reloj';
+import { formatoFechaHoraCorta } from '@/utils/fecha';
+import { ErrorApiCliente } from '@/services/api';
 import { textoPoliticaBloqueo } from '@/utils/texto-bloqueo';
 
-const usuarios = [
-  { id: 'mr', iniciales: 'MR', nombre: 'Mariela R.', rol: 'Cajera', color: '#f2b705' },
-  { id: 'ja', iniciales: 'JA', nombre: 'Jorge A.', rol: 'Encargado', color: '#1f4fd8' },
-  { id: 'ac', iniciales: 'AC', nombre: 'Alex C.', rol: 'Dueño', color: '#d7261e' },
-  { id: 'cv', iniciales: 'CV', nombre: 'Carla V.', rol: 'Cajera', color: '#0f7a45' },
-] as const;
-
-const sucursales = [
-  {
-    id: 'centro',
-    nombre: 'Sucursal Centro',
-    detalle: '14 mesas · Av. Cañoto',
-    color: '#2a3a4a',
-    imagen: '/demo/sucursales/centro.webp',
-  },
-  {
-    id: 'equi',
-    nombre: 'Sucursal Equipetrol',
-    detalle: '10 mesas · 4.º anillo',
-    color: '#3a4a2a',
-    imagen: '/demo/sucursales/equipetrol.webp',
-  },
-  {
-    id: 'p3000',
-    nombre: 'Sucursal Plan 3000',
-    detalle: '8 mesas · Av. Paurito',
-    color: '#4a3a2a',
-    imagen: '/demo/sucursales/plan-3000.webp',
-  },
-] as const;
-
-const MAX_PIN = 4;
+type ModoIngreso = 'pin' | 'correo';
 
 export function PantallaIngreso() {
-  const [usuarioId, setUsuarioId] = useState<(typeof usuarios)[number]['id']>('mr');
-  const [sucursalId, setSucursalId] = useState<(typeof sucursales)[number]['id']>('centro');
-  const [pin, setPin] = useState('');
-  const [indiceActivo, setIndiceActivo] = useState(0);
+  const router = useRouter();
+  const queryClient = useQueryClient();
 
-  const agregarDigito = useCallback((d: string) => {
-    setPin((prev) => (prev.length < MAX_PIN ? prev + d : prev));
-    setIndiceActivo((i) => Math.min(i + 1, MAX_PIN - 1));
-  }, []);
-
-  const borrar = useCallback(() => {
-    setPin((prev) => prev.slice(0, -1));
-    setIndiceActivo((i) => Math.max(i - 1, 0));
-  }, []);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key >= '0' && e.key <= '9') {
-        e.preventDefault();
-        agregarDigito(e.key);
-      } else if (e.key === 'Backspace') {
-        e.preventDefault();
-        borrar();
-      } else if (e.key === 'Enter' && pin.length === MAX_PIN) {
-        e.preventDefault();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [agregarDigito, borrar, pin.length]);
-
-  const fecha = new Date().toLocaleString('es-BO', {
-    weekday: 'short',
-    day: '2-digit',
-    month: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
+  const usuariosQuery = useQuery({
+    queryKey: ['auth', 'usuarios-pin'],
+    queryFn: usuariosPin,
+    retry: false,
   });
+
+  const equipoSinRegistrar =
+    usuariosQuery.isError &&
+    usuariosQuery.error instanceof ErrorApiCliente &&
+    usuariosQuery.error.codigo === 'DISPOSITIVO_NO_REGISTRADO';
+
+  const usuariosPinLista = useMemo(
+    () => (usuariosQuery.isSuccess ? usuariosQuery.data : []),
+    [usuariosQuery.isSuccess, usuariosQuery.data],
+  );
+
+  const [modo, setModo] = useState<ModoIngreso | null>(null);
+  const modoEfectivo: ModoIngreso = useMemo(() => {
+    if (modo) return modo;
+    if (usuariosQuery.isPending) return 'pin';
+    if (usuariosQuery.isSuccess && usuariosPinLista.length > 0) return 'pin';
+    return 'correo';
+  }, [modo, usuariosPinLista.length, usuariosQuery.isPending, usuariosQuery.isSuccess]);
+
+  const [usuarioSucursalId, setUsuarioSucursalId] = useState<string>('');
+  const [pin, setPin] = useState('');
+  const [correo, setCorreo] = useState('');
+  const [clave, setClave] = useState('');
+  const [enviando, setEnviando] = useState(false);
+
+  const usuarioSucursalActivo = usuarioSucursalId || usuariosPinLista[0]?.usuarioSucursalId || '';
+
+  const elegirUsuario = useCallback((id: string) => {
+    setUsuarioSucursalId(id);
+    setPin('');
+  }, []);
+
+  const fecha = useReloj(formatoFechaHoraCorta);
+
+  const manejarError = async (err: unknown) => {
+    const mensaje =
+      err instanceof ErrorApiCliente
+        ? err.message
+        : err instanceof Error
+          ? err.message
+          : 'No se pudo ingresar. Intenta de nuevo.';
+    await avisar({ titulo: 'Ingreso rechazado', mensaje });
+  };
+
+  const entrarConPin = async () => {
+    const id = usuarioSucursalActivo;
+    if (!id) {
+      await avisar({ titulo: 'Usuario', mensaje: 'Elige quién abre la caja.' });
+      return;
+    }
+  if (pin.length < 4) {
+      await avisar({ titulo: 'PIN', mensaje: 'El PIN debe tener al menos 4 dígitos.' });
+      return;
+    }
+    setEnviando(true);
+    try {
+      await ingresarPin({ usuarioSucursalId: id, pin });
+      await queryClient.invalidateQueries({ queryKey: ['auth'] });
+      router.replace('/salon');
+    } catch (err) {
+      await manejarError(err);
+    } finally {
+      setEnviando(false);
+    }
+  };
+
+  const entrarConCorreo = async () => {
+    if (!correo.trim() || !clave) {
+      await avisar({ titulo: 'Datos incompletos', mensaje: 'Ingresa correo y contraseña.' });
+      return;
+    }
+    setEnviando(true);
+    try {
+      await ingresar({ correo: correo.trim(), contrasena: clave });
+      await queryClient.invalidateQueries({ queryKey: ['auth'] });
+      router.replace('/salon');
+    } catch (err) {
+      await manejarError(err);
+    } finally {
+      setEnviando(false);
+    }
+  };
 
   return (
     <div className="relative flex min-h-dvh flex-col bg-[var(--bg)] lg:flex-row">
@@ -103,7 +132,7 @@ export function PantallaIngreso() {
           <span className="text-lg text-white/85">· El Junte</span>
         </div>
         <div className="relative z-[1] flex flex-col gap-4">
-          <span className="etiqueta texto-acento">3 sucursales</span>
+          <span className="etiqueta texto-acento">Operación en vivo</span>
           <h1 className="titulo-xl text-white">
             Cada mesa.
             <br />
@@ -119,157 +148,130 @@ export function PantallaIngreso() {
           <h1 className="titulo-lg">¿Quién abre la caja?</h1>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-2.5" role="group" aria-label="Elegir usuario">
-          {usuarios.map((u) => {
-            const activo = u.id === usuarioId;
-            return (
-              <button
-                key={u.id}
-                type="button"
-                className={[
-                  'flex min-h-[44px] flex-col items-center gap-2 px-2 py-3',
-                  activo
-                    ? 'border-2 border-[var(--txt)] bg-[var(--ele)]'
-                    : 'border border-[var(--lin)] bg-[var(--bg)]',
-                ].join(' ')}
-                onClick={() => setUsuarioId(u.id)}
-                aria-pressed={activo}
-              >
-                <Insignia numero={u.iniciales} color={u.color} tamano="lg" />
-                <span className="text-sm font-semibold">{u.nombre}</span>
-                <span className="text-xs text-[var(--sec)]">{u.rol}</span>
-              </button>
-            );
-          })}
-        </div>
+        {usuariosQuery.isPending ? (
+          <p className="text-sm text-[var(--sec)]">Comprobando este equipo…</p>
+        ) : null}
 
-        <div className="flex flex-col gap-2.5">
-          <span className="etiqueta texto-secundario">Sucursal</span>
-          <div className="flex flex-col gap-2 sm:flex-row">
-            {sucursales.map((s) => {
-              const activo = s.id === sucursalId;
-              return (
-                <button
-                  key={s.id}
-                  type="button"
-                  className={[
-                    'flex min-h-[44px] flex-1 items-center border text-left',
-                    activo
-                      ? 'border-2 border-[var(--txt)] bg-[var(--ele)]'
-                      : 'border border-[var(--lin)] bg-[var(--bg)]',
-                  ].join(' ')}
-                  onClick={() => setSucursalId(s.id)}
-                  aria-pressed={activo}
-                >
-                  <div
-                    className="relative hidden h-[72px] w-16 shrink-0 sm:block"
-                    style={{ backgroundColor: s.color }}
-                    aria-hidden
-                  >
-                    <Image
-                      src={s.imagen}
-                      alt=""
-                      fill
-                      sizes="64px"
-                      className="object-cover"
-                    />
-                  </div>
-                  <div className="flex flex-col gap-0.5 px-2.5 py-2">
-                    <b className="text-[13px]">{s.nombre}</b>
-                    <span className="text-sm text-[var(--sec)]">{s.detalle}</span>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        {equipoSinRegistrar && modoEfectivo === 'correo' ? (
+          <p className="text-sm text-[var(--sec)]">
+            Este equipo no está registrado para ingresar con PIN.
+          </p>
+        ) : null}
 
-        <div className="flex flex-col gap-6 sm:flex-row sm:gap-9">
-          <div className="flex flex-1 flex-col gap-3">
-            <span className="etiqueta texto-secundario">PIN</span>
-            <div className="flex gap-2.5" role="group" aria-label="Dígitos del PIN">
-              {Array.from({ length: MAX_PIN }, (_, i) => {
-                const lleno = pin.length > i;
-                const cursor = i === indiceActivo && pin.length < MAX_PIN;
-                return (
-                  <div
-                    key={i}
-                    className={[
-                      'flex h-16 w-14 items-center justify-center border bg-[var(--bg)]',
-                      cursor ? 'border-2 border-[var(--pano)]' : lleno ? 'border border-[var(--linf)]' : 'border border-[var(--linf)]',
-                    ].join(' ')}
-                  >
-                    {lleno ? (
-                      <b className="h-3.5 w-3.5 rounded-full bg-[var(--txt)]" aria-hidden />
-                    ) : cursor ? (
-                      <u className="h-7 w-0.5 bg-[var(--pano)] not-italic" aria-hidden />
-                    ) : null}
-                  </div>
-                );
-              })}
+        {modoEfectivo === 'pin' && usuariosPinLista.length > 0 ? (
+          <>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-2.5" role="group" aria-label="Elegir usuario">
+              {usuariosPinLista.map((u) => (
+                <TarjetaUsuarioPin
+                  key={u.usuarioSucursalId}
+                  usuario={u}
+                  activo={usuarioSucursalActivo === u.usuarioSucursalId}
+                  onElegir={() => elegirUsuario(u.usuarioSucursalId)}
+                />
+              ))}
             </div>
+
+            <CampoPin valor={pin} onCambio={setPin} deshabilitado={enviando} />
             <p className="text-sm leading-snug text-[var(--sec)]">{textoPoliticaBloqueo()}</p>
-            <Boton variante="primario" altoExtra className="w-full sm:w-auto">
+            <Boton variante="primario" altoExtra className="w-full sm:w-auto" disabled={enviando} onClick={() => void entrarConPin()}>
               <Icono nombre="candado" tamano={20} className="text-[var(--bg)]" />
               Entrar
             </Boton>
-            <p className="flex items-center gap-2 text-sm text-[var(--sec)]">
-              <span className="inline-block h-2 w-2 bg-[var(--libre)] shadow-[0_0_0_3px_rgba(0,227,90,0.28)]" />
-              En línea
-            </p>
-          </div>
+          </>
+        ) : null}
 
-          <div
-            className="grid grid-cols-3 gap-2 self-start"
-            style={{ gridTemplateColumns: 'repeat(3, minmax(72px, 1fr))' }}
-            role="group"
-            aria-label="Teclado numérico"
-          >
-            {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => (
-              <Tecla key={d} onClick={() => agregarDigito(d)}>
-                {d}
-              </Tecla>
-            ))}
-            <Tecla onClick={borrar} aria-label="Borrar">
-              <Icono nombre="borrar-pin" tamano={24} className="text-[var(--sec)]" />
-            </Tecla>
-            <Tecla onClick={() => agregarDigito('0')}>0</Tecla>
-            <Tecla
-              onClick={() => setIndiceActivo(MAX_PIN - 1)}
-              className="bg-[var(--txt)] font-bold text-[var(--bg)]"
+        {modoEfectivo === 'correo' ? (
+          <FormularioCorreo
+            correo={correo}
+            clave={clave}
+            onCorreo={setCorreo}
+            onClave={setClave}
+            enviando={enviando}
+            onEntrar={() => void entrarConCorreo()}
+          />
+        ) : null}
+
+        <p className="text-sm">
+          {modoEfectivo === 'pin' ? (
+            <button
+              type="button"
+              className="font-semibold text-[var(--txt)] underline-offset-2 hover:underline"
+              onClick={() => setModo('correo')}
             >
-              OK
-            </Tecla>
-          </div>
-        </div>
+              Ingresar con correo y contraseña
+            </button>
+          ) : usuariosPinLista.length > 0 && !equipoSinRegistrar ? (
+            <button
+              type="button"
+              className="font-semibold text-[var(--txt)] underline-offset-2 hover:underline"
+              onClick={() => setModo('pin')}
+            >
+              Ingresar con PIN
+            </button>
+          ) : equipoSinRegistrar ? (
+            <button
+              type="button"
+              className="font-semibold text-[var(--txt)] underline-offset-2 hover:underline"
+              onClick={() => setModo('pin')}
+            >
+              Reintentar PIN en este equipo
+            </button>
+          ) : null}
+        </p>
       </section>
     </div>
   );
 }
 
-function Tecla({
-  children,
-  onClick,
-  className = '',
-  'aria-label': ariaLabel,
+function TarjetaUsuarioPin({
+  usuario,
+  activo,
+  onElegir,
 }: {
-  children: ReactNode;
-  onClick: () => void;
-  className?: string;
-  'aria-label'?: string;
+  usuario: UsuarioPinDisponible;
+  activo: boolean;
+  onElegir: () => void;
 }) {
   return (
     <button
       type="button"
       className={[
-        'flex min-h-[54px] items-center justify-center border border-[var(--lin)] bg-[var(--ele)]',
-        'cifras-lg font-medium',
-        className,
+        'flex min-h-[44px] flex-col items-center gap-2 px-2 py-3',
+        activo ? 'border-2 border-[var(--txt)] bg-[var(--ele)]' : 'border border-[var(--lin)] bg-[var(--bg)]',
       ].join(' ')}
-      onClick={onClick}
-      aria-label={ariaLabel}
+      onClick={onElegir}
+      aria-pressed={activo}
     >
-      {children}
+      <Insignia numero={usuario.iniciales} color={usuario.color} tamano="lg" />
+      <span className="text-sm font-semibold">{usuario.nombre}</span>
+      <span className="text-xs text-[var(--sec)]">{usuario.rol}</span>
     </button>
+  );
+}
+
+function FormularioCorreo({
+  correo,
+  clave,
+  onCorreo,
+  onClave,
+  enviando,
+  onEntrar,
+}: {
+  correo: string;
+  clave: string;
+  onCorreo: (v: string) => void;
+  onClave: (v: string) => void;
+  enviando: boolean;
+  onEntrar: () => void;
+}) {
+  return (
+    <div className="flex max-w-md flex-col gap-4">
+      <CampoCorreo etiqueta="Correo" valor={correo} onCambio={onCorreo} />
+      <CampoClave etiqueta="Contraseña" valor={clave} onCambio={onClave} />
+      <Boton variante="primario" altoExtra disabled={enviando} onClick={onEntrar}>
+        <Icono nombre="candado" tamano={20} className="text-[var(--bg)]" />
+        Entrar
+      </Boton>
+    </div>
   );
 }

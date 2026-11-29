@@ -1,0 +1,10 @@
+export { CampoNombre } from './campo-nombre';
+export { CampoTexto } from './campo-texto';
+export { CampoCodigo } from './campo-codigo';
+export { CampoEntero } from './campo-entero';
+export { CampoMonto } from './campo-monto';
+export { CampoTelefono } from './campo-telefono';
+export { CampoDocumento } from './campo-documento';
+export { CampoCorreo } from './campo-correo';
+export { CampoClave } from './campo-clave';
+export { CampoPin } from './campo-pin';

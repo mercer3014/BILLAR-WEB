@@ -1,25 +1,37 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Post, Req, Res } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import type { Response } from 'express';
-// Importación relativa temporal hasta que @taco/shared reexporte esquemas/auth en index.ts
+import { z } from 'zod';
 import {
   cambiarSucursalSchema,
+  correoSchema,
+  idSchema,
   ingresarPinSchema,
-  ingresarSchema,
   type CambiarSucursal,
   type Ingresar,
   type IngresarPin,
 } from '@taco/shared';
 import { Contexto } from '../decorators/contexto.decorator.js';
-import type { ContextoSolicitud, SolicitudConContexto } from '../types/contexto-solicitud.js';
-import { ValidacionZod } from '../pipes/validacion-zod.pipe.js';
 import { Publico } from '../decorators/publico.decorator.js';
 import { extraerAgenteUsuario, extraerIp, leerCookieFirmada } from '../guards/autenticacion.guard.js';
+import { ValidacionZod } from '../pipes/validacion-zod.pipe.js';
 import { AuthService } from '../services/auth.service.js';
 import { COOKIE_DISPOSITIVO, COOKIE_SESION, SesionesService } from '../services/sesiones.service.js';
+import type { ContextoSolicitud, SolicitudConContexto } from '../types/contexto-solicitud.js';
+
+/** Esquemas estrictos en el borde HTTP (rechazan campos desconocidos y usan validadores de campos.schema.ts). */
+const ingresarEstrictoSchema = z.strictObject({
+  correo: correoSchema,
+  contrasena: z.string().min(1, 'Ingresa tu contraseña').max(128, 'Contraseña demasiado larga'),
+  sucursalId: idSchema.optional(),
+});
+
+const ingresarPinEstrictoSchema = ingresarPinSchema.strict();
+const cambiarSucursalEstrictoSchema = cambiarSucursalSchema.strict();
 
 /**
  * CAPA CONTROLLER: solo HTTP para autenticación y gestión de sesiones.
- * Valida la entrada con Zod, lee/escribe cookies firmadas y delega la lógica a AuthService.
+ * Valida la entrada con Zod estricto, lee/escribe cookies firmadas y delega la lógica a AuthService.
  */
 @Controller('auth')
 export class AuthController {
@@ -29,10 +41,11 @@ export class AuthController {
   ) {}
 
   @Publico()
+  @Throttle({ default: { ttl: 60_000, limit: 10 } })
   @Post('ingresar')
   @HttpCode(HttpStatus.OK)
   async ingresar(
-    @Body(new ValidacionZod(ingresarSchema)) datos: Ingresar,
+    @Body(new ValidacionZod(ingresarEstrictoSchema)) datos: Ingresar,
     @Req() req: SolicitudConContexto,
     @Res({ passthrough: true }) res: Response,
   ) {
@@ -47,10 +60,11 @@ export class AuthController {
   }
 
   @Publico()
+  @Throttle({ default: { ttl: 60_000, limit: 10 } })
   @Post('ingresar-pin')
   @HttpCode(HttpStatus.OK)
   async ingresarPin(
-    @Body(new ValidacionZod(ingresarPinSchema)) datos: IngresarPin,
+    @Body(new ValidacionZod(ingresarPinEstrictoSchema)) datos: IngresarPin,
     @Req() req: SolicitudConContexto,
     @Res({ passthrough: true }) res: Response,
   ) {
@@ -87,7 +101,7 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   async cambiarSucursal(
     @Contexto() ctx: ContextoSolicitud,
-    @Body(new ValidacionZod(cambiarSucursalSchema)) datos: CambiarSucursal,
+    @Body(new ValidacionZod(cambiarSucursalEstrictoSchema)) datos: CambiarSucursal,
     @Res({ passthrough: true }) res: Response,
   ) {
     const { token, usuarioActual } = await this.auth.cambiarSucursal(ctx, datos);

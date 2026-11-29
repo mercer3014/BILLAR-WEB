@@ -1,24 +1,41 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { APP_GUARD } from '@nestjs/core';
 import { ScheduleModule } from '@nestjs/schedule';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { validarEntorno } from './config/entorno.config.js';
-import { DatabaseModule } from './modules/database.module.js';
-import { RealtimeModule } from './modules/realtime.module.js';
+import { SaludController } from './controllers/salud.controller.js';
+import { LimiteSolicitudesGuard } from './guards/limite-solicitudes.guard.js';
 import { AuthModule } from './modules/auth.module.js';
 import { BitacoraModule } from './modules/bitacora.module.js';
+import { DatabaseModule } from './modules/database.module.js';
+import { DispositivosModule } from './modules/dispositivos.module.js';
 import { MesasModule } from './modules/mesas.module.js';
-import { SaludController } from './controllers/salud.controller.js';
+import { RealtimeModule } from './modules/realtime.module.js';
+import { SalonModule } from './modules/salon.module.js';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true, validate: validarEntorno }),
     ScheduleModule.forRoot(),
+    ThrottlerModule.forRoot([
+      {
+        name: 'default',
+        ttl: 60_000,
+        limit: 300,
+      },
+    ]),
     DatabaseModule,
     RealtimeModule,
     BitacoraModule,
     AuthModule,
     MesasModule,
+    SalonModule,
+    DispositivosModule,
   ],
   controllers: [SaludController],
+  providers: [
+    { provide: APP_GUARD, useClass: LimiteSolicitudesGuard },
+  ],
 })
 export class AppModule {}

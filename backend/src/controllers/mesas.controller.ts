@@ -1,21 +1,60 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put } from '@nestjs/common';
+import { z } from 'zod';
 import {
-  actualizarMesaSchema,
-  crearMesaSchema,
-  ordenarMesasSchema,
+  codigoSchema,
+  estadoFisicoMesaSchema,
+  idSchema,
+  nombreCosaSchema,
+  textoLibreSchema,
   type ActualizarMesa,
   type CrearMesa,
   type OrdenarMesas,
 } from '@taco/shared';
 import { Contexto } from '../decorators/contexto.decorator.js';
-import type { ContextoSolicitud } from '../types/contexto-solicitud.js';
 import { ValidacionZod } from '../pipes/validacion-zod.pipe.js';
 import { MesasService } from '../services/mesas.service.js';
+import type { ContextoSolicitud } from '../types/contexto-solicitud.js';
+
+const recorteImagenEstrictoSchema = z.strictObject({
+  x: z.number(),
+  y: z.number(),
+  zoom: z.number().min(1).max(4),
+});
+
+/** Esquemas estrictos en el borde HTTP (rechazan campos desconocidos y usan validadores de campos.schema.ts). */
+const crearMesaEstrictoSchema = z.strictObject({
+  id: idSchema.optional(),
+  codigo: codigoSchema.pipe(z.string().max(10, 'Máximo 10 caracteres')),
+  nombre: nombreCosaSchema.pipe(z.string().max(60, 'Máximo 60 caracteres')),
+  descripcion: textoLibreSchema.pipe(z.string().max(120, 'Máximo 120 caracteres')).nullish(),
+  tipoMesaId: idSchema,
+  zonaId: idSchema.nullish(),
+  tarifaId: idSchema.nullish(),
+  capacidad: z.number().int().min(1).max(50).nullish(),
+  colorInsignia: z.string().regex(/^#[0-9A-Fa-f]{6}$/).default('#0B0B0B'),
+  imagenId: idSchema.nullish(),
+  recorteImagen: recorteImagenEstrictoSchema.nullish(),
+});
+
+const actualizarMesaEstrictoSchema = crearMesaEstrictoSchema
+  .omit({ id: true })
+  .partial()
+  .extend({
+    estadoFisico: estadoFisicoMesaSchema.optional(),
+    version: z.number().int().min(1),
+  })
+  .strict();
+
+const ordenarMesasEstrictoSchema = z.strictObject({
+  orden: z
+    .array(z.strictObject({ id: idSchema, orden: z.number().int().min(0) }))
+    .min(1)
+    .max(500),
+});
 
 /**
- * CAPA CONTROLLER: solo HTTP. Recibe, valida la forma de los datos con Zod,
+ * CAPA CONTROLLER: solo HTTP. Recibe, valida la forma de los datos con Zod estricto,
  * llama al service y responde. Sin lógica de negocio ni acceso a la base.
- * (Los permisos se agregan con el decorador @Requiere('mesas.editar') del módulo auth.)
  */
 @Controller('mesas')
 export class MesasController {
@@ -32,7 +71,7 @@ export class MesasController {
   }
 
   @Post()
-  crear(@Contexto() ctx: ContextoSolicitud, @Body(new ValidacionZod(crearMesaSchema)) d: CrearMesa) {
+  crear(@Contexto() ctx: ContextoSolicitud, @Body(new ValidacionZod(crearMesaEstrictoSchema)) d: CrearMesa) {
     return this.mesas.crear(ctx, d);
   }
 
@@ -40,14 +79,14 @@ export class MesasController {
   actualizar(
     @Contexto() ctx: ContextoSolicitud,
     @Param('id', ParseUUIDPipe) id: string,
-    @Body(new ValidacionZod(actualizarMesaSchema)) d: ActualizarMesa,
+    @Body(new ValidacionZod(actualizarMesaEstrictoSchema)) d: ActualizarMesa,
   ) {
     return this.mesas.actualizar(ctx, id, d);
   }
 
   @Put('orden')
   @HttpCode(204)
-  ordenar(@Contexto() ctx: ContextoSolicitud, @Body(new ValidacionZod(ordenarMesasSchema)) d: OrdenarMesas) {
+  ordenar(@Contexto() ctx: ContextoSolicitud, @Body(new ValidacionZod(ordenarMesasEstrictoSchema)) d: OrdenarMesas) {
     return this.mesas.ordenar(ctx, d);
   }
 

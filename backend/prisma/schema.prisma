@@ -961,6 +961,7 @@ model Mesa {
   tipo_mesa         TipoMesa       @relation(fields: [tipo_mesa_id], references: [id])
   tarifa            Tarifa?        @relation(fields: [tarifa_id], references: [id])
   imagen            Archivo?       @relation(fields: [imagen_id], references: [id])
+  cuentas           Cuenta[]
   sesiones          SesionMesa[]
   reservas          Reserva[]
   traspasos_origen  TraspasoMesa[] @relation("traspaso_origen")
@@ -1374,6 +1375,8 @@ model Cuenta {
   jornada_id           String       @db.Uuid
   numero               Int
   origen               OrigenCuenta
+  /// Mesa donde está la cuenta (también las de solo consumo, que no tienen partida por tiempo)
+  mesa_id              String?      @db.Uuid
   cliente_id           String?      @db.Uuid
   reserva_id           String?      @db.Uuid
   /// Cuenta de la que salió al dividir
@@ -1399,6 +1402,7 @@ model Cuenta {
   sucursal      Sucursal      @relation(fields: [sucursal_id], references: [id])
   turno         TurnoCaja?    @relation(fields: [turno_id], references: [id])
   jornada       Jornada       @relation(fields: [jornada_id], references: [id])
+  mesa          Mesa?         @relation(fields: [mesa_id], references: [id])
   cliente       Cliente?      @relation(fields: [cliente_id], references: [id])
   reserva       Reserva?      @relation(fields: [reserva_id], references: [id])
   cuenta_origen Cuenta?       @relation("division_cuenta", fields: [cuenta_origen_id], references: [id])
@@ -1416,6 +1420,7 @@ model Cuenta {
   @@index([cliente_id, estado])
   @@index([jornada_id, estado])
   @@index([turno_id, estado])
+  @@index([mesa_id, estado])
   @@map("cuenta")
 }
 

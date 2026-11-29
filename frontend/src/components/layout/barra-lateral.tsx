@@ -1,13 +1,30 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
+import { useQueryClient } from '@tanstack/react-query';
 import { Insignia } from '@/components/ui/insignia';
 import { Icono } from '@/components/ui/icono';
 import { enlacesOperacion } from '@/constants/enlaces-nav';
+import { useSesion } from '@/components/providers/contexto-sesion';
+import { salir } from '@/services/auth.service';
 
 export function BarraLateral() {
   const ruta = usePathname();
+  const { usuario } = useSesion();
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const iniciales = inicialesUsuario(usuario.usuario.nombre);
+
+  const cerrarSesion = async () => {
+    try {
+      await salir();
+      await queryClient.invalidateQueries({ queryKey: ['auth'] });
+      router.replace('/ingreso');
+    } catch {
+      router.replace('/ingreso');
+    }
+  };
 
   return (
     <nav
@@ -44,11 +61,28 @@ export function BarraLateral() {
       })}
       <div className="flex-1" />
       <div className="flex flex-col items-center gap-2.5 border-t border-[var(--lin)] py-3">
-        <div className="flex h-9 w-9 items-center justify-center border border-[var(--linf)] bg-[var(--ele)] text-sm font-bold">
-          MR
+        <div
+          className="flex h-9 w-9 items-center justify-center border border-[var(--linf)] bg-[var(--ele)] text-sm font-bold"
+          title={usuario.usuario.nombre}
+        >
+          {iniciales}
         </div>
-        <Icono nombre="salir" tamano={22} className="text-[var(--sec)]" />
+        <button
+          type="button"
+          className="flex min-h-[44px] min-w-[44px] items-center justify-center"
+          aria-label="Salir"
+          onClick={() => void cerrarSesion()}
+        >
+          <Icono nombre="salir" tamano={22} className="text-[var(--sec)]" />
+        </button>
       </div>
     </nav>
   );
+}
+
+function inicialesUsuario(nombre: string): string {
+  const partes = nombre.trim().split(/\s+/).filter(Boolean);
+  if (partes.length === 0) return '?';
+  if (partes.length === 1) return partes[0]!.slice(0, 2).toUpperCase();
+  return `${partes[0]![0] ?? ''}${partes[1]![0] ?? ''}`.toUpperCase();
 }

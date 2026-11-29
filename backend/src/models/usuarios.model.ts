@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { EstadoBloqueo } from '@taco/shared';
+import { BLOQUEO, type EstadoBloqueo } from '@taco/shared';
 import { PrismaService } from '../database/prisma.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 
@@ -165,6 +165,136 @@ export class UsuariosModel {
       select: seleccionUsuarioPinPublico,
       orderBy: { usuario: { persona: { nombres: 'asc' } } },
     });
+  }
+
+  /**
+   * Serializa evaluación y actualización de bloqueo de contraseña dentro de una transacción
+   * con `SELECT ... FOR UPDATE` sobre `usuario` (evita ganar intentos en ataques en paralelo).
+   */
+  async conBloqueoUsuario<T>(
+    usuarioId: string,
+    fn: (
+      estadoActual: EstadoBloqueo,
+      guardar: (nuevo: EstadoBloqueo) => Promise<void>,
+    ) => Promise<T>,
+  ): Promise<T> {
+    return this.db.$transaction(
+      async (tx) => {
+        const filas = await tx.$queryRaw<
+          Array<{
+            intentos_fallidos: number;
+            nivel_bloqueo: number;
+            bloqueado_hasta: Date | null;
+            bloqueo_permanente: boolean;
+          }>
+        >`
+          SELECT intentos_fallidos, nivel_bloqueo, bloqueado_hasta, bloqueo_permanente
+          FROM usuario
+          WHERE id = ${usuarioId}::uuid
+          FOR UPDATE
+        `;
+        const fila = filas[0];
+        if (!fila) {
+          throw new Error(`Usuario ${usuarioId} no encontrado al bloquear fila`);
+        }
+
+        const estadoActual: EstadoBloqueo = {
+          intentosFallidos: Number(fila.intentos_fallidos),
+          nivelBloqueo: Number(fila.nivel_bloqueo),
+          bloqueadoHasta: fila.bloqueado_hasta,
+          bloqueoPermanente: Boolean(fila.bloqueo_permanente),
+        };
+
+        const guardar = async (nuevo: EstadoBloqueo): Promise<void> => {
+          await tx.usuario.update({
+            where: { id: usuarioId },
+            data: {
+              intentos_fallidos: nuevo.intentosFallidos,
+              nivel_bloqueo: nuevo.nivelBloqueo,
+              bloqueado_hasta: nuevo.bloqueadoHasta,
+              bloqueo_permanente: nuevo.bloqueoPermanente,
+            },
+          });
+        };
+
+        return fn(estadoActual, guardar);
+      },
+      { maxWait: 10_000, timeout: 15_000 },
+    );
+  }
+
+  /**
+   * Serializa evaluación y actualización de bloqueo de PIN dentro de una transacción
+   * con `SELECT ... FOR UPDATE` sobre `usuario_sucursal` filtrando por `sucursal_id`.
+   */
+  async conBloqueoUsuarioSucursal<T>(
+    sucursalId: string,
+    usuarioSucursalId: string,
+    fn: (
+      estadoActual: EstadoBloqueo,
+      guardar: (
+        nuevo: EstadoBloqueo,
+        exito?: { usuarioId: string; dispositivoId: string; ahora: Date },
+      ) => Promise<void>,
+    ) => Promise<T>,
+  ): Promise<T> {
+    return this.db.$transaction(
+      async (tx) => {
+        const filas = await tx.$queryRaw<
+          Array<{
+            intentos_pin: number;
+            nivel_bloqueo_pin: number;
+            pin_bloqueado_hasta: Date | null;
+            bloqueo_permanente: boolean;
+          }>
+        >`
+          SELECT us.intentos_pin, us.nivel_bloqueo_pin, us.pin_bloqueado_hasta, u.bloqueo_permanente
+          FROM usuario_sucursal us
+          INNER JOIN usuario u ON u.id = us.usuario_id
+          WHERE us.id = ${usuarioSucursalId}::uuid AND us.sucursal_id = ${sucursalId}::uuid
+          FOR UPDATE OF us
+        `;
+        const fila = filas[0];
+        if (!fila) {
+          throw new Error(`Asignación ${usuarioSucursalId} no encontrada al bloquear fila`);
+        }
+
+        const nivelBloqueo = Number(fila.nivel_bloqueo_pin);
+        const estadoActual: EstadoBloqueo = {
+          intentosFallidos: Number(fila.intentos_pin),
+          nivelBloqueo,
+          bloqueadoHasta: fila.pin_bloqueado_hasta,
+          bloqueoPermanente: nivelBloqueo >= BLOQUEO.NIVEL_PERMANENTE || Boolean(fila.bloqueo_permanente),
+        };
+
+        const guardar = async (
+          nuevo: EstadoBloqueo,
+          exito?: { usuarioId: string; dispositivoId: string; ahora: Date },
+        ): Promise<void> => {
+          await tx.usuarioSucursal.updateMany({
+            where: { id: usuarioSucursalId, sucursal_id: sucursalId },
+            data: {
+              intentos_pin: nuevo.intentosFallidos,
+              nivel_bloqueo_pin: nuevo.nivelBloqueo,
+              pin_bloqueado_hasta: nuevo.bloqueadoHasta,
+            },
+          });
+          if (exito) {
+            await tx.usuario.update({
+              where: { id: exito.usuarioId },
+              data: { ultimo_ingreso_en: exito.ahora },
+            });
+            await tx.dispositivo.updateMany({
+              where: { id: exito.dispositivoId, sucursal_id: sucursalId },
+              data: { ultimo_uso_en: exito.ahora },
+            });
+          }
+        };
+
+        return fn(estadoActual, guardar);
+      },
+      { maxWait: 10_000, timeout: 15_000 },
+    );
   }
 
   async actualizarBloqueoContrasena(usuarioId: string, estado: EstadoBloqueo): Promise<void> {

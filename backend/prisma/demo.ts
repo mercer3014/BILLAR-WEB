@@ -311,7 +311,7 @@ async function main(): Promise<void> {
         const def = mesasCentro.find((m) => m.codigo === codigo)!;
         numeroCuenta += 1;
         const cuenta = await tx.cuenta.create({
-          data: { sucursal_id: cen, turno_id: turno.id, jornada_id: jornada.id, numero: numeroCuenta, origen: 'MESA', abierta_por_id: mariela.id, abierta_en: minutos(haceMin) },
+          data: { sucursal_id: cen, turno_id: turno.id, jornada_id: jornada.id, numero: numeroCuenta, origen: 'MESA', mesa_id: mesaId, abierta_por_id: mariela.id, abierta_en: minutos(haceMin) },
         });
         if (def.tarifa) {
           const t = centro.tarifas[def.tarifa]!;

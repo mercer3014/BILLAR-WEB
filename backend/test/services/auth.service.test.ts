@@ -3,19 +3,21 @@ import type { ConfigService } from '@nestjs/config';
 import type { Reflector } from '@nestjs/core';
 import * as argon2 from 'argon2';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { BLOQUEO, type EstadoBloqueo } from '@taco/shared';
 import type { ContextoSolicitud } from '../../src/types/contexto-solicitud.js';
+import type { PrismaService } from '../../src/database/prisma.service.js';
 import { ErrorNegocio } from '../../src/errors/error-negocio.js';
 import type { BitacoraService } from '../../src/services/bitacora.service.js';
 import { PermisosGuard } from '../../src/guards/permisos.guard.js';
 import type { SolicitudAutenticada } from '../../src/guards/autenticacion.guard.js';
 import type { IntentosModel } from '../../src/models/intentos.model.js';
 import type { SesionConRelaciones, SesionesModel } from '../../src/models/sesiones.model.js';
-import type {
-  DispositivoAuthFila,
-  SucursalActivaFila,
-  UsuarioAuthFila,
-  UsuarioSucursalPinFila,
+import {
   UsuariosModel,
+  type DispositivoAuthFila,
+  type SucursalActivaFila,
+  type UsuarioAuthFila,
+  type UsuarioSucursalPinFila,
 } from '../../src/models/usuarios.model.js';
 import { AuthService } from '../../src/services/auth.service.js';
 import { hashTokenSha256, SesionesService } from '../../src/services/sesiones.service.js';
@@ -103,6 +105,63 @@ function crearEntornoAuth() {
     registrarIngresoContrasenaExitoso: vi.fn().mockResolvedValue(undefined),
     actualizarBloqueoPin: vi.fn().mockResolvedValue(undefined),
     registrarIngresoPinExitoso: vi.fn().mockResolvedValue(undefined),
+    conBloqueoUsuario: vi.fn(
+      async <T>(
+        usuarioId: string,
+        fn: (estado: EstadoBloqueo, guardar: (nuevo: EstadoBloqueo) => Promise<void>) => Promise<T>,
+      ): Promise<T> => {
+        const ultimo = usuariosModel.buscarPorCorreo.mock.results.at(-1)?.value as
+          | Promise<UsuarioAuthFila | null>
+          | undefined;
+        const fila = ultimo ? await ultimo : null;
+        const estado: EstadoBloqueo = {
+          intentosFallidos: fila?.intentos_fallidos ?? 0,
+          nivelBloqueo: fila?.nivel_bloqueo ?? 0,
+          bloqueadoHasta: fila?.bloqueado_hasta ?? null,
+          bloqueoPermanente: fila?.bloqueo_permanente ?? false,
+        };
+        return fn(estado, (nuevo) => usuariosModel.actualizarBloqueoContrasena(usuarioId, nuevo));
+      },
+    ),
+    conBloqueoUsuarioSucursal: vi.fn(
+      async <T>(
+        sucursalId: string,
+        usuarioSucursalId: string,
+        fn: (
+          estado: EstadoBloqueo,
+          guardar: (
+            nuevo: EstadoBloqueo,
+            exito?: { usuarioId: string; dispositivoId: string; ahora: Date },
+          ) => Promise<void>,
+        ) => Promise<T>,
+      ): Promise<T> => {
+        const ultimo = usuariosModel.buscarUsuarioSucursalPorId.mock.results.at(-1)?.value as
+          | Promise<UsuarioSucursalPinFila | null>
+          | undefined;
+        const fila = ultimo ? await ultimo : null;
+        const nivel = fila?.nivel_bloqueo_pin ?? 0;
+        const estado: EstadoBloqueo = {
+          intentosFallidos: fila?.intentos_pin ?? 0,
+          nivelBloqueo: nivel,
+          bloqueadoHasta: fila?.pin_bloqueado_hasta ?? null,
+          bloqueoPermanente: nivel >= BLOQUEO.NIVEL_PERMANENTE || Boolean(fila?.usuario.bloqueo_permanente),
+        };
+        return fn(estado, async (nuevo, exito) => {
+          if (exito) {
+            await usuariosModel.registrarIngresoPinExitoso(
+              sucursalId,
+              usuarioSucursalId,
+              exito.usuarioId,
+              exito.dispositivoId,
+              nuevo,
+              exito.ahora,
+            );
+          } else {
+            await usuariosModel.actualizarBloqueoPin(sucursalId, usuarioSucursalId, nuevo);
+          }
+        });
+      },
+    ),
   };
 
   const sesionesModel = {
@@ -628,5 +687,222 @@ describe('PermisosGuard', () => {
         }),
       ),
     ).toBe(true);
+  });
+});
+
+describe('Bloqueo concurrente atómico (SELECT ... FOR UPDATE)', () => {
+  /** Crea un candado en cola equivalente al bloqueo de fila `FOR UPDATE` de PostgreSQL. */
+  function crearMutexFila() {
+    let cola: Promise<void> = Promise.resolve();
+    return async function ejecutarConBloqueo<T>(fn: () => Promise<T>): Promise<T> {
+      const anterior = cola;
+      let liberar!: () => void;
+      cola = new Promise<void>((r) => {
+        liberar = r;
+      });
+      await anterior;
+      try {
+        return await fn();
+      } finally {
+        liberar();
+      }
+    };
+  }
+
+  it('20 intentos simultáneos con clave mala bloquean al usuario en nivel 1 y nunca cuentan más de 5 fallos por nivel', async () => {
+    const { authService, usuariosModel, sesionesModel } = crearEntornoAuth();
+    const filaUsuario = crearUsuario({
+      intentos_fallidos: 0,
+      nivel_bloqueo: 0,
+      bloqueado_hasta: null,
+      bloqueo_permanente: false,
+    });
+    const estadoEnBase: EstadoBloqueo = {
+      intentosFallidos: 0,
+      nivelBloqueo: 0,
+      bloqueadoHasta: null,
+      bloqueoPermanente: false,
+    };
+
+    const conCandado = crearMutexFila();
+    let escriturasFallo = 0;
+
+    usuariosModel.buscarPorCorreo.mockImplementation(async () => ({
+      ...filaUsuario,
+      intentos_fallidos: estadoEnBase.intentosFallidos,
+      nivel_bloqueo: estadoEnBase.nivelBloqueo,
+      bloqueado_hasta: estadoEnBase.bloqueadoHasta,
+      bloqueo_permanente: estadoEnBase.bloqueoPermanente,
+    }));
+
+    usuariosModel.conBloqueoUsuario.mockImplementation(async (_usuarioId, fn) =>
+      conCandado(async () =>
+        fn({ ...estadoEnBase }, async (nuevo) => {
+          escriturasFallo += 1;
+          Object.assign(estadoEnBase, nuevo);
+        }),
+      ),
+    );
+
+    const resultados = await Promise.allSettled(
+      Array.from({ length: 20 }, () =>
+        authService.ingresarConContrasena(
+          { correo: 'encargado@eljunte.bo', contrasena: 'ClaveMalaEnParalelo' },
+          META,
+          AHORA,
+        ),
+      ),
+    );
+
+    const errores = resultados.map((r) => {
+      expect(r.status).toBe('rejected');
+      return (r as PromiseRejectedResult).reason as ErrorNegocio;
+    });
+
+    const rechazados401 = errores.filter((e) => e.estadoHttp === HttpStatus.UNAUTHORIZED);
+    const bloqueados423 = errores.filter((e) => e.estadoHttp === HttpStatus.LOCKED);
+
+    expect(rechazados401).toHaveLength(4);
+    expect(bloqueados423).toHaveLength(16);
+    expect(escriturasFallo).toBe(5);
+    expect(estadoEnBase.nivelBloqueo).toBe(1);
+    expect(estadoEnBase.intentosFallidos).toBe(0);
+    expect(estadoEnBase.bloqueadoHasta).toEqual(new Date(AHORA.getTime() + 5 * 60_000));
+    expect(estadoEnBase.bloqueoPermanente).toBe(false);
+    expect(sesionesModel.crear).not.toHaveBeenCalled();
+
+    // Tras vencer el bloqueo de 5 min, otra ráfaga de 20 intentos solo sube a nivel 2 (nunca >5 fallos por nivel)
+    const despuesDeBloqueo = new Date(AHORA.getTime() + 6 * 60_000);
+    escriturasFallo = 0;
+
+    await Promise.allSettled(
+      Array.from({ length: 20 }, () =>
+        authService.ingresarConContrasena(
+          { correo: 'encargado@eljunte.bo', contrasena: 'OtraClaveMala' },
+          META,
+          despuesDeBloqueo,
+        ),
+      ),
+    );
+
+    expect(escriturasFallo).toBe(5);
+    expect(estadoEnBase.nivelBloqueo).toBe(2);
+    expect(estadoEnBase.intentosFallidos).toBe(0);
+    expect(estadoEnBase.bloqueadoHasta).toEqual(new Date(despuesDeBloqueo.getTime() + 15 * 60_000));
+  });
+
+  it('20 intentos simultáneos con PIN malo bloquean usuario_sucursal en nivel 1 con máximo 5 fallos', async () => {
+    const { authService, usuariosModel } = crearEntornoAuth();
+    const dispositivo: DispositivoAuthFila = {
+      id: DISP_ID,
+      sucursal_id: SUC_1_ID,
+      nombre: 'Caja Principal',
+      estado: 'ACTIVO',
+      sucursal: crearSucursal(),
+    };
+    const asignacionBase: UsuarioSucursalPinFila = {
+      id: US_SUC_ID,
+      usuario_id: USUARIO_ID,
+      sucursal_id: SUC_1_ID,
+      hash_pin: HASH_PIN_VALIDO,
+      intentos_pin: 0,
+      nivel_bloqueo_pin: 0,
+      pin_bloqueado_hasta: null,
+      estado: 'ACTIVO',
+      rol: { id: ROL_ID, nombre: 'Cajero', estado: 'ACTIVO', permisos: [] },
+      sucursal: crearSucursal(),
+      usuario: crearUsuario(),
+    };
+    const estadoPin: EstadoBloqueo = {
+      intentosFallidos: 0,
+      nivelBloqueo: 0,
+      bloqueadoHasta: null,
+      bloqueoPermanente: false,
+    };
+
+    const conCandado = crearMutexFila();
+    let escriturasPin = 0;
+
+    usuariosModel.buscarDispositivoPorHash.mockResolvedValue(dispositivo);
+    usuariosModel.buscarUsuarioSucursalPorId.mockResolvedValue(asignacionBase);
+    usuariosModel.conBloqueoUsuarioSucursal.mockImplementation(async (_sucId, _usId, fn) =>
+      conCandado(async () =>
+        fn({ ...estadoPin }, async (nuevo) => {
+          escriturasPin += 1;
+          Object.assign(estadoPin, nuevo);
+        }),
+      ),
+    );
+
+    const resultados = await Promise.allSettled(
+      Array.from({ length: 20 }, () =>
+        authService.ingresarConPin(
+          { usuarioSucursalId: US_SUC_ID, pin: '9999' },
+          { ...META, tokenDispositivo: 'token-dispositivo-valido' },
+          AHORA,
+        ),
+      ),
+    );
+
+    const errores = resultados.map((r) => (r as PromiseRejectedResult).reason as ErrorNegocio);
+    expect(errores.filter((e) => e.estadoHttp === HttpStatus.UNAUTHORIZED)).toHaveLength(4);
+    expect(errores.filter((e) => e.estadoHttp === HttpStatus.LOCKED)).toHaveLength(16);
+    expect(escriturasPin).toBe(5);
+    expect(estadoPin.nivelBloqueo).toBe(1);
+    expect(estadoPin.intentosFallidos).toBe(0);
+  });
+
+  it('UsuariosModel ejecuta SELECT ... FOR UPDATE dentro de $transaction para usuario y usuario_sucursal', async () => {
+    const consultasSql: string[] = [];
+    const txMock = {
+      $queryRaw: vi.fn(async (strings: TemplateStringsArray) => {
+        const sql = strings.join(' ? ');
+        consultasSql.push(sql);
+        if (sql.includes('FROM usuario_sucursal')) {
+          return [
+            {
+              intentos_pin: 2,
+              nivel_bloqueo_pin: 0,
+              pin_bloqueado_hasta: null,
+              bloqueo_permanente: false,
+            },
+          ];
+        }
+        return [
+          {
+            intentos_fallidos: 1,
+            nivel_bloqueo: 0,
+            bloqueado_hasta: null,
+            bloqueo_permanente: false,
+          },
+        ];
+      }),
+      usuario: { update: vi.fn().mockResolvedValue(undefined) },
+      usuarioSucursal: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
+      dispositivo: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
+    };
+
+    const prismaMock = {
+      $transaction: vi.fn(async (cb: (tx: typeof txMock) => Promise<unknown>) => cb(txMock)),
+    };
+
+    const model = new UsuariosModel(prismaMock as unknown as PrismaService);
+
+    await model.conBloqueoUsuario(USUARIO_ID, async (estado, guardar) => {
+      expect(estado.intentosFallidos).toBe(1);
+      await guardar({ ...estado, intentosFallidos: 2 });
+    });
+
+    await model.conBloqueoUsuarioSucursal(SUC_1_ID, US_SUC_ID, async (estado, guardar) => {
+      expect(estado.intentosFallidos).toBe(2);
+      await guardar({ ...estado, intentosFallidos: 3 });
+    });
+
+    expect(prismaMock.$transaction).toHaveBeenCalledTimes(2);
+    expect(consultasSql[0]).toContain('FROM usuario');
+    expect(consultasSql[0]).toContain('FOR UPDATE');
+    expect(consultasSql[1]).toContain('FROM usuario_sucursal');
+    expect(consultasSql[1]).toContain('sucursal_id');
+    expect(consultasSql[1]).toContain('FOR UPDATE');
   });
 });

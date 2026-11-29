@@ -1,12 +1,10 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import * as argon2 from 'argon2';
 import {
-  BLOQUEO,
   registrarIngresoCorrecto,
   registrarIntentoFallido,
   textoTiempoRestante,
   verificarBloqueo,
-  type EstadoBloqueo,
   type ResultadoVerificacionBloqueo,
 } from '@taco/shared';
 // Importación relativa temporal hasta que @taco/shared reexporte esquemas/auth en index.ts
@@ -120,21 +118,37 @@ export class AuthService {
       throw this.errorCredencialesIncorrectas();
     }
 
-    const estadoBloqueo: EstadoBloqueo = {
-      intentosFallidos: usuario.intentos_fallidos,
-      nivelBloqueo: usuario.nivel_bloqueo,
-      bloqueadoHasta: usuario.bloqueado_hasta,
-      bloqueoPermanente: usuario.bloqueo_permanente,
-    };
+    // Evaluar bloqueo, verificar contraseña y registrar fallo de forma atómica con SELECT ... FOR UPDATE
+    const evaluacion = await this.usuarios.conBloqueoUsuario(usuario.id, async (estadoBloqueo, guardar) => {
+      const chequeoBloqueo = verificarBloqueo(estadoBloqueo, ahora);
+      if (chequeoBloqueo.bloqueado) {
+        return { tipo: 'bloqueado' as const, chequeo: chequeoBloqueo };
+      }
 
-    const chequeoBloqueo = verificarBloqueo(estadoBloqueo, ahora);
-    if (chequeoBloqueo.bloqueado) {
+      const claveValida = usuario.hash_contrasena
+        ? await this.verificarHash(usuario.hash_contrasena, datos.contrasena)
+        : (await this.verificarHash(HASH_FALSO_ARGON2ID, datos.contrasena), false);
+
+      if (!claveValida) {
+        const nuevoEstado = registrarIntentoFallido(estadoBloqueo, ahora);
+        await guardar(nuevoEstado);
+        return {
+          tipo: 'fallido' as const,
+          nuevoEstado,
+          bloqueoActualizado: verificarBloqueo(nuevoEstado, ahora),
+        };
+      }
+
+      return { tipo: 'valido' as const, estadoBloqueo };
+    });
+
+    if (evaluacion.tipo === 'bloqueado') {
       await this.intentos.registrar({
         usuario_id: usuario.id,
         identificador: correo,
         metodo: 'CONTRASENA',
         exitoso: false,
-        motivo: chequeoBloqueo.permanente ? 'bloqueo_permanente' : 'cuenta_bloqueada',
+        motivo: evaluacion.chequeo.permanente ? 'bloqueo_permanente' : 'cuenta_bloqueada',
         ip: meta.ip,
         agente_usuario: meta.agenteUsuario,
       });
@@ -146,18 +160,11 @@ export class AuthService {
         ip: meta.ip,
         agenteUsuario: meta.agenteUsuario,
       });
-      throw this.errorCuentaBloqueada(chequeoBloqueo);
+      throw this.errorCuentaBloqueada(evaluacion.chequeo);
     }
 
-    const claveValida = usuario.hash_contrasena
-      ? await this.verificarHash(usuario.hash_contrasena, datos.contrasena)
-      : (await this.verificarHash(HASH_FALSO_ARGON2ID, datos.contrasena), false);
-
-    if (!claveValida) {
-      const nuevoEstado = registrarIntentoFallido(estadoBloqueo, ahora);
-      await this.usuarios.actualizarBloqueoContrasena(usuario.id, nuevoEstado);
-
-      const bloqueoActualizado = verificarBloqueo(nuevoEstado, ahora);
+    if (evaluacion.tipo === 'fallido') {
+      const { nuevoEstado, bloqueoActualizado } = evaluacion;
       await this.intentos.registrar({
         usuario_id: usuario.id,
         identificador: correo,
@@ -197,6 +204,8 @@ export class AuthService {
 
       throw this.errorCredencialesIncorrectas();
     }
+
+    const estadoBloqueo = evaluacion.estadoBloqueo;
 
     const sucursalesAccesibles = await this.obtenerSucursalesAccesibles(usuario);
     const sucursalObjetivo = this.seleccionarSucursalObjetivo(usuario, sucursalesAccesibles, datos.sucursalId);
@@ -378,23 +387,48 @@ export class AuthService {
       throw this.errorCredencialesIncorrectas();
     }
 
-    const estadoBloqueoPin: EstadoBloqueo = {
-      intentosFallidos: asignacion.intentos_pin,
-      nivelBloqueo: asignacion.nivel_bloqueo_pin,
-      bloqueadoHasta: asignacion.pin_bloqueado_hasta,
-      bloqueoPermanente:
-        asignacion.nivel_bloqueo_pin >= BLOQUEO.NIVEL_PERMANENTE || asignacion.usuario.bloqueo_permanente,
-    };
+    // Evaluar bloqueo, verificar PIN y actualizar contadores de forma atómica con SELECT ... FOR UPDATE
+    const evaluacion = await this.usuarios.conBloqueoUsuarioSucursal(
+      sucursalId,
+      asignacion.id,
+      async (estadoBloqueoPin, guardar) => {
+        const chequeoBloqueo = verificarBloqueo(estadoBloqueoPin, ahora);
+        if (chequeoBloqueo.bloqueado) {
+          return { tipo: 'bloqueado' as const, chequeo: chequeoBloqueo };
+        }
 
-    const chequeoBloqueo = verificarBloqueo(estadoBloqueoPin, ahora);
-    if (chequeoBloqueo.bloqueado) {
+        const pinValido = asignacion.hash_pin
+          ? await this.verificarHash(asignacion.hash_pin, datos.pin)
+          : (await this.verificarHash(HASH_FALSO_ARGON2ID, datos.pin), false);
+
+        if (!pinValido) {
+          const nuevoEstado = registrarIntentoFallido(estadoBloqueoPin, ahora);
+          await guardar(nuevoEstado);
+          return {
+            tipo: 'fallido' as const,
+            nuevoEstado,
+            bloqueoActualizado: verificarBloqueo(nuevoEstado, ahora),
+          };
+        }
+
+        const estadoLimpio = registrarIngresoCorrecto(estadoBloqueoPin);
+        await guardar(estadoLimpio, {
+          usuarioId: asignacion.usuario_id,
+          dispositivoId: dispositivo.id,
+          ahora,
+        });
+        return { tipo: 'valido' as const };
+      },
+    );
+
+    if (evaluacion.tipo === 'bloqueado') {
       await this.intentos.registrar({
         usuario_id: asignacion.usuario_id,
         sucursal_id: sucursalId,
         identificador: datos.usuarioSucursalId,
         metodo: 'PIN',
         exitoso: false,
-        motivo: chequeoBloqueo.permanente ? 'bloqueo_permanente' : 'cuenta_bloqueada',
+        motivo: evaluacion.chequeo.permanente ? 'bloqueo_permanente' : 'cuenta_bloqueada',
         ip: meta.ip,
         agente_usuario: meta.agenteUsuario,
       });
@@ -410,18 +444,11 @@ export class AuthService {
         ip: meta.ip,
         agenteUsuario: meta.agenteUsuario,
       });
-      throw this.errorCuentaBloqueada(chequeoBloqueo);
+      throw this.errorCuentaBloqueada(evaluacion.chequeo);
     }
 
-    const pinValido = asignacion.hash_pin
-      ? await this.verificarHash(asignacion.hash_pin, datos.pin)
-      : (await this.verificarHash(HASH_FALSO_ARGON2ID, datos.pin), false);
-
-    if (!pinValido) {
-      const nuevoEstado = registrarIntentoFallido(estadoBloqueoPin, ahora);
-      await this.usuarios.actualizarBloqueoPin(sucursalId, asignacion.id, nuevoEstado);
-
-      const bloqueoActualizado = verificarBloqueo(nuevoEstado, ahora);
+    if (evaluacion.tipo === 'fallido') {
+      const { nuevoEstado, bloqueoActualizado } = evaluacion;
       await this.intentos.registrar({
         usuario_id: asignacion.usuario_id,
         sucursal_id: sucursalId,
@@ -470,16 +497,6 @@ export class AuthService {
 
       throw this.errorCredencialesIncorrectas();
     }
-
-    const estadoLimpio = registrarIngresoCorrecto(estadoBloqueoPin);
-    await this.usuarios.registrarIngresoPinExitoso(
-      sucursalId,
-      asignacion.id,
-      asignacion.usuario_id,
-      dispositivo.id,
-      estadoLimpio,
-      ahora,
-    );
 
     const { sesion, token } = await this.sesiones.crear(
       {

@@ -1,91 +1,161 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useMemo, useState } from 'react';
+import { io } from 'socket.io-client';
+import { EVENTOS_SALON } from '@taco/shared';
+import { Boton } from '@/components/ui/boton';
 import { Icono } from '@/components/ui/icono';
 import { TarjetaCompacta } from '@/components/salon/tarjeta-compacta';
 import { TarjetaMesa } from '@/components/salon/tarjeta-mesa';
-import { useRelojGrilla } from '@/hooks/use-reloj-grilla';
+import { useSesion } from '@/components/providers/contexto-sesion';
+import { useAhoraServidor } from '@/hooks/use-ahora-servidor';
+import { obtenerSalon } from '@/services/salon.service';
+import { origenServidor } from '@/services/api';
 import {
-  conteosPorEstado,
-  conteosPorTipo,
-  esMesaCompacta,
-  esMesaGrilla,
-  iconoPorTipo,
-  mesasEjemplo,
-  zonasEjemplo,
+  conteosPorEstadoApi,
+  conteosPorTipoApi,
+  esMesaCompactaApi,
+  esMesaGrillaApi,
+  iconoPorTipoFiltro,
+  tipoFiltroDesdeMesa,
+  zonasDesdeMesas,
   type TipoMesaFiltro,
-} from '@/mocks/salon.mock';
+} from '@/utils/salon-vista';
 
 export function PantallaSalon() {
-  const { ahora, montajeMs } = useRelojGrilla();
+  const queryClient = useQueryClient();
+  const { actualizarMetricas } = useSesion();
   const [tipoFiltro, setTipoFiltro] = useState<TipoMesaFiltro>('todas');
-  const [zonaFiltro, setZonaFiltro] = useState<(typeof zonasEjemplo)[number]>('todas');
+  const [zonaFiltro, setZonaFiltro] = useState<string>('todas');
+  const [sinConexionVivo, setSinConexionVivo] = useState(false);
 
-  const conteosTipo = useMemo(() => conteosPorTipo(mesasEjemplo), []);
-  const conteosEstado = useMemo(() => conteosPorEstado(mesasEjemplo), []);
+  const consulta = useQuery({
+    queryKey: ['salon'],
+    queryFn: obtenerSalon,
+    refetchInterval: sinConexionVivo ? 30_000 : false,
+  });
+
+  const ahora = useAhoraServidor(consulta.data?.ahoraServidor);
+
+  useEffect(() => {
+    if (!consulta.data) return;
+    actualizarMetricas({ metricas: consulta.data.metricas, turno: consulta.data.turno });
+  }, [consulta.data, actualizarMetricas]);
+
+  useEffect(() => {
+    const socket = io(`${origenServidor()}/tiempo-real`, { withCredentials: true, autoConnect: true });
+
+    const invalidar = () => {
+      void queryClient.invalidateQueries({ queryKey: ['salon'] });
+    };
+
+    socket.on('connect', () => setSinConexionVivo(false));
+    socket.on('disconnect', () => setSinConexionVivo(true));
+    socket.on(EVENTOS_SALON.cambioMesa, invalidar);
+    socket.on(EVENTOS_SALON.cambioGeneral, invalidar);
+
+    return () => {
+      socket.off(EVENTOS_SALON.cambioMesa, invalidar);
+      socket.off(EVENTOS_SALON.cambioGeneral, invalidar);
+      socket.disconnect();
+    };
+  }, [queryClient]);
+
+  const mesas = useMemo(() => consulta.data?.mesas ?? [], [consulta.data?.mesas]);
+  const zonas = useMemo(() => ['todas', ...zonasDesdeMesas(mesas)], [mesas]);
+  const conteosTipo = useMemo(() => conteosPorTipoApi(mesas), [mesas]);
+  const conteosEstado = useMemo(() => conteosPorEstadoApi(mesas), [mesas]);
 
   const mesasGrillaFiltradas = useMemo(() => {
-    return mesasEjemplo.filter((m) => {
-      if (!esMesaGrilla(m)) return false;
-      const tipoOk = tipoFiltro === 'todas' || m.tipo === tipoFiltro;
-      const zonaOk = zonaFiltro === 'todas' || m.zona === zonaFiltro;
+    return mesas.filter((m) => {
+      if (!esMesaGrillaApi(m)) return false;
+      const tipo = tipoFiltroDesdeMesa(m);
+      const tipoOk = tipoFiltro === 'todas' || tipo === tipoFiltro;
+      const zonaOk = zonaFiltro === 'todas' || m.zona?.nombre === zonaFiltro;
       return tipoOk && zonaOk;
     });
-  }, [tipoFiltro, zonaFiltro]);
+  }, [mesas, tipoFiltro, zonaFiltro]);
 
   const mesasCompactasFiltradas = useMemo(() => {
-    return mesasEjemplo.filter((m) => {
-      if (!esMesaCompacta(m)) return false;
-      const tipoOk = tipoFiltro === 'todas' || m.tipo === tipoFiltro;
-      const zonaOk = zonaFiltro === 'todas' || m.zona === zonaFiltro;
+    return mesas.filter((m) => {
+      if (!esMesaCompactaApi(m)) return false;
+      const tipo = tipoFiltroDesdeMesa(m);
+      const tipoOk = tipoFiltro === 'todas' || tipo === tipoFiltro;
+      const zonaOk = zonaFiltro === 'todas' || m.zona?.nombre === zonaFiltro;
       return tipoOk && zonaOk;
     });
-  }, [tipoFiltro, zonaFiltro]);
+  }, [mesas, tipoFiltro, zonaFiltro]);
 
-  const mostrarGrilla =
-    tipoFiltro === 'todas' || tipoFiltro === 'pool' || tipoFiltro === 'cartas';
-  const mostrarCompactas =
-    tipoFiltro === 'todas' || tipoFiltro === 'salas' || tipoFiltro === 'consumo';
+  const mostrarGrilla = tipoFiltro === 'todas' || tipoFiltro === 'pool' || tipoFiltro === 'cartas';
+  const mostrarCompactas = tipoFiltro === 'todas' || tipoFiltro === 'salas' || tipoFiltro === 'consumo';
 
-  const filtrosTipo: { id: TipoMesaFiltro; etiqueta: string; icono?: typeof iconoPorTipo.pool }[] = [
+  const filtrosTipo: {
+    id: TipoMesaFiltro;
+    etiqueta: string;
+    icono?: ReturnType<typeof iconoPorTipoFiltro>;
+  }[] = [
     { id: 'todas', etiqueta: 'Todas' },
-    { id: 'pool', etiqueta: 'Pool', icono: 'pool' },
-    { id: 'cartas', etiqueta: 'Cartas', icono: 'cartas' },
-    { id: 'salas', etiqueta: 'Salas', icono: 'salas' },
-    { id: 'consumo', etiqueta: 'Consumo', icono: 'consumo' },
+    { id: 'pool', etiqueta: 'Pool', icono: iconoPorTipoFiltro('pool') },
+    { id: 'cartas', etiqueta: 'Cartas', icono: iconoPorTipoFiltro('cartas') },
+    { id: 'salas', etiqueta: 'Salas', icono: iconoPorTipoFiltro('salas') },
+    { id: 'consumo', etiqueta: 'Consumo', icono: iconoPorTipoFiltro('consumo') },
   ];
+
+  if (consulta.isPending) {
+    return <EsqueletoSalon />;
+  }
+
+  if (consulta.isError) {
+    return (
+      <EstadoErrorSalon
+        mensaje={consulta.error instanceof Error ? consulta.error.message : 'No se pudo cargar el salón'}
+        onReintentar={() => void consulta.refetch()}
+      />
+    );
+  }
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-x-clip px-4 py-4 lg:px-6 lg:py-[18px]">
+      {sinConexionVivo ? (
+        <p className="text-center text-xs text-[var(--sec)]" role="status">
+          Sin conexión en vivo
+        </p>
+      ) : null}
+
       <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:gap-3">
         <div
           className="min-w-0 max-w-full overflow-x-auto overscroll-x-contain [-webkit-overflow-scrolling:touch]"
           role="region"
           aria-label="Filtros por tipo"
         >
-          <div className="flex w-max min-w-full flex-nowrap border border-[var(--linf)] bg-[var(--sup)] sm:w-auto sm:min-w-0 sm:flex-wrap" role="group" aria-label="Filtrar por tipo">
-          {filtrosTipo.map((f) => {
-            const activo = tipoFiltro === f.id;
-            const count = conteosTipo[f.id];
-            return (
-              <button
-                key={f.id}
-                type="button"
-                className={[
-                  'flex min-h-[44px] items-center gap-2 border-l border-[var(--linf)] px-2.5 text-sm font-semibold first:border-l-0',
-                  activo ? 'bg-[var(--txt)] text-[var(--bg)]' : '',
-                ].join(' ')}
-                onClick={() => setTipoFiltro(f.id)}
-                aria-pressed={activo}
-              >
-                {f.icono ? (
-                  <Icono nombre={f.icono} tamano={18} className={activo ? 'text-[var(--bg)]' : undefined} />
-                ) : null}
-                {f.etiqueta}
-                <span className={`cifras-sm ${activo ? 'text-[var(--bg)]' : 'text-[var(--sec)]'}`}>{count}</span>
-              </button>
-            );
-          })}
+          <div
+            className="flex w-max min-w-full flex-nowrap border border-[var(--linf)] bg-[var(--sup)] sm:w-auto sm:min-w-0 sm:flex-wrap"
+            role="group"
+            aria-label="Filtrar por tipo"
+          >
+            {filtrosTipo.map((f) => {
+              const activo = tipoFiltro === f.id;
+              const count = conteosTipo[f.id];
+              return (
+                <button
+                  key={f.id}
+                  type="button"
+                  className={[
+                    'flex min-h-[44px] items-center gap-2 border-l border-[var(--linf)] px-2.5 text-sm font-semibold first:border-l-0',
+                    activo ? 'bg-[var(--txt)] text-[var(--bg)]' : '',
+                  ].join(' ')}
+                  onClick={() => setTipoFiltro(f.id)}
+                  aria-pressed={activo}
+                >
+                  {f.icono ? (
+                    <Icono nombre={f.icono} tamano={18} className={activo ? 'text-[var(--bg)]' : undefined} />
+                  ) : null}
+                  {f.etiqueta}
+                  <span className={`cifras-sm ${activo ? 'text-[var(--bg)]' : 'text-[var(--sec)]'}`}>{count}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -94,8 +164,8 @@ export function PantallaSalon() {
           className="flex min-h-[44px] items-center gap-2 border border-[var(--linf)] px-3 text-sm font-semibold"
           aria-label={`Zona: ${zonaFiltro === 'todas' ? 'todas' : zonaFiltro}`}
           onClick={() => {
-            const idx = zonasEjemplo.indexOf(zonaFiltro);
-            const siguiente = zonasEjemplo[(idx + 1) % zonasEjemplo.length] ?? 'todas';
+            const idx = zonas.indexOf(zonaFiltro);
+            const siguiente = zonas[(idx + 1) % zonas.length] ?? 'todas';
             setZonaFiltro(siguiente);
           }}
         >
@@ -118,16 +188,17 @@ export function PantallaSalon() {
         </div>
       </div>
 
+      {mesas.length === 0 ? (
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 py-16 text-center text-[var(--sec)]">
+          <p>No hay mesas activas en esta sucursal.</p>
+        </div>
+      ) : null}
+
       {mostrarGrilla ? (
         <div className="salon-grilla grid min-h-0 min-w-0 flex-1 gap-4 min-[1920px]:gap-5">
-          {mesasGrillaFiltradas.map((mesa, i) => (
+          {mesasGrillaFiltradas.map((mesa) => (
             <div key={mesa.id} className="min-w-0">
-              <TarjetaMesa
-                mesa={mesa}
-                ahora={ahora}
-                montajeMs={montajeMs}
-                destacada={i === 0 && mesa.id === '1'}
-              />
+              <TarjetaMesa mesa={mesa} ahora={ahora} />
             </div>
           ))}
         </div>
@@ -138,16 +209,11 @@ export function PantallaSalon() {
           <div className="flex min-w-0 items-center gap-3">
             <span className="etiqueta shrink-0 text-[var(--sec)]">Salas y mesas de consumo</span>
             <div className="h-px min-w-0 flex-1 bg-[var(--lin)]" aria-hidden />
-            <span className="hidden text-sm text-[var(--sec)] sm:inline">Arrastra para reordenar</span>
           </div>
-          <div
-            className="flex min-w-0 flex-col gap-3 sm:flex-row sm:gap-4"
-            role="list"
-            aria-label="Salas y mesas de consumo"
-          >
+          <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:gap-4" role="list" aria-label="Salas y consumo">
             {mesasCompactasFiltradas.map((mesa) => (
               <div key={mesa.id} className="min-w-0 flex-1" role="listitem">
-                <TarjetaCompacta mesa={mesa} />
+                <TarjetaCompacta mesa={mesa} ahora={ahora} />
               </div>
             ))}
           </div>
@@ -164,5 +230,29 @@ function Leyenda({ color, cantidad, texto }: { color: string; cantidad: number; 
       <b className="cifras-sm">{cantidad}</b>
       <span className="text-[var(--sec)]">{texto}</span>
     </span>
+  );
+}
+
+function EsqueletoSalon() {
+  return (
+    <div className="flex flex-1 flex-col gap-4 px-4 py-4 lg:px-6 lg:py-[18px]" aria-busy="true" aria-label="Cargando salón">
+      <div className="h-11 max-w-xl animate-pulse bg-[var(--ele)]" />
+      <div className="salon-grilla grid flex-1 gap-4">
+        {Array.from({ length: 8 }, (_, i) => (
+          <div key={i} className="h-64 animate-pulse bg-[var(--ele)]" />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function EstadoErrorSalon({ mensaje, onReintentar }: { mensaje: string; onReintentar: () => void }) {
+  return (
+    <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 py-16 text-center">
+      <p className="text-[var(--sec)]">{mensaje}</p>
+      <Boton variante="primario" onClick={onReintentar}>
+        Reintentar
+      </Boton>
+    </div>
   );
 }
