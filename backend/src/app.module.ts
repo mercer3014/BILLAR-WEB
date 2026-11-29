@@ -8,6 +8,7 @@ import { SaludController } from './controllers/salud.controller.js';
 import { LimiteSolicitudesGuard } from './guards/limite-solicitudes.guard.js';
 import { AuthModule } from './modules/auth.module.js';
 import { BitacoraModule } from './modules/bitacora.module.js';
+import { BitacoraConsultaModule } from './modules/bitacora-consulta.module.js';
 import { CajaModule } from './modules/caja.module.js';
 import { ClientesModule } from './modules/clientes.module.js';
 import { CuentasModule } from './modules/cuentas.module.js';
@@ -19,7 +20,11 @@ import { ProductosModule } from './modules/productos.module.js';
 import { ReportesModule } from './modules/reportes.module.js';
 import { RealtimeModule } from './modules/realtime.module.js';
 import { SalonModule } from './modules/salon.module.js';
+import { SucursalesModule } from './modules/sucursales.module.js';
+import { TarifasModule } from './modules/tarifas.module.js';
+import { TicketModule } from './modules/ticket.module.js';
 import { UsuariosModule } from './modules/usuarios.module.js';
+import { ZonasModule } from './modules/zonas.module.js';
 
 @Module({
   imports: [
@@ -35,6 +40,7 @@ import { UsuariosModule } from './modules/usuarios.module.js';
     DatabaseModule,
     RealtimeModule,
     BitacoraModule,
+    BitacoraConsultaModule,
     AuthModule,
     MesasModule,
     SalonModule,
@@ -46,6 +52,10 @@ import { UsuariosModule } from './modules/usuarios.module.js';
     MetodosPagoModule,
     ClientesModule,
     ReportesModule,
+    SucursalesModule,
+    ZonasModule,
+    TarifasModule,
+    TicketModule,
   ],
   controllers: [SaludController],
   providers: [

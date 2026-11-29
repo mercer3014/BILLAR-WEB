@@ -5,6 +5,6 @@ import { BitacoraService } from '../services/bitacora.service.js';
 @Global()
 @Module({
   providers: [BitacoraModel, BitacoraService],
-  exports: [BitacoraService],
+  exports: [BitacoraService, BitacoraModel],
 })
 export class BitacoraModule {}

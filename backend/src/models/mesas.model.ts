@@ -67,9 +67,10 @@ export class MesasModel {
       .then((n) => n > 0);
   }
 
+  /** Una zona desactivada no admite mesas. */
   existeZona(sucursalId: string, zonaId: string): Promise<boolean> {
     return this.db.zona
-      .count({ where: { id: zonaId, sucursal_id: sucursalId, eliminado_en: null } })
+      .count({ where: { id: zonaId, sucursal_id: sucursalId, estado: 'ACTIVO', eliminado_en: null } })
       .then((n) => n > 0);
   }
 

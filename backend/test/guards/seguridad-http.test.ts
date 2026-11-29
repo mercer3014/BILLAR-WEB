@@ -145,6 +145,15 @@ describe('Seguridad de la API por HTTP', () => {
     });
   });
 
+  it('cajero no puede listar usuarios ni roles', async () => {
+    expect(await pedir('cajero', 'GET', '/usuarios')).toEqual({ estado: 403, codigo: 'SIN_PERMISO' });
+    expect(await pedir('cajero', 'GET', '/roles')).toEqual({ estado: 403, codigo: 'SIN_PERMISO' });
+    expect(await pedir('cajero', 'POST', '/roles', { nombre: 'X', descripcion: null, permisos: {} })).toEqual({
+      estado: 403,
+      codigo: 'SIN_PERMISO',
+    });
+  });
+
   it('un entero fuera de rango da 400', async () => {
     expect(
       await pedir('encargado', 'PUT', '/mesas/orden', { orden: [{ id: MESA_ID, orden: 99_999_999_999 }] }),

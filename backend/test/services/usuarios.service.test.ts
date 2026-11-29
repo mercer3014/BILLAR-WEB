@@ -2,7 +2,10 @@ import { HttpStatus } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 import type { PrismaService } from '../../src/database/prisma.service.js';
 import { UsuariosModel, type UsuarioBloqueosFila } from '../../src/models/usuarios.model.js';
+import type { AuthService } from '../../src/services/auth.service.js';
 import type { BitacoraService } from '../../src/services/bitacora.service.js';
+import type { RolesModel } from '../../src/models/roles.model.js';
+import type { UsuariosAdminModel } from '../../src/models/usuarios-admin.model.js';
 import { UsuariosService } from '../../src/services/usuarios.service.js';
 import type { ContextoSolicitud } from '../../src/types/contexto-solicitud.js';
 
@@ -37,7 +40,13 @@ function crearEntorno(fila: UsuarioBloqueosFila | null) {
     desbloquear: vi.fn().mockResolvedValue(undefined),
   };
   const bitacora = { registrar: vi.fn().mockResolvedValue(undefined) };
-  const servicio = new UsuariosService(modelo as unknown as UsuariosModel, bitacora as unknown as BitacoraService);
+  const servicio = new UsuariosService(
+    modelo as unknown as UsuariosModel,
+    {} as UsuariosAdminModel,
+    {} as RolesModel,
+    {} as AuthService,
+    bitacora as unknown as BitacoraService,
+  );
   return { servicio, modelo, bitacora };
 }
 

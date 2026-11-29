@@ -18,15 +18,4 @@ export const modulosPendientes = {
     icono: 'clientes',
     funciones: ['Fichas', 'Crédito con límite', 'Historial de consumo', 'Reservas'],
   },
-  ajustes: {
-    titulo: 'Ajustes',
-    icono: 'ajustes',
-    funciones: [
-      'Sucursales',
-      'Zonas y mesas',
-      'Tarifas por franja horaria',
-      'Usuarios y roles',
-      'Dispositivos registrados para PIN',
-    ],
-  },
 } satisfies Record<string, ModuloPendiente>;
