@@ -39,7 +39,9 @@ export function MapaCalorMesas({ heatmap }: { heatmap: number[][] }) {
       </div>
       <svg
         viewBox={`0 0 ${ancho} ${alto}`}
-        className="h-auto w-full max-w-full overflow-x-auto"
+        // Tope de ancho: el viewBox mide ~376 unidades; sin tope, en pantallas anchas el texto
+        // de los ejes se escalaba ~3x y se veía enorme. A 640 px queda en ~1,7x.
+        className="h-auto w-full max-w-[640px]"
         aria-hidden="true"
       >
         {ETIQUETAS_HORA.map((hora) => (
