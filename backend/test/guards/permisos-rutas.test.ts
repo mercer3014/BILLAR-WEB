@@ -5,6 +5,7 @@ import { RequestMethod } from '@nestjs/common';
 import { PERMISOS } from '@taco/shared';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { CLAVE_PUBLICO } from '../../src/decorators/publico.decorator.js';
+import { CLAVE_PERMISO_UNO_DE } from '../../src/decorators/requiere-uno.decorator.js';
 import { CLAVE_PERMISO_REQUERIDO } from '../../src/decorators/requiere.decorator.js';
 
 /**
@@ -59,7 +60,7 @@ async function leerRutas(): Promise<Ruta[]> {
           nombre: `${RequestMethod[metodo]} ${camino}`,
           esEscritura: METODOS_ESCRITURA.has(metodo),
           publica: leer<boolean>(CLAVE_PUBLICO) === true,
-          permiso: leer<string>(CLAVE_PERMISO_REQUERIDO),
+          permiso: leer<string>(CLAVE_PERMISO_REQUERIDO) ?? leer<string[]>(CLAVE_PERMISO_UNO_DE)?.[0],
         });
       }
     }
@@ -128,6 +129,7 @@ describe('Permisos declarados en todos los controladores', () => {
       'POST cuentas/:id/ticket/reimprimir': 'comprobantes.reimprimir',
       'GET comprobantes': 'comprobantes.reimprimir',
       'POST sesiones-mesa/:id/traspasar': 'mesas.abrir',
+      'POST sesiones-mesa/:id/extender-tiempo': 'mesas.abrir',
       'GET pagos/pendientes': 'caja.confirmar_qr',
       'POST pagos/:id/confirmar': 'caja.confirmar_qr',
       'POST pagos/:id/rechazar': 'caja.confirmar_qr',

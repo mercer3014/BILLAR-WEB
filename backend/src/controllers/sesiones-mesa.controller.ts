@@ -1,5 +1,12 @@
 import { Body, Controller, HttpCode, Param, ParseUUIDPipe, Post, UseGuards } from '@nestjs/common';
-import { abrirMesaSchema, traspasarSesionSchema, type AbrirMesa, type TraspasarSesion } from '@taco/shared';
+import {
+  abrirMesaSchema,
+  extenderTiempoSchema,
+  traspasarSesionSchema,
+  type AbrirMesa,
+  type ExtenderTiempo,
+  type TraspasarSesion,
+} from '@taco/shared';
 import { Contexto } from '../decorators/contexto.decorator.js';
 import { Requiere } from '../decorators/requiere.decorator.js';
 import { ContenidoJsonGuard } from '../guards/contenido-json.guard.js';
@@ -47,5 +54,16 @@ export class SesionesMesaController {
   @HttpCode(200)
   reanudar(@Contexto() ctx: ContextoSolicitud, @Param('id', ParseUUIDPipe) id: string) {
     return this.sesiones.reanudar(ctx, id);
+  }
+
+  @Requiere('mesas.abrir')
+  @Post('sesiones-mesa/:id/extender-tiempo')
+  @HttpCode(200)
+  extenderTiempo(
+    @Contexto() ctx: ContextoSolicitud,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ValidacionZod(extenderTiempoSchema)) d: ExtenderTiempo,
+  ) {
+    return this.sesiones.extenderTiempo(ctx, id, d);
   }
 }

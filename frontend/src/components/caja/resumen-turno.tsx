@@ -1,11 +1,13 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { ClaseMovimientoCaja, MovimientoCajaDetalle, ResumenTurnoCaja } from '@taco/shared';
 import { Boton } from '@/components/ui/boton';
 import { formatoConSigno, formatoDia, NOMBRE_CLASE } from '@/utils/caja-vista';
 import { formatoFechaHoraCorta, formatoHora } from '@/utils/fecha';
 import { formatoBs } from '@/utils/formato';
+
+type FiltroMovimiento = 'TODOS' | 'INGRESO' | 'EGRESO' | 'SANGRIA';
 
 type Props = {
   turno: ResumenTurnoCaja;
@@ -34,34 +36,45 @@ export function ResumenTurno({
 }: Props) {
   const porVerificar = turno.pendientes.reduce((suma, p) => suma + Math.round(p.monto * 100), 0) / 100;
   const { esperado } = turno;
+  const [filtroMov, setFiltroMov] = useState<FiltroMovimiento>('TODOS');
+
+  const movimientosOrdenados = [...turno.movimientos].reverse();
+  const movimientosVisibles =
+    filtroMov === 'TODOS' ? movimientosOrdenados : movimientosOrdenados.filter((m) => m.clase === filtroMov);
 
   return (
-    <div className="mx-auto flex w-full max-w-[84rem] flex-col gap-4">
-      <header className="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
-        <div className="flex min-w-0 flex-col gap-1">
-          <h2 className="titulo-lg">
+    <div className="mx-auto flex w-full max-w-[88rem] flex-col gap-3">
+      <header className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <h2 className="titulo-md">
             Turno N.º {turno.numero} · {turno.caja.nombre}
           </h2>
-          <p className="text-sm text-[var(--sec)]">
+          <p className="text-xs text-[var(--sec)]">
             {turno.cajero.nombre} · abierto {formatoFechaHoraCorta(turno.abiertoEn)} · jornada{' '}
             {formatoDia(turno.fechaOperativa)}
           </p>
         </div>
-        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap" role="group" aria-label="Acciones de caja">
+        <div className="grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap" role="group" aria-label="Acciones de caja">
           {puedeMover ? (
             <>
-              <Boton onClick={() => onMovimiento('SANGRIA')}>Sangría</Boton>
-              <Boton onClick={() => onMovimiento('INGRESO')}>Ingreso</Boton>
-              <Boton onClick={() => onMovimiento('EGRESO')}>Egreso</Boton>
+              <Boton className="!px-3.5" onClick={() => onMovimiento('SANGRIA')}>
+                Sangría
+              </Boton>
+              <Boton className="!px-3.5" onClick={() => onMovimiento('INGRESO')}>
+                Ingreso
+              </Boton>
+              <Boton className="!px-3.5" onClick={() => onMovimiento('EGRESO')}>
+                Egreso
+              </Boton>
             </>
           ) : null}
           {puedeVerReporte ? (
-            <Boton onClick={onReporteX} disabled={cargandoReporte} aria-busy={cargandoReporte}>
+            <Boton className="!px-3.5" onClick={onReporteX} disabled={cargandoReporte} aria-busy={cargandoReporte}>
               Reporte X
             </Boton>
           ) : null}
           {puedeCerrar ? (
-            <Boton variante="primario" className="max-sm:col-span-2" onClick={onCerrar}>
+            <Boton variante="primario" className="max-sm:col-span-2 !px-4" onClick={onCerrar}>
               Cerrar caja
             </Boton>
           ) : null}
@@ -69,7 +82,7 @@ export function ResumenTurno({
       </header>
 
       {!puedeCerrar ? (
-        <p className="text-sm text-[var(--sec)]">
+        <p className="text-xs text-[var(--sec)]">
           Este turno es de {turno.cajero.nombre}: lo cierra esa persona o un encargado.
         </p>
       ) : null}
@@ -81,6 +94,7 @@ export function ResumenTurno({
           titulo="Por verificar"
           valor={formatoBs(porVerificar)}
           nota={`${turno.pendientes.length} sin confirmar, no es efectivo`}
+          acento={porVerificar > 0 ? 'var(--excedida)' : undefined}
         />
         {esperado ? (
           <Cifra titulo="Efectivo esperado" valor={formatoBs(esperado.efectivo.esperado)} />
@@ -90,7 +104,7 @@ export function ResumenTurno({
       </dl>
 
       {turno.cuentasAbiertas.length > 0 ? (
-        <p className="border border-[var(--linf)] border-l-4 border-l-[var(--excedida)] bg-[var(--sup)] px-4 py-3 text-sm">
+        <p className="border border-[var(--linf)] border-l-4 border-l-[var(--excedida)] bg-[var(--sup)] px-3 py-2 text-xs">
           <b>
             {turno.cuentasAbiertas.length === 1
               ? 'Hay 1 cuenta abierta'
@@ -102,33 +116,68 @@ export function ResumenTurno({
         </p>
       ) : null}
 
-      <div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-2">
-        <Seccion titulo="Movimientos">
-          {turno.movimientos.length === 0 ? (
-            <p className="px-4 py-4 text-sm text-[var(--sec)]">Todavía no hay sangrías, ingresos ni egresos.</p>
-          ) : (
-            <ul className="divide-y divide-[var(--lin)]">
-              {[...turno.movimientos].reverse().map((m) => (
-                <FilaMovimiento key={m.id} movimiento={m} />
-              ))}
-            </ul>
-          )}
-        </Seccion>
+      <div className="grid min-w-0 grid-cols-1 items-start gap-3 lg:grid-cols-12">
+        <div className="min-w-0 lg:col-span-7">
+          <Seccion
+            titulo={`Movimientos (${turno.movimientos.length})`}
+            derecha={
+              turno.movimientos.length > 0 ? (
+                <div className="inline-flex border border-[var(--linf)] bg-[var(--bg)]" role="group" aria-label="Filtrar movimientos">
+                  {(
+                    [
+                      ['TODOS', 'Todos'],
+                      ['EGRESO', 'Egresos'],
+                      ['INGRESO', 'Ingresos'],
+                      ['SANGRIA', 'Sangrías'],
+                    ] as const
+                  ).map(([valor, texto]) => (
+                    <button
+                      key={valor}
+                      type="button"
+                      aria-pressed={filtroMov === valor}
+                      onClick={() => setFiltroMov(valor)}
+                      className={[
+                        'min-h-[44px] border-l border-[var(--linf)] px-2.5 text-xs font-semibold first:border-l-0',
+                        filtroMov === valor ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--sec)]',
+                      ].join(' ')}
+                    >
+                      {texto}
+                    </button>
+                  ))}
+                </div>
+              ) : null
+            }
+          >
+            {movimientosVisibles.length === 0 ? (
+              <p className="px-3 py-3 text-sm text-[var(--sec)]">
+                {turno.movimientos.length === 0
+                  ? 'Todavía no hay sangrías, ingresos ni egresos.'
+                  : 'Sin movimientos en esta categoría.'}
+              </p>
+            ) : (
+              <ul className="divide-y divide-[var(--lin)]">
+                {movimientosVisibles.map((m) => (
+                  <FilaMovimiento key={m.id} movimiento={m} />
+                ))}
+              </ul>
+            )}
+          </Seccion>
+        </div>
 
-        <div className="flex min-w-0 flex-col gap-4">
+        <div className="flex min-w-0 flex-col gap-3 lg:col-span-5">
           {turno.pendientes.length > 0 && !ocultarPendientes ? (
             <Seccion titulo="Por verificar (QR, tarjeta, transferencia)">
               <ul className="divide-y divide-[var(--lin)]">
                 {turno.pendientes.map((p) => (
-                  <li key={p.id} className="flex items-baseline justify-between gap-3 px-4 py-3">
+                  <li key={p.id} className="flex min-h-[44px] items-center justify-between gap-2 px-3 py-2">
                     <span className="min-w-0 text-sm">
-                      <b>{p.metodo}</b> · {p.mesa ?? 'Mostrador'} · cuenta N.º {p.cuentaNumero}
+                      <b>{p.metodo}</b> · {p.mesa ?? 'Mostrador'} · N.º {p.cuentaNumero}
                       <span className="block break-words text-xs text-[var(--sec)]">
                         {formatoHora(p.fecha)}
                         {p.referencia ? ` · Ref. ${p.referencia}` : ''}
                       </span>
                     </span>
-                    <span className="cifras-md shrink-0">{formatoBs(p.monto)}</span>
+                    <span className="cifras-md shrink-0 tabular-nums">{formatoBs(p.monto)}</span>
                   </li>
                 ))}
               </ul>
@@ -138,34 +187,44 @@ export function ResumenTurno({
           {esperado ? (
             <>
               <Seccion titulo="Cómo se forma el esperado">
-                <dl className="flex flex-col gap-1.5 px-4 py-3 text-sm">
+                <dl className="divide-y divide-[var(--lin)] px-3 text-sm">
                   <Renglon titulo="Fondo inicial" valor={formatoBs(esperado.efectivo.fondoInicial)} />
                   <Renglon titulo="Cobros en efectivo" valor={`+ ${formatoBs(esperado.efectivo.cobros)}`} />
-                  <Renglon titulo="Ingresos" valor={`+ ${formatoBs(esperado.efectivo.ingresos)}`} />
-                  <Renglon titulo="Egresos" valor={`− ${formatoBs(esperado.efectivo.egresos)}`} />
+                  <Renglon
+                    titulo="Ingresos"
+                    valor={`+ ${formatoBs(esperado.efectivo.ingresos)}`}
+                    color={esperado.efectivo.ingresos > 0 ? 'var(--libre)' : undefined}
+                  />
+                  <Renglon
+                    titulo="Egresos"
+                    valor={`− ${formatoBs(esperado.efectivo.egresos)}`}
+                    color={esperado.efectivo.egresos > 0 ? 'var(--ocupada)' : undefined}
+                  />
                   <Renglon titulo="Sangrías" valor={`− ${formatoBs(esperado.efectivo.sangrias)}`} />
-                  <div className="flex justify-between gap-3 border-t border-[var(--linf)] pt-2 font-semibold">
+                  <div className="flex items-baseline justify-between gap-3 border-t border-[var(--linf)] py-2 font-semibold">
                     <dt>Esperado en la gaveta</dt>
-                    <dd className="cifras-md shrink-0">{formatoBs(esperado.efectivo.esperado)}</dd>
+                    <dd className="cifras-md shrink-0 tabular-nums">{formatoBs(esperado.efectivo.esperado)}</dd>
                   </div>
                 </dl>
               </Seccion>
 
               <Seccion titulo="Ventas por método">
                 {esperado.ventas.length === 0 ? (
-                  <p className="px-4 py-4 text-sm text-[var(--sec)]">Todavía no hay cobros.</p>
+                  <p className="px-3 py-3 text-sm text-[var(--sec)]">Todavía no hay cobros.</p>
                 ) : (
                   <ul className="divide-y divide-[var(--lin)]">
                     {esperado.ventas.map((v) => (
-                      <li key={v.codigo} className="flex flex-wrap items-baseline justify-between gap-x-3 px-4 py-3 text-sm">
+                      <li key={v.codigo} className="flex min-h-[44px] flex-wrap items-center justify-between gap-x-3 px-3 py-2 text-sm">
                         <b>{v.nombre}</b>
-                        <span className="flex flex-wrap justify-end gap-x-4">
+                        <span className="flex flex-wrap justify-end gap-x-3 tabular-nums">
                           <span>
-                            Confirmado <span className="cifras-md">{formatoBs(v.confirmado.total)}</span>
+                            <span className="text-xs text-[var(--sec)]">Conf. </span>
+                            <span className="cifras-sm">{formatoBs(v.confirmado.total)}</span>
                           </span>
                           {v.pendiente.cantidad > 0 ? (
                             <span className="text-[var(--excedida)]">
-                              Pendiente <span className="cifras-md">{formatoBs(v.pendiente.total)}</span>
+                              <span className="text-xs">Pend. </span>
+                              <span className="cifras-sm">{formatoBs(v.pendiente.total)}</span>
                             </span>
                           ) : null}
                         </span>
@@ -182,50 +241,67 @@ export function ResumenTurno({
   );
 }
 
-function Cifra({ titulo, valor, nota }: { titulo: string; valor: string; nota?: string }) {
+function Cifra({ titulo, valor, nota, acento }: { titulo: string; valor: string; nota?: string; acento?: string }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1 bg-[var(--sup)] px-4 py-3">
+    <div className="flex min-w-0 flex-col gap-0.5 bg-[var(--sup)] px-3 py-2">
       <dt className="etiqueta texto-secundario">{titulo}</dt>
       <dd className="flex flex-col">
-        <span className="cifras-xl break-words">{valor}</span>
-        {nota ? <span className="text-xs text-[var(--sec)]">{nota}</span> : null}
+        <span className="cifras-lg break-words" style={acento ? { color: acento } : undefined}>
+          {valor}
+        </span>
+        {nota ? <span className="text-[11px] text-[var(--sec)]">{nota}</span> : null}
       </dd>
     </div>
   );
 }
 
-function Seccion({ titulo, children }: { titulo: string; children: ReactNode }) {
+function Seccion({ titulo, derecha, children }: { titulo: string; derecha?: ReactNode; children: ReactNode }) {
   return (
     <section className="min-w-0 border border-[var(--linf)] bg-[var(--sup)]" aria-label={titulo}>
-      <h3 className="etiqueta texto-secundario border-b border-[var(--lin)] px-4 py-3">{titulo}</h3>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--lin)] px-3 py-1.5">
+        <h3 className="etiqueta texto-secundario py-1">{titulo}</h3>
+        {derecha}
+      </div>
       {children}
     </section>
   );
 }
 
-function Renglon({ titulo, valor }: { titulo: string; valor: string }) {
+function Renglon({ titulo, valor, color }: { titulo: string; valor: string; color?: string }) {
   return (
-    <div className="flex justify-between gap-3">
-      <dt className="min-w-0">{titulo}</dt>
-      <dd className="cifras-md shrink-0">{valor}</dd>
+    <div className="flex items-baseline justify-between gap-3 py-1.5">
+      <dt className="min-w-0 text-[var(--sec)]">{titulo}</dt>
+      <dd className="cifras-sm shrink-0 tabular-nums" style={color ? { color } : undefined}>
+        {valor}
+      </dd>
     </div>
   );
 }
 
 function FilaMovimiento({ movimiento: m }: { movimiento: MovimientoCajaDetalle }) {
+  const esEntrada = m.direccion === 'ENTRADA';
   return (
-    <li className={`flex items-baseline justify-between gap-3 px-4 py-3 ${m.anulado ? 'line-through' : ''}`}>
-      <span className="min-w-0 text-sm">
-        <b>{NOMBRE_CLASE[m.clase]}</b>
-        {m.motivo && m.clase !== 'SANGRIA' ? ` · ${m.motivo}` : ''}
-        <span className="block break-words">{m.concepto}</span>
-        <span className="block text-xs text-[var(--sec)]">
-          {formatoHora(m.fecha)} · {m.registradoPor}
-          {m.autorizadoPor ? ` · autorizó ${m.autorizadoPor}` : ''}
-          {m.anulado ? ' · anulado' : ''}
+    <li className={`flex min-h-[46px] items-center justify-between gap-3 px-3 py-2 ${m.anulado ? 'opacity-60 line-through' : ''}`}>
+      <div className="flex min-w-0 items-baseline gap-2.5">
+        <span className="cifras-sm shrink-0 text-[var(--sec)]">{formatoHora(m.fecha)}</span>
+        <span className="min-w-0 text-sm">
+          <span className="font-semibold">{m.concepto}</span>
+          <span className="block break-words text-xs text-[var(--sec)]">
+            {NOMBRE_CLASE[m.clase]}
+            {m.motivo && m.clase !== 'SANGRIA' ? ` · ${m.motivo}` : ''}
+            {' · '}
+            {m.registradoPor}
+            {m.autorizadoPor ? ` · autorizó ${m.autorizadoPor}` : ''}
+            {m.anulado ? ' · anulado' : ''}
+          </span>
         </span>
+      </div>
+      <span
+        className="cifras-md shrink-0 tabular-nums"
+        style={{ color: m.anulado ? 'var(--sec)' : esEntrada ? 'var(--libre)' : 'var(--ocupada)' }}
+      >
+        {formatoConSigno(esEntrada ? m.monto : -m.monto)}
       </span>
-      <span className="cifras-md shrink-0">{formatoConSigno(m.direccion === 'ENTRADA' ? m.monto : -m.monto)}</span>
     </li>
   );
 }

@@ -2,7 +2,9 @@ import { HttpStatus, Injectable } from '@nestjs/common';
 import {
   EVENTOS_RESERVAS,
   EVENTOS_SALON,
+  MAX_MINUTOS_CONTRATADOS,
   type AbrirMesa,
+  type ExtenderTiempo,
   type ResultadoAbrirMesa,
   type ResultadoSesionMesa,
   type ResultadoTraspaso,
@@ -189,6 +191,59 @@ export class SesionesMesaService {
 
   reanudar(ctx: ContextoSolicitud, sesionId: string, ahora: Date = new Date()): Promise<ResultadoSesionMesa> {
     return this.cambiarEstado(ctx, sesionId, 'EN_JUEGO', ahora);
+  }
+
+  /** Suma minutos al paquete contratado (solo modalidad FIJO). */
+  async extenderTiempo(
+    ctx: ContextoSolicitud,
+    sesionId: string,
+    d: ExtenderTiempo,
+    ahora: Date = new Date(),
+  ): Promise<ResultadoSesionMesa> {
+    const resultado = await this.cuentas.transaccion(ctx.sucursalId, async (op) => {
+      const sesion = await op.buscarSesion(sesionId);
+      if (!sesion) throw new NoEncontrado('La partida');
+      if (sesion.modalidad !== 'FIJO' || sesion.minutos_contratados == null) {
+        throw new ErrorNegocio(
+          'MODALIDAD_TIEMPO',
+          'Solo se puede extender el tiempo en partidas con minutos contratados.',
+          HttpStatus.CONFLICT,
+        );
+      }
+      if (sesion.estado !== 'EN_JUEGO' && sesion.estado !== 'PAUSADA') {
+        throw new ErrorNegocio('ESTADO_PARTIDA', 'La partida ya terminó.', HttpStatus.CONFLICT);
+      }
+      const actual = sesion.minutos_contratados;
+      const nuevos = actual + d.minutos;
+      if (nuevos > MAX_MINUTOS_CONTRATADOS) {
+        throw new ErrorNegocio(
+          'TIEMPO_MAXIMO',
+          `El contrato no puede pasar de ${MAX_MINUTOS_CONTRATADOS} min.`,
+          HttpStatus.CONFLICT,
+        );
+      }
+      await op.actualizarSesion(sesionId, { minutos_contratados: nuevos });
+      return {
+        sesionId,
+        mesaId: sesion.mesa_id,
+        estado: sesion.estado,
+        minutosContratados: nuevos,
+        minutosAntes: actual,
+      };
+    });
+
+    await this.bitacora.registrar(ctx, {
+      modulo: 'salon',
+      accion: 'extender_tiempo',
+      entidad: 'sesion_mesa',
+      entidad_id: sesionId,
+      descripcion: `+${d.minutos} min`,
+      datos_antes: { minutosContratados: resultado.minutosAntes },
+      datos_despues: { minutosContratados: resultado.minutosContratados, fecha: ahora.toISOString() },
+    });
+    this.tiempoReal.emitir(ctx.sucursalId, EVENTOS_SALON.cambioMesa, { mesaId: resultado.mesaId });
+    const { minutosAntes: _antes, ...respuesta } = resultado;
+    return respuesta;
   }
 
   /** El tiempo entre pausar y reanudar queda en `pausa_sesion` y no se cobra. */

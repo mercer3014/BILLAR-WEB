@@ -1,0 +1,163 @@
+'use client';
+
+import Image from 'next/image';
+import { calcularCobroTiempo, type MesaSalon } from '@taco/shared';
+import { Icono } from '@/components/ui/icono';
+import { Insignia } from '@/components/ui/insignia';
+import { useAhoraServidor } from '@/hooks/use-ahora-servidor';
+import { descripcionMesa, entradaCalculoDesdePartida, imagenMesa, numeroInsignia } from '@/utils/salon-vista';
+import { formatoBs, formatoCronometro, formatoDuracion } from '@/utils/formato';
+
+type Props = {
+  mesa: MesaSalon;
+  desfaseMs: number;
+  puedeAbrir: boolean;
+  ocupado: boolean;
+  onTraspasar: () => void;
+  onPausar: () => void;
+  onExtender: () => void;
+};
+
+export function PanelEstadoMesa({
+  mesa,
+  desfaseMs,
+  puedeAbrir,
+  ocupado,
+  onTraspasar,
+  onPausar,
+  onExtender,
+}: Props) {
+  const partida = mesa.partida;
+  const ahora = useAhoraServidor(partida, desfaseMs);
+  const pausada = mesa.estado === 'PAUSADA';
+
+  let cronometro = '—';
+  let avance = 0;
+  let regla = '';
+  let aviso = '';
+
+  if (partida) {
+    const r = calcularCobroTiempo(entradaCalculoDesdePartida(partida, ahora));
+    const segundos = r.minutosJugados * 60;
+    cronometro = formatoCronometro(segundos);
+    const bloque = partida.tarifaAplicada.minutosBloque || 15;
+    avance = bloque > 0 ? Math.min(1, (r.minutosJugados % bloque) / bloque) : 0;
+    const t = partida.tarifaAplicada;
+    const precio =
+      t.franjas[0]?.precioHora != null ? `${formatoBs(t.franjas[0].precioHora)}/h` : '—';
+    regla = `Bloque ${t.minutosBloque} · tol. ${t.minutosTolerancia} · ${precio}`;
+    if (partida.modalidad === 'FIJO' && partida.minutosContratados) {
+      const contrato = formatoDuracion(partida.minutosContratados);
+      regla = `Fijo ${contrato} · ${regla}`;
+    }
+    if (r.proximoCambio) {
+      const { minutosFaltantes, montoSiguiente } = r.proximoCambio;
+      aviso = `Cobrar ahora ${formatoBs(r.monto)} · en ${minutosFaltantes} min pasa a ${formatoBs(montoSiguiente)}`;
+    } else if (r.excedeContratado) {
+      aviso = `Tiempo contratado superado · ${formatoBs(r.monto)}`;
+    }
+  }
+
+  const puedeExtender = Boolean(partida?.modalidad === 'FIJO' && partida.minutosContratados != null);
+
+  return (
+    <section className="flex min-h-0 w-full shrink-0 flex-col lg:w-[min(340px,100%)]">
+      <div className="relative h-[120px] bg-[var(--ele)]" style={{ backgroundColor: mesa.colorInsignia || undefined }}>
+        <Image src={imagenMesa(mesa)} alt="" fill sizes="340px" className="object-cover" />
+        <div className="absolute inset-0 bg-[rgba(0,0,0,0.45)]" />
+        <div className="absolute inset-x-0 bottom-0 flex items-end gap-2 px-5 py-3">
+          <Insignia numero={numeroInsignia(mesa)} color={mesa.colorInsignia || '#2a3a4a'} />
+          <div className="min-w-0 text-white">
+            <p className="truncate text-xs uppercase tracking-wide opacity-80">{descripcionMesa(mesa)}</p>
+            <h2 className="titulo-md truncate">{mesa.nombre}</h2>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-3 px-5 py-4">
+        <p className="cifras-xl text-center">{cronometro}</p>
+        {partida ? (
+          <div className="flex h-2.5 overflow-hidden bg-[var(--ele)]" aria-hidden>
+            <div className="h-full bg-[var(--txt)]" style={{ width: `${Math.round(avance * 100)}%` }} />
+          </div>
+        ) : null}
+
+        {regla ? <BloqueRegla texto={regla} /> : null}
+
+        {aviso ? (
+          <div className="flex gap-2 border-2 border-[var(--excedida)] bg-[rgba(255,107,0,0.12)] px-3 py-2.5 text-sm">
+            <Icono nombre="cobrar" tamano={18} className="shrink-0 text-[var(--excedida)]" />
+            <p>{aviso}</p>
+          </div>
+        ) : null}
+
+        <div className="grid grid-cols-2 gap-2">
+          <BotonAccion
+            etiqueta="Traspasar"
+            icono="mover"
+            disabled={!puedeAbrir || !partida}
+            onClick={onTraspasar}
+          />
+          <BotonAccion
+            etiqueta={pausada ? 'Reanudar' : 'Pausar'}
+            icono={pausada ? 'reanudar' : 'pausa'}
+            disabled={!puedeAbrir || !partida || ocupado}
+            onClick={onPausar}
+          />
+          <BotonAccion
+            etiqueta="Dividir cuenta"
+            icono="clientes"
+            disabled
+            title="Próximamente: divide ítems entre cuentas."
+            onClick={() => undefined}
+          />
+          <BotonAccion
+            etiqueta="+30 min"
+            icono="reanudar"
+            disabled={!puedeAbrir || !puedeExtender || ocupado}
+            onClick={onExtender}
+          />
+        </div>
+        <p className="text-center text-xs text-[var(--sec)]">
+          Dividir cuenta: próximamente.
+        </p>
+      </div>
+    </section>
+  );
+}
+
+function BloqueRegla({ texto }: { texto: string }) {
+  return (
+    <div className="border border-[var(--lin)] bg-[var(--sup)] px-3 py-2 text-xs text-[var(--sec)]">
+      <span className="etiqueta block text-[var(--sec)]">Regla</span>
+      {texto}
+    </div>
+  );
+}
+
+function BotonAccion({
+  etiqueta,
+  icono,
+  disabled,
+  title,
+  onClick,
+}: {
+  etiqueta: string;
+  icono: 'mover' | 'pausa' | 'reanudar' | 'clientes';
+  disabled?: boolean;
+  title?: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      title={title}
+      disabled={disabled}
+      className="flex min-h-[66px] flex-col items-center justify-center gap-1.5 border border-[var(--linf)] bg-[var(--bg)] text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-45"
+      onClick={onClick}
+    >
+      <Icono nombre={icono} tamano={22} />
+      {etiqueta}
+    </button>
+  );
+}

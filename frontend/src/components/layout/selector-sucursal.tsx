@@ -1,13 +1,25 @@
 'use client';
 
 import { useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { DropdownMenu } from 'radix-ui';
 import { Icono } from '@/components/ui/icono';
 import { avisar } from '@/components/ui/dialogo';
 import { useSesion } from '@/components/providers/contexto-sesion';
 import { cambiarSucursal } from '@/services/auth.service';
 import { CLASES_ITEM_MENU, CLASES_MENU } from '@/components/layout/clases-menu';
+
+/**
+ * Cambia la sucursal de la sesión y deja la lista al día sin recargar la página.
+ * La usa la barra y el botón Entrar del tablero de sucursales.
+ */
+export async function aplicarCambioDeSucursal(queryClient: QueryClient, sucursalId: string): Promise<void> {
+  const nuevoUsuario = await cambiarSucursal({ sucursalId });
+  await queryClient.cancelQueries();
+  void queryClient.resetQueries({ predicate: (consulta) => consulta.queryKey[0] !== 'auth' });
+  queryClient.setQueryData(['auth', 'yo'], nuevoUsuario);
+  await queryClient.invalidateQueries({ queryKey: ['auth'] });
+}
 
 /** Con una sola sucursal es texto; con varias, un menú para cambiar la sucursal de la sesión. */
 export function SelectorSucursal() {
@@ -33,12 +45,7 @@ export function SelectorSucursal() {
     if (sucursalId === actualId) return;
     setCambiando(true);
     try {
-      const nuevoUsuario = await cambiarSucursal({ sucursalId });
-      // Nada de la sucursal anterior debe quedar en pantalla: se vacían las consultas antes de cambiar.
-      await queryClient.cancelQueries();
-      void queryClient.resetQueries({ predicate: (consulta) => consulta.queryKey[0] !== 'auth' });
-      queryClient.setQueryData(['auth', 'yo'], nuevoUsuario);
-      await queryClient.invalidateQueries({ queryKey: ['auth'] });
+      await aplicarCambioDeSucursal(queryClient, sucursalId);
     } catch (err) {
       await avisar({
         titulo: 'No se cambió de sucursal',

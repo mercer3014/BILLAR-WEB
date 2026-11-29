@@ -135,58 +135,66 @@ export function DialogoCliente({ cliente, onCerrar, onGuardado }: Props) {
         </>
       }
     >
-      <form id={ID_FORMULARIO} noValidate onSubmit={(e) => void enviar(e)} className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1.5">
-          <span className="etiqueta texto-secundario">Tipo</span>
-          <div className="grid grid-cols-3 gap-2" role="group" aria-label="Tipo de cliente">
-            {TIPOS_CLIENTE.map((opcion) => {
-              const activo = tipo === opcion.valor;
-              return (
-                <button
-                  key={opcion.valor}
-                  type="button"
-                  aria-pressed={activo}
-                  disabled={enviando}
-                  onClick={() => setTipo(opcion.valor)}
-                  className={[
-                    'min-h-[44px] border border-[var(--linf)] px-3 text-sm font-semibold',
-                    activo ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
-                  ].join(' ')}
-                >
-                  {opcion.etiqueta}
-                </button>
-              );
-            })}
+      <form id={ID_FORMULARIO} noValidate onSubmit={(e) => void enviar(e)} className="flex flex-col gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
+          <div className="flex flex-col gap-1.5 sm:col-span-5">
+            <span className="etiqueta texto-secundario">Tipo</span>
+            <div className="grid grid-cols-3 border border-[var(--linf)] bg-[var(--bg)]" role="group" aria-label="Tipo de cliente">
+              {TIPOS_CLIENTE.map((opcion) => {
+                const activo = tipo === opcion.valor;
+                return (
+                  <button
+                    key={opcion.valor}
+                    type="button"
+                    aria-pressed={activo}
+                    disabled={enviando}
+                    onClick={() => setTipo(opcion.valor)}
+                    className={[
+                      'min-h-[44px] border-l border-[var(--linf)] px-1.5 text-xs font-semibold first:border-l-0',
+                      activo ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
+                    ].join(' ')}
+                  >
+                    {opcion.etiqueta}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="sm:col-span-7">
+            <CampoTexto
+              etiqueta="Nombre o grupo"
+              valor={nombre}
+              onCambio={setNombre}
+              mensajeError={errores.nombre}
+              disabled={enviando}
+            />
           </div>
         </div>
 
-        <CampoTexto
-          etiqueta="Nombre o grupo"
-          valor={nombre}
-          onCambio={setNombre}
-          mensajeError={errores.nombre}
-          disabled={enviando}
-        />
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <CampoTelefono
-            etiqueta="Teléfono (8 dígitos)"
-            valor={telefono}
-            onCambio={setTelefono}
-            mensajeError={errores.telefono}
-            disabled={enviando}
-          />
-          <CampoCorreo
-            etiqueta="Correo (opcional)"
-            valor={correo}
-            onCambio={setCorreo}
-            mensajeError={errores.correo}
-            disabled={enviando}
-          />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
+          <div className="sm:col-span-4">
+            <CampoTelefono
+              etiqueta="Teléfono"
+              valor={telefono}
+              onCambio={setTelefono}
+              mensajeError={errores.telefono}
+              disabled={enviando}
+            />
+          </div>
+          <div className="sm:col-span-8">
+            <CampoCorreo
+              etiqueta="Correo (opcional)"
+              valor={correo}
+              onCambio={setCorreo}
+              mensajeError={errores.correo}
+              disabled={enviando}
+            />
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div className="flex flex-col gap-1.5">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
+          <div className="flex flex-col gap-1.5 sm:col-span-4">
             <label htmlFor={idTipoDoc} className="etiqueta texto-secundario">
               Tipo doc.
             </label>
@@ -197,7 +205,7 @@ export function DialogoCliente({ cliente, onCerrar, onGuardado }: Props) {
               onChange={(e) => setTipoDocumento(e.target.value as TipoDocumentoClienteApi | '')}
               aria-invalid={Boolean(errores.tipoDocumento)}
               className={[
-                'min-h-[44px] w-full border bg-[var(--bg)] px-3 text-sm text-[var(--txt)]',
+                'min-h-[44px] w-full border bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)]',
                 errores.tipoDocumento ? 'border-[var(--ocupada)]' : 'border-[var(--linf)]',
               ].join(' ')}
             >
@@ -215,7 +223,7 @@ export function DialogoCliente({ cliente, onCerrar, onGuardado }: Props) {
             ) : null}
           </div>
 
-          <div className="sm:col-span-2">
+          <div className="sm:col-span-8">
             <CampoDocumento
               etiqueta="Número de documento"
               documento={numeroDocumento}
@@ -233,22 +241,26 @@ export function DialogoCliente({ cliente, onCerrar, onGuardado }: Props) {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <CampoTexto
-            etiqueta="Razón social (opcional)"
-            variante="textoLibre"
-            valor={razonSocial}
-            onCambio={setRazonSocial}
-            mensajeError={errores.razonSocial}
-            disabled={enviando}
-          />
-          <CampoMonto
-            etiqueta="Límite de crédito (Bs)"
-            valor={limiteCredito}
-            onCambio={setLimiteCredito}
-            mensajeError={errores.limiteCredito}
-            disabled={enviando}
-          />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
+          <div className="sm:col-span-7">
+            <CampoTexto
+              etiqueta="Razón social (opcional)"
+              variante="textoLibre"
+              valor={razonSocial}
+              onCambio={setRazonSocial}
+              mensajeError={errores.razonSocial}
+              disabled={enviando}
+            />
+          </div>
+          <div className="sm:col-span-5">
+            <CampoMonto
+              etiqueta="Límite crédito (Bs)"
+              valor={limiteCredito}
+              onCambio={setLimiteCredito}
+              mensajeError={errores.limiteCredito}
+              disabled={enviando}
+            />
+          </div>
         </div>
 
         <CampoTexto

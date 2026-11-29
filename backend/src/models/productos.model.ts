@@ -11,7 +11,7 @@ const seleccionProducto = {
   controla_stock: true,
   stock_actual: true,
   categoria: { select: { id: true, nombre: true } },
-  imagen: { select: { ruta: true } },
+  imagen: { select: { id: true, ruta: true } },
 } satisfies Prisma.ProductoSelect;
 
 const seleccionFicha = {
@@ -28,9 +28,10 @@ const seleccionFicha = {
   stock_minimo: true,
   estado: true,
   version: true,
+  imagen_id: true,
   categoria: { select: { id: true, nombre: true } },
   unidad_medida: { select: { id: true, codigo: true, nombre: true, abreviatura: true } },
-  imagen: { select: { ruta: true } },
+  imagen: { select: { id: true, ruta: true } },
   componentes: {
     select: {
       cantidad: true,

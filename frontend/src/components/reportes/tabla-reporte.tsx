@@ -36,7 +36,7 @@ export function TablaReporte<T extends object>({
   }, [filas, columnas, orden]);
 
   if (filas.length === 0) {
-    return <p className="py-6 text-center text-sm text-[var(--sec)]">{vacio}</p>;
+    return <p className="py-4 text-center text-sm text-[var(--sec)]">{vacio}</p>;
   }
 
   const alternar = (id: string, col: ColumnaTabla<T>) => {
@@ -67,19 +67,21 @@ export function TablaReporte<T extends object>({
                   key={c.id}
                   scope="col"
                   aria-sort={ariaSort}
-                  className={`px-3 py-3 font-normal text-[var(--sec)] ${derecha ? 'text-right' : 'text-left'}`}
+                  className={`px-3 py-0 font-normal text-[var(--sec)] ${derecha ? 'text-right' : 'text-left'}`}
                 >
                   {c.orden ? (
                     <button
                       type="button"
-                      className={`flex min-h-11 w-full items-center gap-1 ${derecha ? 'justify-end text-right' : 'text-left'}`}
+                      className={`etiqueta flex min-h-[44px] w-full items-center gap-1 ${derecha ? 'justify-end text-right' : 'text-left'}`}
                       onClick={() => alternar(c.id, c)}
                     >
                       {c.titulo}
                       {ordenActivo ? (orden.asc ? ' ↑' : ' ↓') : null}
                     </button>
                   ) : (
-                    <span className={`flex min-h-11 items-center ${derecha ? 'justify-end' : ''}`}>{c.titulo}</span>
+                    <span className={`etiqueta flex min-h-[44px] items-center ${derecha ? 'justify-end' : ''}`}>
+                      {c.titulo}
+                    </span>
                   )}
                 </th>
               );
@@ -88,11 +90,11 @@ export function TablaReporte<T extends object>({
         </thead>
         <tbody>
           {listado.map((fila, i) => (
-            <tr key={i} className="border-b border-[var(--lin)] last:border-b-0">
+            <tr key={i} className="h-11 border-b border-[var(--lin)] last:border-b-0 hover:bg-[var(--ele)]/40">
               {columnas.map((c) => (
                 <td
                   key={c.id}
-                  className={`px-3 py-2.5 ${c.alinear === 'derecha' ? 'text-right tabular-nums' : ''}`}
+                  className={`px-3 py-2 ${c.alinear === 'derecha' ? 'text-right tabular-nums' : ''}`}
                 >
                   {c.valor(fila)}
                 </td>

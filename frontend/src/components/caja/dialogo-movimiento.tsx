@@ -124,22 +124,28 @@ export function DialogoMovimiento({ clase, motivos, limite, onCerrar }: Props) {
         </>
       }
     >
-      <form id={ID_FORMULARIO} noValidate onSubmit={(e) => void enviar(e)} className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1.5">
-          <CampoMonto
-            etiqueta="Monto en Bs"
-            valor={monto}
-            onCambio={setMonto}
-            mensajeError={errores.monto}
-            disabled={bloqueado}
-          />
-          {conLimite ? <p className="text-xs text-[var(--sec)]">Tu límite es {formatoBs(limite)}.</p> : null}
+      <form id={ID_FORMULARIO} noValidate onSubmit={(e) => void enviar(e)} className="flex flex-col gap-3">
+        <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-12">
+          <div className="sm:col-span-6">
+            <CampoMonto
+              etiqueta="Monto en Bs"
+              valor={monto}
+              onCambio={setMonto}
+              mensajeError={errores.monto}
+              disabled={bloqueado}
+            />
+          </div>
+          {conLimite ? (
+            <p className="flex min-h-[44px] items-center border border-[var(--lin)] bg-[var(--bg)] px-3 text-xs text-[var(--sec)] sm:col-span-6">
+              Tu límite es <span className="cifras-sm ml-1 text-[var(--txt)]">{formatoBs(limite)}</span>
+            </p>
+          ) : null}
         </div>
 
         {opciones.length > 1 || (clase !== 'SANGRIA' && opciones.length > 0) ? (
           <fieldset className="flex flex-col gap-1.5">
-            <legend className="etiqueta texto-secundario mb-1.5">Motivo</legend>
-            <div className="grid grid-cols-2 gap-2">
+            <legend className="etiqueta texto-secundario mb-1">Motivo</legend>
+            <div className="flex flex-wrap gap-1.5">
               {opciones.map((m) => (
                 <button
                   key={m.id}
@@ -148,8 +154,8 @@ export function DialogoMovimiento({ clase, motivos, limite, onCerrar }: Props) {
                   disabled={bloqueado}
                   onClick={() => setMotivoId(m.id)}
                   className={[
-                    'min-h-11 border border-[var(--linf)] px-2 py-1 text-sm font-semibold disabled:cursor-not-allowed',
-                    m.id === motivo?.id ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
+                    'min-h-[44px] border border-[var(--linf)] px-3 py-1 text-xs font-semibold disabled:cursor-not-allowed',
+                    m.id === motivo?.id ? 'bg-[var(--txt)] text-[var(--bg)]' : 'bg-[var(--bg)] text-[var(--txt)]',
                   ].join(' ')}
                 >
                   {m.nombre}

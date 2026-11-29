@@ -153,41 +153,37 @@ export function PanelReservas({ puedeVerClientes }: Props) {
   const vigentesCount = reservas.filter((r) => r.estado === 'PENDIENTE' || r.estado === 'CONFIRMADA').length;
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-4">
-      {/* Barra de fecha y acciones */}
-      <div className="flex flex-col gap-3 border border-[var(--lin)] bg-[var(--sup)] p-4 lg:flex-row lg:items-end lg:justify-between">
-        <div className="flex flex-wrap items-end gap-2">
+    <div className="flex min-w-0 flex-1 flex-col gap-3">
+      {/* Barra compacta de fecha y filtros */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border border-[var(--lin)] bg-[var(--sup)] p-2.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           <Boton variante="secundario" className="!px-3" onClick={() => setFecha((f) => desplazarFechaIso(f, -1))}>
-            Día anterior
+            Anterior
           </Boton>
-          <div className="flex flex-col gap-1">
-            <label htmlFor={idFecha} className="etiqueta texto-secundario">
-              Fecha de agenda
-            </label>
-            <input
-              id={idFecha}
-              type="date"
-              value={fecha}
-              onChange={(e) => {
-                if (e.target.value) setFecha(e.target.value);
-              }}
-              className="min-h-[44px] border border-[var(--linf)] bg-[var(--bg)] px-3 text-sm text-[var(--txt)]"
-            />
-          </div>
+          <input
+            id={idFecha}
+            type="date"
+            aria-label="Fecha de agenda"
+            value={fecha}
+            onChange={(e) => {
+              if (e.target.value) setFecha(e.target.value);
+            }}
+            className="min-h-[44px] w-auto border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)]"
+          />
           <Boton variante="secundario" className="!px-3" onClick={() => setFecha(hoy)}>
             Hoy
           </Boton>
           <Boton variante="secundario" className="!px-3" onClick={() => setFecha((f) => desplazarFechaIso(f, 1))}>
-            Día siguiente
+            Siguiente
           </Boton>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           <select
             aria-label="Filtrar por mesa"
             value={mesaFiltro}
             onChange={(e) => setMesaFiltro(e.target.value)}
-            className="min-h-[44px] border border-[var(--linf)] bg-[var(--bg)] px-3 text-sm text-[var(--txt)]"
+            className="min-h-[44px] border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)]"
           >
             <option value="todas">Todas las mesas</option>
             {mesas
@@ -213,6 +209,7 @@ export function PanelReservas({ puedeVerClientes }: Props) {
 
           <Boton
             variante="primario"
+            className="!px-4"
             disabled={mesas.filter((m) => m.estadoFisico === 'ACTIVA').length === 0}
             onClick={() => setDialogo({ tipo: 'crear', mesaId: mesaFiltro !== 'todas' ? mesaFiltro : null })}
           >
@@ -229,26 +226,29 @@ export function PanelReservas({ puedeVerClientes }: Props) {
       </div>
 
       {consulta.isError ? (
-        <div className="flex flex-col items-center gap-3 border border-[var(--lin)] bg-[var(--sup)] p-8 text-center" role="alert">
+        <div className="flex flex-col items-center gap-3 border border-[var(--lin)] bg-[var(--sup)] p-6 text-center" role="alert">
           <p className="text-sm text-[var(--sec)]">{consulta.error.message}</p>
           <Boton variante="primario" onClick={() => void consulta.refetch()}>
             Reintentar
           </Boton>
         </div>
       ) : consulta.isPending ? (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2" aria-busy="true">
-          <div className="h-32 animate-pulse bg-[var(--ele)]" />
-          <div className="h-32 animate-pulse bg-[var(--ele)]" />
+        <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2" aria-busy="true">
+          <div className="h-24 animate-pulse bg-[var(--ele)]" />
+          <div className="h-24 animate-pulse bg-[var(--ele)]" />
         </div>
       ) : (
-        <div className="flex flex-col gap-4">
-          {/* Vista cronológica del día si hay reservas */}
+        <div className="flex flex-col gap-3">
+          {/* Vista cronológica densa */}
           {reservasFiltradas.length === 0 ? (
-            <div className="border border-[var(--lin)] bg-[var(--sup)] p-6 text-center text-sm text-[var(--sec)]">
+            <div className="border border-[var(--lin)] bg-[var(--sup)] p-4 text-center text-sm text-[var(--sec)]">
               No hay reservas para este día con el filtro actual.
             </div>
           ) : (
-            <section className="flex flex-col gap-3" aria-label="Reservas del día por horario">
+            <section
+              className="divide-y divide-[var(--lin)] border border-[var(--lin)] bg-[var(--sup)]"
+              aria-label="Reservas del día por horario"
+            >
               {reservasFiltradas.map((r) => {
                 const vigente = r.estado === 'PENDIENTE' || r.estado === 'CONFIRMADA';
                 const est = ESTILO_ESTADO[r.estado];
@@ -257,30 +257,27 @@ export function PanelReservas({ puedeVerClientes }: Props) {
                 return (
                   <article
                     key={r.id}
-                    className="flex flex-col gap-3 border border-[var(--lin)] bg-[var(--sup)] p-4 lg:flex-row lg:items-center lg:justify-between"
+                    className="flex min-h-[48px] flex-col gap-2 px-3 py-2 lg:flex-row lg:items-center lg:justify-between"
                   >
-                    <div className="flex min-w-0 flex-col gap-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="cifras-md">
-                          {formatoHora(r.iniciaEn)} – {formatoHora(r.terminaEn)}
-                        </span>
-                        <span className="text-sm font-semibold">{r.mesa.nombre}</span>
-                        {r.mesa.zona ? <span className="text-xs text-[var(--sec)]">{r.mesa.zona}</span> : null}
-                        <Chip estado={est.chip} texto={est.texto} />
-                      </div>
-                      <p className="text-sm">
+                    <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+                      <span className="cifras-md shrink-0">
+                        {formatoHora(r.iniciaEn)}–{formatoHora(r.terminaEn)}
+                      </span>
+                      <span className="text-sm font-semibold">{r.mesa.nombre}</span>
+                      <Chip estado={est.chip} texto={est.texto} />
+                      <span className="text-sm">
                         <strong>{r.nombreContacto}</strong>
-                        {r.telefonoContacto ? <span className="text-[var(--sec)]"> · Tel. {r.telefonoContacto}</span> : null}
-                        {r.personas ? <span className="text-[var(--sec)]"> · {r.personas} pers.</span> : null}
+                        {r.telefonoContacto ? <span className="text-xs text-[var(--sec)]"> · {r.telefonoContacto}</span> : null}
+                        {r.personas ? <span className="text-xs text-[var(--sec)]"> · {r.personas} pers.</span> : null}
                         {r.montoSena > 0 ? (
-                          <span className="text-[var(--sec)]"> · Seña {formatoBs(r.montoSena)}</span>
+                          <span className="text-xs text-[var(--sec)]"> · Seña {formatoBs(r.montoSena)}</span>
                         ) : null}
-                      </p>
-                      {r.notas ? <p className="text-xs text-[var(--sec)]">{r.notas}</p> : null}
+                      </span>
+                      {r.notas ? <span className="text-xs text-[var(--sec)]">— {r.notas}</span> : null}
                     </div>
 
                     {vigente ? (
-                      <div className="flex flex-wrap items-center gap-2">
+                      <div className="flex shrink-0 flex-wrap items-center gap-1.5">
                         {r.estado === 'PENDIENTE' ? (
                           <Boton
                             variante="primario"
@@ -303,7 +300,7 @@ export function PanelReservas({ puedeVerClientes }: Props) {
                         </Boton>
                         <Boton
                           variante="fantasma"
-                          className="!px-3"
+                          className="!px-2.5"
                           disabled={bloqueado}
                           onClick={() => void alMarcarNoShow(r)}
                           aria-label={`Marcar no asistió: ${r.nombreContacto}`}
@@ -312,7 +309,7 @@ export function PanelReservas({ puedeVerClientes }: Props) {
                         </Boton>
                         <Boton
                           variante="fantasma"
-                          className="!px-3"
+                          className="!px-2.5"
                           disabled={bloqueado}
                           onClick={() => void alCancelar(r)}
                           aria-label={`Cancelar reserva de ${r.nombreContacto}`}
@@ -327,24 +324,24 @@ export function PanelReservas({ puedeVerClientes }: Props) {
             </section>
           )}
 
-          {/* Agenda por mesa: permite ver disponibilidad y reservar directo sobre una mesa */}
-          <section className="flex flex-col gap-3" aria-label="Agenda por mesa">
+          {/* Agenda por mesa más compacta */}
+          <section className="flex flex-col gap-2" aria-label="Agenda por mesa">
             <div className="flex items-center gap-3">
               <h2 className="etiqueta shrink-0 text-[var(--sec)]">Disponibilidad por mesa</h2>
               <div className="h-px flex-1 bg-[var(--lin)]" aria-hidden />
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {agendaPorMesa.map(({ mesa, items }) => (
                 <div
                   key={mesa.id}
-                  className="flex flex-col justify-between gap-3 border border-[var(--lin)] bg-[var(--sup)] p-4"
+                  className="flex flex-col justify-between gap-2 border border-[var(--lin)] bg-[var(--sup)] p-3"
                 >
-                  <div className="flex flex-col gap-2">
+                  <div className="flex flex-col gap-1.5">
                     <div className="flex items-center justify-between gap-2">
-                      <div>
-                        <p className="text-sm font-semibold">{mesa.nombre}</p>
-                        {mesa.zona ? <p className="text-xs text-[var(--sec)]">{mesa.zona}</p> : null}
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold">{mesa.nombre}</p>
+                        {mesa.zona ? <p className="truncate text-xs text-[var(--sec)]">{mesa.zona}</p> : null}
                       </div>
                       <Boton
                         variante="secundario"
@@ -357,19 +354,19 @@ export function PanelReservas({ puedeVerClientes }: Props) {
                     </div>
 
                     {items.length === 0 ? (
-                      <p className="text-xs text-[var(--sec)]">Sin reservas este día.</p>
+                      <p className="text-xs text-[var(--sec)]">Libre todo el día.</p>
                     ) : (
-                      <ul className="flex flex-col gap-1.5">
+                      <ul className="flex flex-col gap-1">
                         {items.map((r) => (
                           <li
                             key={r.id}
-                            className="flex flex-wrap items-center justify-between gap-1 border border-[var(--lin)] bg-[var(--bg)] px-2.5 py-1.5 text-xs"
+                            className="flex items-center justify-between gap-1.5 border border-[var(--lin)] bg-[var(--bg)] px-2 py-1 text-xs"
                           >
-                            <span className="cifras-sm">
+                            <span className="cifras-sm shrink-0">
                               {formatoHora(r.iniciaEn)}–{formatoHora(r.terminaEn)}
                             </span>
                             <span className="truncate font-semibold">{r.nombreContacto}</span>
-                            <span className="text-[var(--sec)]">{ESTILO_ESTADO[r.estado].texto}</span>
+                            <span className="shrink-0 text-[11px] text-[var(--sec)]">{ESTILO_ESTADO[r.estado].texto}</span>
                           </li>
                         ))}
                       </ul>

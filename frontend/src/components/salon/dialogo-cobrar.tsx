@@ -11,11 +11,11 @@ import {
 } from '@taco/shared';
 import { useSesion } from '@/components/providers/contexto-sesion';
 import { BuscadorCliente } from '@/components/salon/buscador-cliente';
-import { DesgloseCuenta } from '@/components/salon/desglose-cuenta';
 import { DialogoDescuento } from '@/components/salon/dialogo-descuento';
 import { DialogoMotivo } from '@/components/salon/dialogo-motivo';
 import { LineaPago } from '@/components/salon/linea-pago';
 import { Boton } from '@/components/ui/boton';
+import { CampoMonto, CampoTexto } from '@/components/ui/campos';
 import { Dialogo, avisar } from '@/components/ui/dialogo';
 import { useCuenta, useInvalidarOperacion, useMetodosPago } from '@/hooks/use-cuenta';
 import { ErrorApiCliente } from '@/services/api';
@@ -55,6 +55,9 @@ export function DialogoCobrar({ cuentaId, nombreMesa, onCerrar, onCobrado, alDev
   const [cliente, setCliente] = useState<ClienteCredito | null>(null);
   const [interno, setInterno] = useState<DialogoInterno | null>(null);
   const [enviando, setEnviando] = useState(false);
+  const [nit, setNit] = useState('');
+  const [razonSocial, setRazonSocial] = useState('');
+  const [marcarSiat, setMarcarSiat] = useState(true);
   /** Envío del que no hubo respuesta: no se sabe si se cobró, así que solo se puede repetir igual */
   const [sinRespuesta, setSinRespuesta] = useState<CobrarCuenta | null>(null);
   const enCurso = useRef(false);
@@ -151,9 +154,9 @@ export function DialogoCobrar({ cuentaId, nombreMesa, onCerrar, onCobrado, alDev
     <>
       <Dialogo
         abierto
-        amplio
-        titulo={`Cobrar ${nombreMesa}`}
-        mensaje="Revisa el detalle antes de confirmar."
+        extraAncho
+        titulo="Cobrar mesa"
+        mensaje={`Cobro · ${nombreMesa.toUpperCase()}`}
         onCerrar={() => {
           if (!enCurso.current) onCerrar();
         }}
@@ -170,7 +173,7 @@ export function DialogoCobrar({ cuentaId, nombreMesa, onCerrar, onCobrado, alDev
               disabled={enviando || !(listo || sinRespuesta)}
               aria-busy={enviando}
             >
-              {enviando ? 'Cobrando…' : sinRespuesta ? 'Reintentar cobro' : fiar ? 'Confirmar fiado' : 'Confirmar cobro'}
+              {enviando ? 'Cobrando…' : sinRespuesta ? 'Reintentar cobro' : fiar ? 'Confirmar fiado' : 'Cobrar y cerrar'}
             </Boton>
           </>
         }
@@ -195,95 +198,148 @@ export function DialogoCobrar({ cuentaId, nombreMesa, onCerrar, onCobrado, alDev
                 </p>
               ) : null}
 
-              <DesgloseCuenta
-                detalle={detalle}
-                onDescontarItem={
-                  puede('cuentas.descuento') && abierta && !bloqueado
-                    ? (item) => setInterno({ tipo: 'descuento', item })
-                    : undefined
-                }
-              />
+              <div className="flex flex-col gap-5 lg:flex-row lg:gap-0">
+                <div className="flex min-w-0 flex-1 flex-col gap-3 lg:border-r lg:border-[var(--lin)] lg:pr-7">
+                  <span className="etiqueta text-[var(--sec)]">Resumen</span>
+                  <ul className="flex max-h-[38dvh] flex-col gap-1 overflow-y-auto text-sm">
+                    {detalle.partidas.map((p) =>
+                      p.monto > 0 ? (
+                        <li key={p.sesionId} className="flex justify-between gap-2">
+                          <span className="min-w-0 truncate">Tiempo de mesa</span>
+                          <span className="cifras-sm shrink-0">{formatoBs(p.monto)}</span>
+                        </li>
+                      ) : null,
+                    )}
+                    {detalle.items
+                      .filter((i) => i.tipo !== 'TIEMPO')
+                      .map((i) => (
+                        <li key={i.id} className="flex justify-between gap-2">
+                          <span className="min-w-0 truncate">
+                            {i.cantidad}× {i.descripcion}
+                          </span>
+                          <span className="cifras-sm shrink-0">{formatoBs(i.subtotal)}</span>
+                        </li>
+                      ))}
+                  </ul>
 
-              {puede('cuentas.descuento') && abierta && total > 0 ? (
-                <Boton className="self-start" disabled={bloqueado} onClick={() => setInterno({ tipo: 'descuento', item: null })}>
-                  Descuento a la cuenta
-                </Boton>
-              ) : null}
-
-              {total === 0 ? (
-                <p className="text-sm text-[var(--sec)]">No hay nada que cobrar: al confirmar se cierra la cuenta.</p>
-              ) : metodos.isError && !metodos.data ? (
-                <div className="flex flex-col items-start gap-2" role="alert">
-                  <p className="text-sm text-[var(--sec)]">{metodos.error.message}</p>
-                  <Boton onClick={() => void metodos.refetch()}>Reintentar</Boton>
-                </div>
-              ) : (
-                <>
-                  {puede('cuentas.fiar') ? (
-                    <button
-                      type="button"
-                      aria-pressed={fiar}
-                      disabled={bloqueado}
-                      onClick={alternarFiado}
-                      className={[
-                        'min-h-11 border border-[var(--linf)] px-3 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50',
-                        fiar ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
-                      ].join(' ')}
-                    >
-                      Fiar a un cliente
-                    </button>
-                  ) : null}
-                  {fiar ? <BuscadorCliente elegido={cliente} onElegir={setCliente} disabled={bloqueado} /> : null}
-
-                  {calculo.filas.map((fila, n) => (
-                    <LineaPago
-                      key={fila.pago.id}
-                      titulo={fiar ? `Pago a cuenta ${n + 1}` : pagos.length > 1 ? `Pago ${n + 1}` : 'Método de pago'}
-                      fila={fila}
-                      metodos={disponibles}
-                      efectivoOcupado={hayEfectivo && !fila.efectivo}
-                      disabled={bloqueado}
-                      onCambio={(cambios) => cambiarPago(fila.pago.id, cambios)}
-                      onCompletar={fiar ? undefined : () => cambiarPago(fila.pago.id, { monto: calculo.loQueFalta(fila.pago.id) })}
-                      textoCompletar={pagos.length > 1 ? 'Lo que falta' : 'Exacto'}
-                      onQuitar={
-                        pagos.length > 1 || fiar
-                          ? () => setPagos((lista) => lista.filter((p) => p.id !== fila.pago.id))
-                          : undefined
-                      }
-                    />
-                  ))}
-
-                  {puedeAgregar ? (
-                    <Boton className="self-start" disabled={bloqueado} onClick={agregarPago}>
-                      {fiar ? 'Agregar un pago a cuenta' : 'Agregar otro método'}
+                  {puede('cuentas.descuento') && abierta && total > 0 ? (
+                    <Boton className="self-start" disabled={bloqueado} onClick={() => setInterno({ tipo: 'descuento', item: null })}>
+                      Descuento a la cuenta
                     </Boton>
                   ) : null}
 
-                  <div className="flex flex-col gap-1 border-t border-[var(--lin)] pt-3" aria-live="polite">
-                    <p className="flex items-baseline justify-between gap-3">
-                      <span className="text-sm font-semibold">
-                        {fiar ? 'Se fía' : calculo.falta > 0 ? 'Falta' : 'Cambio'}
-                      </span>
-                      <span className={`cifras-lg ${!fiar && calculo.falta > 0 ? 'text-[var(--ocupada)]' : ''}`}>
-                        {formatoBs(fiar || calculo.falta > 0 ? calculo.falta : calculo.cambio)}
-                      </span>
-                    </p>
-                    {calculo.problema ? <p className="text-sm text-[var(--ocupada)]">{calculo.problema}</p> : null}
-                    {sinCredito ? (
-                      <p className="text-sm text-[var(--ocupada)]">Supera el crédito disponible de {cliente.nombre}.</p>
-                    ) : null}
-                  </div>
-                </>
-              )}
-
-              {puedeAnular ? (
-                <div className="border-t border-[var(--lin)] pt-3">
-                  <Boton variante="fantasma" disabled={bloqueado} onClick={() => setInterno({ tipo: 'anular' })}>
-                    Anular cuenta
-                  </Boton>
+                  <CampoTexto etiqueta="NIT / CI (opcional)" valor={nit} onCambio={setNit} autoComplete="off" disabled={bloqueado} />
+                  <CampoTexto etiqueta="Razón social" valor={razonSocial} onCambio={setRazonSocial} autoComplete="off" disabled={bloqueado} />
+                  <label className="flex min-h-11 cursor-pointer items-start gap-3 text-sm">
+                    <input
+                      type="checkbox"
+                      className="mt-1 h-5 w-5"
+                      checked={marcarSiat}
+                      disabled={bloqueado}
+                      onChange={(e) => setMarcarSiat(e.target.checked)}
+                    />
+                    <span>Marcar para SIAT (no es factura)</span>
+                  </label>
+                  {puedeAnular ? (
+                    <Boton variante="fantasma" className="self-start" disabled={bloqueado} onClick={() => setInterno({ tipo: 'anular' })}>
+                      Anular cuenta
+                    </Boton>
+                  ) : null}
                 </div>
-              ) : null}
+
+                <div className="flex min-w-0 flex-1 flex-col gap-4 lg:pl-7">
+                  {total === 0 ? (
+                    <p className="text-sm text-[var(--sec)]">No hay nada que cobrar: al confirmar se cierra la cuenta.</p>
+                  ) : metodos.isError && !metodos.data ? (
+                    <div className="flex flex-col items-start gap-2" role="alert">
+                      <p className="text-sm text-[var(--sec)]">{metodos.error.message}</p>
+                      <Boton onClick={() => void metodos.refetch()}>Reintentar</Boton>
+                    </div>
+                  ) : (
+                    <>
+                      <span className="etiqueta text-[var(--sec)]">Método de pago</span>
+                      {puede('cuentas.fiar') ? (
+                        <button
+                          type="button"
+                          aria-pressed={fiar}
+                          disabled={bloqueado}
+                          onClick={alternarFiado}
+                          className={[
+                            'min-h-11 border border-[var(--linf)] px-3 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50',
+                            fiar ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
+                          ].join(' ')}
+                        >
+                          Fiar a un cliente
+                        </button>
+                      ) : null}
+                      {fiar ? <BuscadorCliente elegido={cliente} onElegir={setCliente} disabled={bloqueado} /> : null}
+
+                      {calculo.filas.map((fila, n) => (
+                        <LineaPago
+                          key={fila.pago.id}
+                          titulo={fiar ? `Pago a cuenta ${n + 1}` : pagos.length > 1 ? `Pago ${n + 1}` : 'Método de pago'}
+                          fila={fila}
+                          metodos={disponibles}
+                          efectivoOcupado={hayEfectivo && !fila.efectivo}
+                          disabled={bloqueado}
+                          onCambio={(cambios) => cambiarPago(fila.pago.id, cambios)}
+                          onCompletar={fiar ? undefined : () => cambiarPago(fila.pago.id, { monto: calculo.loQueFalta(fila.pago.id) })}
+                          textoCompletar={pagos.length > 1 ? 'Lo que falta' : 'Exacto'}
+                          onQuitar={
+                            pagos.length > 1 || fiar
+                              ? () => setPagos((lista) => lista.filter((p) => p.id !== fila.pago.id))
+                              : undefined
+                          }
+                        />
+                      ))}
+
+                      {puedeAgregar ? (
+                        <Boton className="self-start" disabled={bloqueado} onClick={agregarPago}>
+                          {fiar ? 'Agregar un pago a cuenta' : 'Agregar otro método (mixto)'}
+                        </Boton>
+                      ) : null}
+
+                      <div className="flex flex-col gap-1">
+                        <span className="etiqueta text-[var(--sec)]">Total a cobrar</span>
+                        <p className="cifras-xl texto-acento">{formatoBs(total)}</p>
+                      </div>
+
+                      {calculo.filas[0]?.efectivo && !fiar ? (
+                        <div className="flex flex-col gap-2">
+                          <CampoMonto
+                            etiqueta="Recibido"
+                            valor={pagos[0]?.monto ?? null}
+                            onCambio={(monto) => cambiarPago(pagos[0]!.id, { monto })}
+                            disabled={bloqueado}
+                          />
+                          <div className="flex flex-wrap gap-2">
+                            <AtajoMonto texto="Exacto" disabled={bloqueado} onClick={() => cambiarPago(pagos[0]!.id, { monto: total })} />
+                            {montosRedondos(total).map((m) => (
+                              <AtajoMonto key={m} texto={formatoBs(m)} disabled={bloqueado} onClick={() => cambiarPago(pagos[0]!.id, { monto: m })} />
+                            ))}
+                          </div>
+                        </div>
+                      ) : null}
+
+                      <div
+                        className="flex flex-col gap-1 border border-[var(--libre)] bg-[rgba(0,227,90,0.08)] px-4 py-3"
+                        aria-live="polite"
+                      >
+                        <span className="text-sm font-semibold text-[var(--libre)]">
+                          {fiar ? 'Se fía' : calculo.falta > 0 ? 'Falta' : 'Cambio'}
+                        </span>
+                        <span className={`cifras-xl ${!fiar && calculo.cambio > 0 ? 'text-[var(--libre)]' : ''}`}>
+                          {formatoBs(fiar || calculo.falta > 0 ? calculo.falta : calculo.cambio)}
+                        </span>
+                        {calculo.problema ? <p className="text-sm text-[var(--ocupada)]">{calculo.problema}</p> : null}
+                        {sinCredito ? (
+                          <p className="text-sm text-[var(--ocupada)]">Supera el crédito disponible de {cliente!.nombre}.</p>
+                        ) : null}
+                      </div>
+                    </>
+                  )}
+                </div>
+              </div>
             </>
           )}
         </form>
@@ -310,5 +366,24 @@ export function DialogoCobrar({ cuentaId, nombreMesa, onCerrar, onCobrado, alDev
         />
       ) : null}
     </>
+  );
+}
+
+function montosRedondos(total: number): number[] {
+  const base = Math.ceil(total / 10) * 10;
+  const candidatos = [base, base + 10, base + 30, base + 50].filter((m) => m >= total);
+  return [...new Set(candidatos)].slice(0, 3);
+}
+
+function AtajoMonto({ texto, disabled, onClick }: { texto: string; disabled: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      className="min-h-9 border border-[var(--linf)] px-3 text-sm font-semibold disabled:opacity-50"
+      onClick={onClick}
+    >
+      {texto}
+    </button>
   );
 }

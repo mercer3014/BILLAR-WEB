@@ -163,7 +163,7 @@ export function DialogoCobrarFiado({ estadoCuenta, cuentaInicialId = null, onCer
         </>
       }
     >
-      <form id={ID_FORMULARIO} noValidate onSubmit={(e) => void enviar(e)} className="flex flex-col gap-4">
+      <form id={ID_FORMULARIO} noValidate onSubmit={(e) => void enviar(e)} className="flex flex-col gap-3">
         <div className="flex flex-col gap-1.5">
           <label htmlFor={idSelectCuenta} className="etiqueta texto-secundario">
             Aplicar a
@@ -175,7 +175,7 @@ export function DialogoCobrarFiado({ estadoCuenta, cuentaInicialId = null, onCer
             onChange={(e) => alCambiarCuenta(e.target.value)}
             className="min-h-[44px] w-full border border-[var(--linf)] bg-[var(--bg)] px-3 text-sm text-[var(--txt)]"
           >
-            <option value="">Abono general (cuentas más antiguas primero · {formatoBs(estadoCuenta.saldoTotal)})</option>
+            <option value="">Abono general (más antiguas primero · {formatoBs(estadoCuenta.saldoTotal)})</option>
             {estadoCuenta.cuentasPendientes.map((c) => (
               <option key={c.id} value={c.id}>
                 Cuenta N.º {c.numero} {c.mesa ? `· ${c.mesa}` : ''} · saldo {formatoBs(c.saldo)}
@@ -184,34 +184,34 @@ export function DialogoCobrarFiado({ estadoCuenta, cuentaInicialId = null, onCer
           </select>
         </div>
 
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor={idSelectMetodo} className="etiqueta texto-secundario">
-            Método de pago
-          </label>
-          <select
-            id={idSelectMetodo}
-            value={metodoActivo?.id ?? ''}
-            disabled={enviando || consultaMetodos.isPending}
-            onChange={(e) => {
-              setMetodoElegidoId(e.target.value);
-              claveRef.current = null;
-            }}
-            className="min-h-[44px] w-full border border-[var(--linf)] bg-[var(--bg)] px-3 text-sm text-[var(--txt)]"
-          >
-            {metodosDisponibles.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.nombre}
-              </option>
-            ))}
-          </select>
-          {errores.metodoPagoId ? (
-            <p className="text-sm text-[var(--ocupada)]" role="alert">
-              {errores.metodoPagoId}
-            </p>
-          ) : null}
-        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor={idSelectMetodo} className="etiqueta texto-secundario">
+              Método de pago
+            </label>
+            <select
+              id={idSelectMetodo}
+              value={metodoActivo?.id ?? ''}
+              disabled={enviando || consultaMetodos.isPending}
+              onChange={(e) => {
+                setMetodoElegidoId(e.target.value);
+                claveRef.current = null;
+              }}
+              className="min-h-[44px] w-full border border-[var(--linf)] bg-[var(--bg)] px-3 text-sm text-[var(--txt)]"
+            >
+              {metodosDisponibles.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.nombre}
+                </option>
+              ))}
+            </select>
+            {errores.metodoPagoId ? (
+              <p className="text-sm text-[var(--ocupada)]" role="alert">
+                {errores.metodoPagoId}
+              </p>
+            ) : null}
+          </div>
 
-        <div className="flex flex-col gap-2">
           <CampoMonto
             etiqueta="Monto a abonar (Bs)"
             valor={monto}
@@ -223,39 +223,40 @@ export function DialogoCobrarFiado({ estadoCuenta, cuentaInicialId = null, onCer
             mensajeError={errores.monto}
             disabled={enviando}
           />
-          <div className="flex flex-wrap gap-2">
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          <Boton
+            variante="secundario"
+            className="!px-3"
+            disabled={enviando}
+            onClick={() => {
+              setMonto(saldoObjetivo);
+              if (esEfectivo) setMontoRecibido(saldoObjetivo);
+              claveRef.current = null;
+            }}
+          >
+            Total ({formatoBs(saldoObjetivo)})
+          </Boton>
+          {saldoObjetivo >= 2 ? (
             <Boton
               variante="secundario"
               className="!px-3"
               disabled={enviando}
               onClick={() => {
-                setMonto(saldoObjetivo);
-                if (esEfectivo) setMontoRecibido(saldoObjetivo);
+                const mitad = Number((saldoObjetivo / 2).toFixed(2));
+                setMonto(mitad);
+                if (esEfectivo) setMontoRecibido(mitad);
                 claveRef.current = null;
               }}
             >
-              Total ({formatoBs(saldoObjetivo)})
+              Mitad ({formatoBs(Number((saldoObjetivo / 2).toFixed(2)))})
             </Boton>
-            {saldoObjetivo >= 2 ? (
-              <Boton
-                variante="secundario"
-                className="!px-3"
-                disabled={enviando}
-                onClick={() => {
-                  const mitad = Number((saldoObjetivo / 2).toFixed(2));
-                  setMonto(mitad);
-                  if (esEfectivo) setMontoRecibido(mitad);
-                  claveRef.current = null;
-                }}
-              >
-                Mitad ({formatoBs(Number((saldoObjetivo / 2).toFixed(2)))})
-              </Boton>
-            ) : null}
-          </div>
+          ) : null}
         </div>
 
         {esEfectivo ? (
-          <div className="flex flex-col gap-2">
+          <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2">
             <CampoMonto
               etiqueta="Efectivo recibido (Bs)"
               valor={montoRecibido}
@@ -267,8 +268,12 @@ export function DialogoCobrarFiado({ estadoCuenta, cuentaInicialId = null, onCer
               disabled={enviando}
             />
             {cambioCalculado > 0 ? (
-              <p className="border border-[var(--lin)] bg-[var(--ele)] px-3 py-2 text-sm" aria-live="polite">
-                Cambio a devolver: <strong className="cifras-md">{formatoBs(cambioCalculado)}</strong>
+              <p
+                className="flex min-h-[44px] items-center justify-between border border-[var(--libre)] bg-[var(--ele)] px-3 text-sm"
+                aria-live="polite"
+              >
+                <span className="text-[var(--sec)]">Cambio</span>
+                <strong className="cifras-md text-[var(--libre)]">{formatoBs(cambioCalculado)}</strong>
               </p>
             ) : null}
           </div>

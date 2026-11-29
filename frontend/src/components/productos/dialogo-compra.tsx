@@ -110,8 +110,13 @@ export function DialogoCompra({ proveedores, productos, onCerrar }: PropsCompra)
         </>
       }
     >
-      <form id={ID_FORMULARIO} noValidate className="flex flex-col gap-4" onSubmit={(e) => void enviar(e)}>
-        <label className="flex flex-col gap-1.5">
+      <form
+        id={ID_FORMULARIO}
+        noValidate
+        className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-6"
+        onSubmit={(e) => void enviar(e)}
+      >
+        <label className="flex flex-col gap-1.5 sm:col-span-2 lg:col-span-2">
           <span className="etiqueta texto-secundario">Proveedor</span>
           <select
             className={CLASE_SELECT}
@@ -127,7 +132,7 @@ export function DialogoCompra({ proveedores, productos, onCerrar }: PropsCompra)
           </select>
           {errores.proveedorId ? <span className="text-sm text-[var(--ocupada)]">{errores.proveedorId}</span> : null}
         </label>
-        <label className="flex flex-col gap-1.5">
+        <label className="flex flex-col gap-1.5 sm:col-span-1 lg:col-span-2">
           <span className="etiqueta texto-secundario">Fecha</span>
           <input
             className={CLASE_SELECT}
@@ -139,6 +144,7 @@ export function DialogoCompra({ proveedores, productos, onCerrar }: PropsCompra)
           />
           {errores.fecha ? <span className="text-sm text-[var(--ocupada)]">{errores.fecha}</span> : null}
         </label>
+        <div className="sm:col-span-1 lg:col-span-2">
         <CampoCodigo
           etiqueta="N.º de documento"
           valor={documento}
@@ -146,7 +152,8 @@ export function DialogoCompra({ proveedores, productos, onCerrar }: PropsCompra)
           mensajeError={errores.numeroDocumento}
           disabled={enviando}
         />
-        <label className="flex flex-col gap-1.5">
+        </div>
+        <label className="flex flex-col gap-1.5 sm:col-span-1 lg:col-span-2">
           <span className="etiqueta texto-secundario">Condición</span>
           <select
             className={CLASE_SELECT}
@@ -158,9 +165,11 @@ export function DialogoCompra({ proveedores, productos, onCerrar }: PropsCompra)
             <option value="CREDITO">Crédito</option>
           </select>
         </label>
+        <div className="sm:col-span-1 lg:col-span-2">
         <CampoMonto etiqueta="Descuento" valor={descuento} onCambio={setDescuento} mensajeError={errores.descuento} />
-        {errores.items ? <p className="text-sm text-[var(--ocupada)]">{errores.items}</p> : null}
-        <ul className="flex flex-col gap-3">
+        </div>
+        {errores.items ? <p className="text-sm text-[var(--ocupada)] sm:col-span-3 lg:col-span-6">{errores.items}</p> : null}
+        <ul className="flex flex-col gap-3 sm:col-span-3 lg:col-span-6">
           {filas.map((fila, indice) => {
             const producto = comprables.find((p) => p.id === fila.productoId);
             return (

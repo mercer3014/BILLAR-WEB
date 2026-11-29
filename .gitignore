@@ -25,6 +25,7 @@ Thumbs.db
 
 # Archivos subidos en desarrollo
 backend/almacenamiento/
+backend/subidas/
 
 # Salidas de las pruebas de QA: solo se versionan los informes
 qa/**

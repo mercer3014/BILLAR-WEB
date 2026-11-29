@@ -1,6 +1,7 @@
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { io } from 'socket.io-client';
 import { EVENTOS_SALON, tienePermiso, type CodigoPermiso, type MesaSalon, type ResultadoCobro } from '@taco/shared';
@@ -12,7 +13,6 @@ import { cuentaDeMesa, type AlAccionarMesa, type PermisosMesa } from '@/componen
 import { DialogoAbrirMesa } from '@/components/salon/dialogo-abrir-mesa';
 import { DialogoCobrado } from '@/components/salon/dialogo-cobrado';
 import { DialogoCobrar } from '@/components/salon/dialogo-cobrar';
-import { DialogoConsumo } from '@/components/salon/dialogo-consumo';
 import { DialogoTraspaso } from '@/components/salon/dialogo-traspaso';
 import { TarjetaCompacta } from '@/components/salon/tarjeta-compacta';
 import { TarjetaMesaViva } from '@/components/salon/tarjeta-mesa-viva';
@@ -35,10 +35,11 @@ import {
 type DialogoSalon =
   | { tipo: 'abrir'; mesa: MesaSalon }
   | { tipo: 'traspaso'; mesa: MesaSalon }
-  | { tipo: 'consumo' | 'cobrar'; cuentaId: string; nombreMesa: string }
+  | { tipo: 'cobrar'; cuentaId: string; nombreMesa: string }
   | { tipo: 'cobrado'; nombreMesa: string; resultado: ResultadoCobro };
 
 export function PantallaSalon() {
+  const router = useRouter();
   const queryClient = useQueryClient();
   const { usuario } = useSesion();
   const sucursalId = usuario.sucursal?.id;
@@ -149,12 +150,14 @@ export function PantallaSalon() {
         setDialogo({ tipo: 'traspaso', mesa });
         return;
       }
-      const cuentaId = cuentaDeMesa(mesa);
-      if (cuentaId) {
-        setDialogo({ tipo: accion === 'agregar' ? 'consumo' : 'cobrar', cuentaId, nombreMesa: mesa.nombre });
+      if (accion === 'agregar') {
+        if (cuentaDeMesa(mesa)) router.push(`/salon/${mesa.id}`);
+        return;
       }
+      const cuentaId = cuentaDeMesa(mesa);
+      if (cuentaId) setDialogo({ tipo: 'cobrar', cuentaId, nombreMesa: mesa.nombre });
     },
-    [pausarOReanudar],
+    [pausarOReanudar, router],
   );
 
   const mesas = useMemo(() => consulta.data?.mesas ?? [], [consulta.data?.mesas]);
@@ -207,7 +210,7 @@ export function PantallaSalon() {
       <DialogoAbrirMesa
         mesa={dialogo.mesa}
         onCerrar={cerrarDialogo}
-        onCuentaCreada={(cuentaId) => setDialogo({ tipo: 'consumo', cuentaId, nombreMesa: dialogo.mesa.nombre })}
+        onCuentaCreada={() => router.push(`/salon/${dialogo.mesa.id}`)}
         alDevolverFoco={devolverFoco}
       />
     ) : dialogo.tipo === 'traspaso' ? (
@@ -222,15 +225,6 @@ export function PantallaSalon() {
       <DialogoCobrado
         titulo={`${dialogo.nombreMesa} ${dialogo.resultado.fiado ? 'fiada' : 'cobrada'}`}
         resultado={dialogo.resultado}
-        onCerrar={cerrarDialogo}
-        alDevolverFoco={devolverFoco}
-      />
-    ) : dialogo.tipo === 'consumo' ? (
-      <DialogoConsumo
-        key={dialogo.cuentaId}
-        cuentaId={dialogo.cuentaId}
-        nombreMesa={dialogo.nombreMesa}
-        puedeAnular={puede('cuentas.anular_item')}
         onCerrar={cerrarDialogo}
         alDevolverFoco={devolverFoco}
       />

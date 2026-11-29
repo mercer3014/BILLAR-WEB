@@ -3,6 +3,7 @@ import { Reflector } from '@nestjs/core';
 import { tienePermiso } from '@taco/shared';
 import { ErrorNegocio } from '../errors/error-negocio.js';
 import { CLAVE_PUBLICO } from '../decorators/publico.decorator.js';
+import { CLAVE_PERMISO_UNO_DE } from '../decorators/requiere-uno.decorator.js';
 import { CLAVE_PERMISO_REQUERIDO } from '../decorators/requiere.decorator.js';
 import type { SolicitudAutenticada } from './autenticacion.guard.js';
 
@@ -24,11 +25,16 @@ export class PermisosGuard implements CanActivate {
     ]);
     if (esPublico) return true;
 
+    const unoDeRaw = this.reflector.getAllAndOverride<unknown>(CLAVE_PERMISO_UNO_DE, [
+      ec.getHandler(),
+      ec.getClass(),
+    ]);
+    const unoDe = Array.isArray(unoDeRaw) ? unoDeRaw.filter((v): v is string => typeof v === 'string') : undefined;
     const codigoPermiso = this.reflector.getAllAndOverride<string | undefined>(CLAVE_PERMISO_REQUERIDO, [
       ec.getHandler(),
       ec.getClass(),
     ]);
-    if (!codigoPermiso) return true;
+    if (!codigoPermiso && !unoDe?.length) return true;
 
     const req = ec.switchToHttp().getRequest<SolicitudAutenticada>();
     if (!req.contexto) {
@@ -37,7 +43,11 @@ export class PermisosGuard implements CanActivate {
 
     if (req.esPropietario) return true;
 
-    if (!tienePermiso(req.contexto.permisos, codigoPermiso)) {
+    const permisos = req.contexto.permisos;
+    const permitido =
+      (codigoPermiso ? tienePermiso(permisos, codigoPermiso) : false) ||
+      (unoDe?.some((c) => tienePermiso(permisos, c)) ?? false);
+    if (!permitido) {
       throw new ErrorNegocio('SIN_PERMISO', 'No tienes permiso para esta acción.', HttpStatus.FORBIDDEN);
     }
 
