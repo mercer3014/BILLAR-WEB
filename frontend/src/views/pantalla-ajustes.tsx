@@ -6,6 +6,7 @@ import { SeccionBitacora } from '@/components/ajustes/seccion-bitacora';
 import { SeccionDispositivos } from '@/components/ajustes/seccion-dispositivos';
 import { SeccionMesasZonas } from '@/components/ajustes/seccion-mesas-zonas';
 import { SeccionSucursal } from '@/components/ajustes/seccion-sucursal';
+import { SeccionSucursales } from '@/components/ajustes/seccion-sucursales';
 import { SeccionTarifas } from '@/components/ajustes/seccion-tarifas';
 import { SeccionTicket } from '@/components/ajustes/seccion-ticket';
 import { SeccionUsuariosRoles } from '@/components/ajustes/seccion-usuarios-roles';
@@ -15,6 +16,7 @@ import { Icono } from '@/components/ui/icono';
 
 type IdSeccion =
   | 'sucursal'
+  | 'sucursales'
   | 'mesas'
   | 'tarifas'
   | 'usuarios'
@@ -45,6 +47,13 @@ export function PantallaAjustes() {
         descripcion: 'Datos y parámetros del local',
         visible: puede('sucursales.gestionar') && usuario.usuario.esPropietario,
         contenido: <SeccionSucursal />,
+      },
+      {
+        id: 'sucursales',
+        titulo: 'Sucursales',
+        descripcion: 'Locales de la organización',
+        visible: puede('sucursales.gestionar') && usuario.usuario.esPropietario,
+        contenido: <SeccionSucursales />,
       },
       {
         id: 'mesas',
