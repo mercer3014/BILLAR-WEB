@@ -3,7 +3,6 @@
 import { useMemo, useState } from 'react';
 import type { FiltrosBitacora } from '@taco/shared';
 import { Boton } from '@/components/ui/boton';
-import { CampoTexto } from '@/components/ui/campos';
 import { useBitacora, useBitacoraOpciones } from '@/hooks/use-ajustes';
 import { formatoFechaHoraCorta } from '@/utils/fecha';
 import { EstadoCarga, EstadoError, MarcoAjustes } from './estado-carga';
@@ -98,8 +97,24 @@ export function SeccionBitacora() {
             ))}
           </select>
         </label>
-        <CampoTexto etiqueta="Desde (AAAA-MM-DD)" valor={borrador.desde} onCambio={(v) => setBorrador((p) => ({ ...p, desde: v }))} />
-        <CampoTexto etiqueta="Hasta (AAAA-MM-DD)" valor={borrador.hasta} onCambio={(v) => setBorrador((p) => ({ ...p, hasta: v }))} />
+        <label className="flex min-h-[44px] flex-col gap-1 text-sm">
+          <span className="etiqueta texto-secundario">Desde</span>
+          <input
+            type="date"
+            className="min-h-[44px] border border-[var(--linf)] bg-[var(--bg)] px-3"
+            value={borrador.desde}
+            onChange={(e) => setBorrador((p) => ({ ...p, desde: e.target.value }))}
+          />
+        </label>
+        <label className="flex min-h-[44px] flex-col gap-1 text-sm">
+          <span className="etiqueta texto-secundario">Hasta</span>
+          <input
+            type="date"
+            className="min-h-[44px] border border-[var(--linf)] bg-[var(--bg)] px-3"
+            value={borrador.hasta}
+            onChange={(e) => setBorrador((p) => ({ ...p, hasta: e.target.value }))}
+          />
+        </label>
         <div className="flex items-end">
           <Boton type="submit" variante="primario" className="w-full sm:w-auto">
             Buscar

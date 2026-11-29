@@ -88,13 +88,17 @@ export function DialogoProveedor({ proveedor, productos, onCerrar }: Props) {
     }
   };
 
+  const cerrarSiLibre = () => {
+    if (!enCurso.current) onCerrar();
+  };
+
   return (
     <Dialogo
       abierto
       amplio
       titulo={proveedor ? 'Editar proveedor' : 'Nuevo proveedor'}
       mensaje="Los datos son de esta sucursal."
-      onCerrar={onCerrar}
+      onCerrar={cerrarSiLibre}
       acciones={
         <>
           {proveedor ? (
@@ -102,17 +106,23 @@ export function DialogoProveedor({ proveedor, productos, onCerrar }: Props) {
               Eliminar
             </Boton>
           ) : null}
-          <Boton variante="fantasma" onClick={onCerrar} disabled={enviando}>
+          <Boton variante="fantasma" onClick={cerrarSiLibre} disabled={enviando}>
             Cancelar
           </Boton>
-          <Boton variante="primario" type="submit" form={ID_FORMULARIO} disabled={enviando}>
+          <Boton variante="primario" type="submit" form={ID_FORMULARIO} disabled={enviando} aria-busy={enviando}>
             Guardar
           </Boton>
         </>
       }
     >
-      <form id={ID_FORMULARIO} className="flex flex-col gap-4" onSubmit={(e) => void enviar(e)}>
-        <CampoTexto etiqueta="Razón social" valor={razonSocial} onCambio={setRazonSocial} mensajeError={errores.razonSocial} />
+      <form id={ID_FORMULARIO} noValidate className="flex flex-col gap-4" onSubmit={(e) => void enviar(e)}>
+        <CampoTexto
+          etiqueta="Razón social"
+          variante="textoLibre"
+          valor={razonSocial}
+          onCambio={setRazonSocial}
+          mensajeError={errores.razonSocial}
+        />
         <CampoDocumento etiqueta="NIT" documento={nit} onCambioDocumento={setNit} mensajeErrorDocumento={errores.nit} />
         <CampoTexto etiqueta="Contacto" valor={contacto} onCambio={setContacto} mensajeError={errores.contacto} />
         <CampoTelefono etiqueta="Teléfono" valor={telefono} onCambio={setTelefono} mensajeError={errores.telefono} />
@@ -129,7 +139,7 @@ export function DialogoProveedor({ proveedor, productos, onCerrar }: Props) {
           <legend className="etiqueta px-1">Productos que provee</legend>
           {errores.productos ? <p className="text-sm text-[var(--ocupada)]">{errores.productos}</p> : null}
           {filas.map((fila, indice) => (
-            <div key={indice} className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_9rem_auto]">
+            <div key={indice} className="grid grid-cols-1 items-end gap-2 sm:grid-cols-[1fr_9rem_auto]">
               <select
                 className={CLASE_SELECT}
                 aria-label="Producto"

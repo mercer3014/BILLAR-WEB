@@ -287,6 +287,7 @@ export function PanelReservas({ puedeVerClientes }: Props) {
                             className="!px-3"
                             disabled={bloqueado}
                             onClick={() => void confirmarLlegadaEstado(r)}
+                            aria-label={`Confirmar llegada de ${r.nombreContacto}`}
                           >
                             Confirmar
                           </Boton>
@@ -296,6 +297,7 @@ export function PanelReservas({ puedeVerClientes }: Props) {
                           className="!px-3"
                           disabled={bloqueado}
                           onClick={() => setDialogo({ tipo: 'editar', reserva: r })}
+                          aria-label={`Editar reserva de ${r.nombreContacto}`}
                         >
                           Editar
                         </Boton>
@@ -304,6 +306,7 @@ export function PanelReservas({ puedeVerClientes }: Props) {
                           className="!px-3"
                           disabled={bloqueado}
                           onClick={() => void alMarcarNoShow(r)}
+                          aria-label={`Marcar no asistió: ${r.nombreContacto}`}
                         >
                           No asistió
                         </Boton>
@@ -312,6 +315,7 @@ export function PanelReservas({ puedeVerClientes }: Props) {
                           className="!px-3"
                           disabled={bloqueado}
                           onClick={() => void alCancelar(r)}
+                          aria-label={`Cancelar reserva de ${r.nombreContacto}`}
                         >
                           Cancelar
                         </Boton>
@@ -346,6 +350,7 @@ export function PanelReservas({ puedeVerClientes }: Props) {
                         variante="secundario"
                         className="!px-3"
                         onClick={() => setDialogo({ tipo: 'crear', mesaId: mesa.id })}
+                        aria-label={`Reservar ${mesa.nombre}`}
                       >
                         Reservar
                       </Boton>

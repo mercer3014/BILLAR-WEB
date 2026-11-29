@@ -16,10 +16,13 @@ export function TablaReporte<T extends object>({
   filas,
   columnas,
   vacio,
+  minAnchoTabla = '20rem',
 }: {
   filas: T[];
   columnas: ColumnaTabla<T>[];
   vacio: string;
+  /** Ancho mínimo de la tabla (p. ej. `38rem` si hay ≥ 5 columnas). */
+  minAnchoTabla?: string;
 }) {
   const [orden, setOrden] = useState<Orden>(null);
 
@@ -43,25 +46,44 @@ export function TablaReporte<T extends object>({
 
   return (
     <div className="overflow-x-auto border border-[var(--lin)]">
-      <table className="w-full min-w-[20rem] border-collapse text-sm">
+      <table
+        className="w-full border-collapse text-sm"
+        style={{ minWidth: minAnchoTabla }}
+      >
         <thead>
           <tr className="border-b border-[var(--lin)] bg-[var(--ele)]">
-            {columnas.map((c) => (
-              <th key={c.id} className="px-3 py-3 text-left font-normal text-[var(--sec)]">
-                {c.orden ? (
-                  <button
-                    type="button"
-                    className="flex min-h-11 w-full items-center gap-1 text-left"
-                    onClick={() => alternar(c.id, c)}
-                  >
-                    {c.titulo}
-                    {orden?.id === c.id ? (orden.asc ? ' ↑' : ' ↓') : null}
-                  </button>
-                ) : (
-                  <span className="flex min-h-11 items-center">{c.titulo}</span>
-                )}
-              </th>
-            ))}
+            {columnas.map((c) => {
+              const derecha = c.alinear === 'derecha';
+              const ordenActivo = orden?.id === c.id;
+              const ariaSort = c.orden
+                ? ordenActivo
+                  ? orden.asc
+                    ? 'ascending'
+                    : 'descending'
+                  : 'none'
+                : undefined;
+              return (
+                <th
+                  key={c.id}
+                  scope="col"
+                  aria-sort={ariaSort}
+                  className={`px-3 py-3 font-normal text-[var(--sec)] ${derecha ? 'text-right' : 'text-left'}`}
+                >
+                  {c.orden ? (
+                    <button
+                      type="button"
+                      className={`flex min-h-11 w-full items-center gap-1 ${derecha ? 'justify-end text-right' : 'text-left'}`}
+                      onClick={() => alternar(c.id, c)}
+                    >
+                      {c.titulo}
+                      {ordenActivo ? (orden.asc ? ' ↑' : ' ↓') : null}
+                    </button>
+                  ) : (
+                    <span className={`flex min-h-11 items-center ${derecha ? 'justify-end' : ''}`}>{c.titulo}</span>
+                  )}
+                </th>
+              );
+            })}
           </tr>
         </thead>
         <tbody>

@@ -7,6 +7,7 @@ import { Dialogo } from '@/components/ui/dialogo';
 import { CLAVE_INVENTARIO } from '@/hooks/use-inventario';
 import { obtenerKardex } from '@/services/inventario.service';
 import { formatoBs } from '@/utils/formato';
+import { formatoFechaHora } from '@/utils/fecha';
 import { ETIQUETA_MOVIMIENTO, formatoStock, mensajeDe } from './apoyo';
 
 type Props = {
@@ -54,11 +55,7 @@ export function DialogoKardex({ producto, onCerrar }: Props) {
               {consulta.data.map((linea) => (
                 <tr key={linea.id} className="border-t border-[var(--lin)]">
                   <td className="py-2 pr-3 whitespace-nowrap">
-                    {new Intl.DateTimeFormat('es-BO', {
-                      dateStyle: 'short',
-                      timeStyle: 'short',
-                      timeZone: 'America/La_Paz',
-                    }).format(new Date(linea.fecha))}
+                    {formatoFechaHora(linea.fecha)}
                   </td>
                   <td className="py-2 pr-3">
                     {ETIQUETA_MOVIMIENTO[linea.tipo]}

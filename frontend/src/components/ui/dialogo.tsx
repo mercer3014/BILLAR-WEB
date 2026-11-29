@@ -119,7 +119,7 @@ function DialogoActivo({
             <Dialog.Title className="titulo-lg">{solicitud.titulo}</Dialog.Title>
             <Dialog.Description className="mt-2 text-sm text-[var(--sec)]">{solicitud.mensaje}</Dialog.Description>
           </header>
-          <footer className="flex items-center justify-end gap-3 border-t border-[var(--lin)] bg-[var(--ele)] px-7 py-4">
+          <footer className="flex flex-wrap items-center justify-end gap-3 border-t border-[var(--lin)] bg-[var(--ele)] px-7 py-4">
             {solicitud.tipo === 'confirmar' ? (
               <>
                 <Boton ref={refCancelar} variante="fantasma" onClick={() => onCerrar(false)}>

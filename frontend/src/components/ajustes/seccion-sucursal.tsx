@@ -1,9 +1,9 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { actualizarSucursalSchema, type ActualizarSucursal, type SucursalDetalle } from '@taco/shared';
 import { Boton } from '@/components/ui/boton';
-import { CampoCodigo, CampoEntero, CampoMonto, CampoNombre, CampoTelefono, CampoTexto } from '@/components/ui/campos';
+import { CampoCodigo, CampoEntero, CampoMonto, CampoTelefono, CampoTexto } from '@/components/ui/campos';
 import { avisar } from '@/components/ui/dialogo';
 import {
   CLAVE_SUCURSAL,
@@ -37,6 +37,8 @@ export function SeccionSucursal() {
   const [borrador, setBorrador] = useState<ActualizarSucursal | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [errores, setErrores] = useState<Record<string, string>>({});
+  const [minutosCortesiaTxt, setMinutosCortesiaTxt] = useState<string | null>(null);
+  const idCorteJornada = useId();
 
   const datos = useMemo(() => {
     if (!consulta.data) return null;
@@ -104,9 +106,18 @@ export function SeccionSucursal() {
       titulo="Sucursal"
       descripcion="Datos y parámetros de la sucursal actual. Solo el propietario puede editarlos."
     >
+      <form
+        id="form-sucursal"
+        noValidate
+        className="flex flex-col gap-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void guardar();
+        }}
+      >
       <div className="grid gap-4 border border-[var(--linf)] bg-[var(--sup)] p-4 lg:grid-cols-2 lg:p-5">
         <CampoCodigo etiqueta="Código" valor={datos.codigo} onCambio={(v) => cambiar('codigo', v)} mensajeError={errores.codigo} />
-        <CampoNombre etiqueta="Nombre" valor={datos.nombre} onCambio={(v) => cambiar('nombre', v)} mensajeError={errores.nombre} />
+        <CampoTexto etiqueta="Nombre" valor={datos.nombre} onCambio={(v) => cambiar('nombre', v)} mensajeError={errores.nombre} />
         <CampoTexto etiqueta="Dirección" valor={datos.direccion ?? ''} onCambio={(v) => cambiar('direccion', v || null)} mensajeError={errores.direccion} />
         <CampoTexto etiqueta="Ciudad" valor={datos.ciudad ?? ''} onCambio={(v) => cambiar('ciudad', v || null)} mensajeError={errores.ciudad} />
         <CampoTexto etiqueta="Municipio" valor={datos.municipio ?? ''} onCambio={(v) => cambiar('municipio', v || null)} mensajeError={errores.municipio} />
@@ -114,11 +125,36 @@ export function SeccionSucursal() {
         <CampoMonto etiqueta="Tolerancia de arqueo (Bs)" valor={datos.toleranciaArqueo} onCambio={(v) => cambiar('toleranciaArqueo', v ?? 0)} mensajeError={errores.toleranciaArqueo} />
         <CampoEntero
           etiqueta="Minutos de cortesía"
-          valor={String(datos.minutosCortesia)}
-          onCambio={(v) => cambiar('minutosCortesia', Number(v) || 0)}
+          valor={minutosCortesiaTxt ?? String(datos.minutosCortesia)}
+          onCambio={(v) => {
+            setMinutosCortesiaTxt(v);
+            if (v.trim() !== '' && !Number.isNaN(Number(v))) cambiar('minutosCortesia', Number(v));
+          }}
           mensajeError={errores.minutosCortesia}
         />
-        <CampoTexto etiqueta="Corte de jornada (HH:mm)" valor={datos.corteJornada} onCambio={(v) => cambiar('corteJornada', v)} mensajeError={errores.corteJornada} />
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={idCorteJornada} className="etiqueta texto-secundario">
+            Corte de jornada
+          </label>
+          <input
+            id={idCorteJornada}
+            type="time"
+            value={datos.corteJornada}
+            disabled={guardando}
+            onChange={(e) => cambiar('corteJornada', e.target.value)}
+            aria-invalid={Boolean(errores.corteJornada)}
+            aria-describedby={errores.corteJornada ? `${idCorteJornada}-error` : undefined}
+            className={[
+              'min-h-[44px] w-full border bg-[var(--bg)] px-3 text-sm text-[var(--txt)]',
+              errores.corteJornada ? 'border-[var(--ocupada)]' : 'border-[var(--linf)]',
+            ].join(' ')}
+          />
+          {errores.corteJornada ? (
+            <p id={`${idCorteJornada}-error`} className="text-sm text-[var(--ocupada)]" role="alert">
+              {errores.corteJornada}
+            </p>
+          ) : null}
+        </div>
         <div className="lg:col-span-2">
           <p className="etiqueta texto-secundario mb-2">Foto de la sucursal</p>
           {sucursalActual.imagen ? (
@@ -128,11 +164,12 @@ export function SeccionSucursal() {
             <p className="text-sm text-[var(--sec)]">Sin foto asignada.</p>
           )}
           {fotos.data && fotos.data.length > 0 ? (
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Elegir foto de la sucursal">
               {fotos.data.map((f) => (
                 <button
                   key={f.id}
                   type="button"
+                  aria-pressed={datos.imagenId === f.id}
                   className={[
                     'min-h-[44px] border px-3 text-sm',
                     datos.imagenId === f.id
@@ -158,18 +195,21 @@ export function SeccionSucursal() {
       <div className="flex flex-wrap justify-end gap-3">
         <Boton
           variante="fantasma"
+          type="button"
           disabled={!borrador || guardando}
           onClick={() => {
             setBorrador(null);
+            setMinutosCortesiaTxt(null);
             setErrores({});
           }}
         >
           Descartar
         </Boton>
-        <Boton variante="primario" disabled={guardando} aria-busy={guardando} onClick={() => void guardar()}>
+        <Boton type="submit" form="form-sucursal" variante="primario" disabled={guardando} aria-busy={guardando}>
           {guardando ? 'Guardando…' : 'Guardar'}
         </Boton>
       </div>
+      </form>
     </MarcoAjustes>
   );
 }

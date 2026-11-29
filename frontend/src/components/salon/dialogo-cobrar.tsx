@@ -226,7 +226,7 @@ export function DialogoCobrar({ cuentaId, nombreMesa, onCerrar, onCobrado, alDev
                       disabled={bloqueado}
                       onClick={alternarFiado}
                       className={[
-                        'min-h-11 border border-[var(--linf)] px-3 text-sm font-semibold disabled:cursor-not-allowed',
+                        'min-h-11 border border-[var(--linf)] px-3 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50',
                         fiar ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
                       ].join(' ')}
                     >

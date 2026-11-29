@@ -504,7 +504,7 @@ export function DialogoReserva({
                       disabled={enviando}
                     />
                     {cambioSena > 0 ? (
-                      <p className="text-xs text-[var(--sec)]">
+                      <p className="text-xs text-[var(--sec)]" aria-live="polite">
                         Cambio a devolver: <strong className="cifras-sm text-[var(--txt)]">{formatoBs(cambioSena)}</strong>
                       </p>
                     ) : null}

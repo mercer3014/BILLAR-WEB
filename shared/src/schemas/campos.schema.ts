@@ -10,8 +10,8 @@ import { z } from 'zod';
 export const CAMPOS = {
   /** Nombres de personas: letras (con tildes y ñ), espacios, apóstrofo, guion y punto (Mariela R.) */
   nombrePersona: { permitido: /[A-Za-zÁÉÍÓÚÜÑáéíóúüñ' .-]/, inputMode: 'text', max: 80 },
-  /** Nombres de cosas (mesa, producto, zona): letras, números, espacios y . , - / ( ) # º */
-  nombreCosa: { permitido: /[0-9A-Za-zÁÉÍÓÚÜÑáéíóúüñ .,\-/()#ºª]/, inputMode: 'text', max: 120 },
+  /** Nombres de cosas (mesa, producto, zona): letras, números, espacios y . , - & : / ( ) # ' */
+  nombreCosa: { permitido: /[0-9A-Za-zÁÉÍÓÚÜÑáéíóúüñ .,\-&:/()#'ºª]/, inputMode: 'text', max: 120 },
   /** Códigos: letras mayúsculas, números y guion */
   codigo: { permitido: /[0-9A-Za-z-]/, inputMode: 'text', max: 30 },
   /** Solo dígitos: cantidades enteras, PIN, CI */
@@ -22,6 +22,10 @@ export const CAMPOS = {
   telefono: { permitido: /[0-9]/, inputMode: 'tel', max: 8 },
   /** NIT o CI: dígitos */
   documento: { permitido: /[0-9]/, inputMode: 'numeric', max: 15 },
+  /** Pasaporte, CEX u OTRO: alfanumérico con guion */
+  documentoAlfanumerico: { permitido: /[0-9A-Za-z-]/, inputMode: 'text', max: 15 },
+  /** Código de barras EAN/UPC: solo dígitos */
+  codigoBarras: { permitido: /[0-9]/, inputMode: 'numeric', max: 30 },
   /** Complemento de CI (ej. 1A) */
   complemento: { permitido: /[0-9A-Za-z]/, inputMode: 'text', max: 5 },
   /** Texto libre corto (notas, motivos): sin < > { } ni caracteres de control */
@@ -75,6 +79,11 @@ export const codigoSchema = z
 export const telefonoSchema = z.string().trim().regex(/^[2-7]\d{6,7}$/, 'Teléfono de 7 u 8 dígitos');
 
 export const documentoSchema = z.string().trim().regex(/^\d{4,15}$/, 'Solo números (4 a 15 dígitos)');
+
+export const documentoAlfanumericoSchema = z
+  .string()
+  .trim()
+  .regex(/^[0-9A-Za-z-]{4,15}$/, 'Documento alfanumérico (4 a 15 caracteres)');
 
 export const complementoSchema = z.string().trim().toUpperCase().regex(/^[0-9A-Z]{1,5}$/, 'Complemento inválido');
 

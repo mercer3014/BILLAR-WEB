@@ -128,6 +128,7 @@ export function DialogoDescuento({ cuentaId, item, base, limite, onCerrar }: Pro
           etiqueta="Motivo del descuento"
           variante="textoLibre"
           valor={motivo}
+          maxLength={MAX_MOTIVO}
           onCambio={(v) => {
             setMotivo(v.slice(0, MAX_MOTIVO));
             setErrores({});

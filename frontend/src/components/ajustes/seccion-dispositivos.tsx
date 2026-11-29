@@ -1,8 +1,9 @@
 'use client';
 
 import { useState } from 'react';
+import { nombreCosaSchema } from '@taco/shared';
 import { Boton } from '@/components/ui/boton';
-import { CampoNombre } from '@/components/ui/campos';
+import { CampoTexto } from '@/components/ui/campos';
 import { Dialogo, avisar, confirmar } from '@/components/ui/dialogo';
 import { CLAVE_DISPOSITIVOS, useDispositivosAdmin, useInvalidarAjustes } from '@/hooks/use-ajustes';
 import { registrarDispositivo, revocarDispositivo, type TipoDispositivoApi } from '@/services/dispositivos.service';
@@ -20,6 +21,7 @@ export function SeccionDispositivos() {
   const [nombre, setNombre] = useState('');
   const [tipo, setTipo] = useState<TipoDispositivoApi>('TABLET');
   const [enviando, setEnviando] = useState(false);
+  const [errores, setErrores] = useState<Record<string, string>>({});
 
   const revocar = async (id: string, etiqueta: string) => {
     const ok = await confirmar({
@@ -42,11 +44,17 @@ export function SeccionDispositivos() {
   const registrar = async (e: React.FormEvent) => {
     e.preventDefault();
     if (enviando) return;
-    const limpio = nombre.trim();
-    if (!limpio) return;
+    const parsed = nombreCosaSchema.safeParse(nombre);
+    if (!parsed.success) {
+      const mapa: Record<string, string> = {};
+      for (const issue of parsed.error.issues) mapa[String(issue.path[0] ?? 'nombre')] = issue.message;
+      setErrores(mapa);
+      return;
+    }
+    setErrores({});
     setEnviando(true);
     try {
-      await registrarDispositivo({ nombre: limpio, tipo });
+      await registrarDispositivo({ nombre: parsed.data, tipo });
       setDialogo(false);
       setNombre('');
       invalidar([CLAVE_DISPOSITIVOS]);
@@ -90,7 +98,7 @@ export function SeccionDispositivos() {
               </p>
             </div>
             {d.estado === 'ACTIVO' ? (
-              <Boton variante="secundario" onClick={() => void revocar(d.id, d.nombre)}>
+              <Boton variante="secundario" onClick={() => void revocar(d.id, d.nombre)} aria-label={`Revocar ${d.nombre}`}>
                 Revocar
               </Boton>
             ) : null}
@@ -118,7 +126,20 @@ export function SeccionDispositivos() {
         }
       >
         <form id={ID_REGISTRO} className="flex flex-col gap-4" onSubmit={(e) => void registrar(e)}>
-          <CampoNombre etiqueta="Nombre" valor={nombre} onCambio={setNombre} />
+          <CampoTexto
+            etiqueta="Nombre"
+            valor={nombre}
+            onCambio={(v) => {
+              setNombre(v);
+              setErrores((p) => {
+                const resto = { ...p };
+                delete resto.nombre;
+                return resto;
+              });
+            }}
+            mensajeError={errores.nombre}
+            disabled={enviando}
+          />
           <label className="flex min-h-[44px] flex-col gap-1 text-sm">
             <span className="etiqueta texto-secundario">Tipo</span>
             <select

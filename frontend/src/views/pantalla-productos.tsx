@@ -1,7 +1,8 @@
 'use client';
 
 import Image from 'next/image';
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
+import { useFlechasPestanas } from '@/hooks/use-pestanas-teclado';
 import { tienePermiso, type CodigoPermiso, type CompraDetalle, type FichaProducto, type ProveedorFicha } from '@taco/shared';
 import { DialogoAnularCompra, DialogoCompra } from '@/components/productos/dialogo-compra';
 import { DialogoAjuste } from '@/components/productos/dialogo-ajuste';
@@ -13,6 +14,7 @@ import { DialogoProveedor } from '@/components/productos/dialogo-proveedor';
 import { CLASE_SELECT, ETIQUETA_TIPO, formatoStock, normalizar } from '@/components/productos/apoyo';
 import { useSesion } from '@/components/providers/contexto-sesion';
 import { Boton } from '@/components/ui/boton';
+import { CampoTexto } from '@/components/ui/campos';
 import {
   useAlertas,
   useCategorias,
@@ -63,6 +65,15 @@ export function PantallaProductos() {
   const [categoriaId, setCategoriaId] = useState('');
   const [dialogo, setDialogo] = useState<Dialogo | null>(null);
 
+  const idBase = useId();
+  const idTab = (p: Pestana) => `${idBase}-tab-${p}`;
+  const idPanel = (p: Pestana) => `${idBase}-panel-${p}`;
+  const onFlechasPestana = useFlechasPestanas(
+    PESTANAS.map((p) => p.id),
+    pestana,
+    setPestana,
+  );
+
   const idsAlerta = useMemo(() => new Set((alertas.data ?? []).map((a) => a.id)), [alertas.data]);
   const filtrados = useMemo(
     () => (fichas.data ?? []).filter((p) => coincide(p, busqueda, pestana === 'catalogo' ? categoriaId : '')),
@@ -76,7 +87,6 @@ export function PantallaProductos() {
     <div className="flex min-w-0 flex-1 flex-col gap-4 px-4 py-4 lg:px-6 lg:py-[18px]">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-[var(--txt)]">Productos</h1>
           <p className="text-sm text-[var(--sec)]">Catálogo, stock, compras y proveedores de esta sucursal.</p>
         </div>
         {alertas.data && alertas.data.length > 0 ? (
@@ -90,9 +100,12 @@ export function PantallaProductos() {
         {PESTANAS.map((p) => (
           <button
             key={p.id}
+            id={idTab(p.id)}
             type="button"
             role="tab"
             aria-selected={pestana === p.id}
+            aria-controls={idPanel(p.id)}
+            tabIndex={pestana === p.id ? 0 : -1}
             className={[
               'min-h-[44px] px-4 text-sm font-semibold',
               pestana === p.id
@@ -100,6 +113,7 @@ export function PantallaProductos() {
                 : 'border border-[var(--linf)] text-[var(--txt)]',
             ].join(' ')}
             onClick={() => setPestana(p.id)}
+            onKeyDown={onFlechasPestana}
           >
             {p.etiqueta}
           </button>
@@ -124,17 +138,23 @@ export function PantallaProductos() {
         <div className="h-64 bg-[var(--ele)]" aria-busy="true" aria-label="Cargando productos" />
       ) : (
         <>
+          <div
+            role="tabpanel"
+            id={idPanel(pestana)}
+            aria-labelledby={idTab(pestana)}
+            tabIndex={0}
+            className="flex min-w-0 flex-col gap-4 outline-none"
+          >
           {pestana === 'catalogo' || pestana === 'inventario' ? (
             <div className="flex flex-wrap items-end gap-3">
-              <label className="flex min-w-[12rem] flex-1 flex-col gap-1.5">
-                <span className="etiqueta texto-secundario">Buscar</span>
-                <input
-                  className={CLASE_SELECT}
-                  value={busqueda}
-                  onChange={(e) => setBusqueda(e.target.value)}
-                  placeholder="Nombre o código"
+              <div className="min-w-0 flex-1 sm:min-w-[12rem]">
+                <CampoTexto
+                  etiqueta="Buscar"
+                  valor={busqueda}
+                  onCambio={setBusqueda}
+                  autoComplete="off"
                 />
-              </label>
+              </div>
               {pestana === 'catalogo' ? (
                 <label className="flex min-w-[12rem] flex-col gap-1.5">
                   <span className="etiqueta texto-secundario">Categoría</span>
@@ -149,11 +169,19 @@ export function PantallaProductos() {
                 </label>
               ) : null}
               {pestana === 'catalogo' ? (
-                <div className="flex gap-2">
-                  <Boton variante={vista === 'grilla' ? 'primario' : 'secundario'} onClick={() => setVista('grilla')}>
+                <div className="flex gap-2" role="group" aria-label="Vista del catálogo">
+                  <Boton
+                    variante={vista === 'grilla' ? 'primario' : 'secundario'}
+                    aria-pressed={vista === 'grilla'}
+                    onClick={() => setVista('grilla')}
+                  >
                     Grilla
                   </Boton>
-                  <Boton variante={vista === 'lista' ? 'primario' : 'secundario'} onClick={() => setVista('lista')}>
+                  <Boton
+                    variante={vista === 'lista' ? 'primario' : 'secundario'}
+                    aria-pressed={vista === 'lista'}
+                    onClick={() => setVista('lista')}
+                  >
                     Lista
                   </Boton>
                 </div>
@@ -230,6 +258,7 @@ export function PantallaProductos() {
               onNuevo={() => setDialogo({ tipo: 'proveedor', proveedor: null })}
             />
           ) : null}
+          </div>
         </>
       )}
 
@@ -331,7 +360,7 @@ function Tarjeta({
         {producto.estado === 'INACTIVO' ? <p className="text-sm text-[var(--sec)]">Inactivo</p> : null}
         {puedeEditar ? (
           <div className="mt-auto pt-2">
-            <Boton variante="secundario" onClick={onEditar}>
+            <Boton variante="secundario" onClick={onEditar} aria-label={`Editar ${producto.nombre}`}>
               Editar
             </Boton>
           </div>
@@ -377,7 +406,7 @@ function TablaProductos({
               </td>
               {puedeEditar ? (
                 <td className="px-3 py-2">
-                  <Boton variante="fantasma" onClick={() => onEditar(p)}>
+                  <Boton variante="fantasma" onClick={() => onEditar(p)} aria-label={`Editar ${p.nombre}`}>
                     Editar
                   </Boton>
                 </td>
@@ -452,11 +481,11 @@ function Inventario({
                   <td className="px-3 py-2">{formatoBs(p.costo)}</td>
                   <td className="px-3 py-2">
                     <div className="flex flex-wrap gap-1">
-                      <Boton variante="fantasma" onClick={() => onKardex(p)}>
+                      <Boton variante="fantasma" onClick={() => onKardex(p)} aria-label={`Kardex de ${p.nombre}`}>
                         Kardex
                       </Boton>
                       {puedeAjustar ? (
-                        <Boton variante="secundario" onClick={() => onAjuste(p)}>
+                        <Boton variante="secundario" onClick={() => onAjuste(p)} aria-label={`Ajustar stock de ${p.nombre}`}>
                           Ajustar
                         </Boton>
                       ) : null}
@@ -530,7 +559,7 @@ function Compras({
                   {puedeRegistrar ? (
                     <td className="px-3 py-2">
                       {c.estado === 'REGISTRADA' ? (
-                        <Boton variante="fantasma" onClick={() => onAnular(c)}>
+                        <Boton variante="fantasma" onClick={() => onAnular(c)} aria-label={`Anular compra N.º ${c.numero}`}>
                           Anular
                         </Boton>
                       ) : null}
@@ -595,7 +624,7 @@ function Proveedores({
                 </p>
               </div>
               {puedeEditar ? (
-                <Boton variante="secundario" onClick={() => onEditar(p)}>
+                <Boton variante="secundario" onClick={() => onEditar(p)} aria-label={`Editar ${p.razonSocial}`}>
                   Editar
                 </Boton>
               ) : null}

@@ -112,7 +112,7 @@ export function CampoPin({
         inputMode="numeric"
         autoComplete="one-time-code"
         pattern="[0-9]*"
-        className="sr-only"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-0 focus:top-0 focus:z-10 focus:h-11 focus:w-full focus:max-w-xs focus:border-2 focus:border-[var(--pano)] focus:bg-[var(--bg)] focus:px-3 focus:text-[var(--txt)]"
         value={valor}
         maxLength={MAX_PIN}
         disabled={deshabilitado}
@@ -139,6 +139,7 @@ export function CampoPin({
             <button
               key={i}
               type="button"
+              tabIndex={-1}
               className={[
                 'flex h-16 w-14 items-center justify-center border bg-[var(--bg)]',
                 cursor ? 'border-2 border-[var(--pano)]' : 'border border-[var(--linf)]',
@@ -214,7 +215,7 @@ function Tecla({
       disabled={deshabilitado}
       className={[
         'flex min-h-[54px] items-center justify-center border border-[var(--lin)] bg-[var(--ele)]',
-        'cifras-lg font-medium',
+        'cifras-lg font-medium disabled:cursor-not-allowed disabled:opacity-50',
         className,
       ].join(' ')}
       onClick={onClick}

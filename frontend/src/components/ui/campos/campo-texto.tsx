@@ -12,6 +12,8 @@ type PropsCampoTexto = {
   id?: string;
   autoComplete?: string;
   disabled?: boolean;
+  /** Límite real mostrado en HTML (p. ej. si el `onCambio` recorta aparte). */
+  maxLength?: number;
 };
 
 export function CampoTexto({
@@ -23,8 +25,11 @@ export function CampoTexto({
   id,
   autoComplete,
   disabled,
+  maxLength: maxLengthProp,
 }: PropsCampoTexto) {
   const campo = useCampo(variante, valor, onCambio);
+  const maxLength =
+    maxLengthProp !== undefined ? Math.min(maxLengthProp, campo.maxLength) : campo.maxLength;
 
   return (
     <Campo
@@ -35,7 +40,7 @@ export function CampoTexto({
       disabled={disabled}
       autoComplete={autoComplete}
       inputMode={campo.inputMode}
-      maxLength={campo.maxLength}
+      maxLength={maxLength}
       onChange={campo.manejarCambio}
       onPaste={campo.manejarPegado}
     />

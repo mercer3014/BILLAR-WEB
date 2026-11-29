@@ -1,15 +1,16 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import {
   calcularCobroTiempo,
+  crearTarifaSchema,
   type CrearTarifa,
   type TarifaAplicada,
   type TarifaDetalle,
 } from '@taco/shared';
 import { useSesion } from '@/components/providers/contexto-sesion';
 import { Boton } from '@/components/ui/boton';
-import { CampoEntero, CampoMonto, CampoNombre, CampoTexto } from '@/components/ui/campos';
+import { CampoEntero, CampoMonto, CampoTexto } from '@/components/ui/campos';
 import { Dialogo, avisar, confirmar } from '@/components/ui/dialogo';
 import { CLAVE_TARIFAS, useInvalidarAjustes, useTarifas } from '@/hooks/use-ajustes';
 import { cambiarEstadoTarifa, crearTarifa } from '@/services/tarifas.service';
@@ -63,6 +64,10 @@ export function SeccionTarifas() {
   const [dialogo, setDialogo] = useState(false);
   const [borrador, setBorrador] = useState<CrearTarifa>(TARIFA_VACIA);
   const [enviando, setEnviando] = useState(false);
+  const [ediEnterosTarifa, setEdiEnterosTarifa] = useState<Record<string, string>>({});
+  const [erroresTarifa, setErroresTarifa] = useState<Record<string, string>>({});
+  const idHoraInicio = useId();
+  const idHoraFin = useId();
 
   const tarifas = useMemo(() => consulta.data ?? [], [consulta.data]);
 
@@ -106,9 +111,20 @@ export function SeccionTarifas() {
   const guardar = async (e: React.FormEvent) => {
     e.preventDefault();
     if (enviando) return;
+    const parsed = crearTarifaSchema.safeParse(borrador);
+    if (!parsed.success) {
+      const mapa: Record<string, string> = {};
+      for (const issue of parsed.error.issues) {
+        const clave = issue.path.map(String).join('.') || '_';
+        mapa[clave] = issue.message;
+      }
+      setErroresTarifa(mapa);
+      return;
+    }
+    setErroresTarifa({});
     setEnviando(true);
     try {
-      await crearTarifa(borrador);
+      await crearTarifa(parsed.data);
       setDialogo(false);
       setBorrador(TARIFA_VACIA);
       invalidar([CLAVE_TARIFAS]);
@@ -135,7 +151,13 @@ export function SeccionTarifas() {
   return (
     <MarcoAjustes titulo="Tarifas" descripcion="Precios por franja horaria y vista previa del cobro por tiempo.">
       <div className="flex flex-wrap gap-3">
-        <Boton variante="primario" onClick={() => setDialogo(true)}>
+        <Boton
+          variante="primario"
+          onClick={() => {
+            setEdiEnterosTarifa({});
+            setDialogo(true);
+          }}
+        >
           Nueva tarifa
         </Boton>
       </div>
@@ -152,7 +174,11 @@ export function SeccionTarifas() {
                   {t.mesas === 1 ? '' : 's'} · {t.estado === 'ACTIVO' ? 'Activa' : 'Inactiva'}
                 </p>
               </div>
-              <Boton variante="secundario" onClick={() => void alternarEstado(t)}>
+              <Boton
+                variante="secundario"
+                onClick={() => void alternarEstado(t)}
+                aria-label={t.estado === 'ACTIVO' ? `Desactivar tarifa ${t.nombre}` : `Activar tarifa ${t.nombre}`}
+              >
                 {t.estado === 'ACTIVO' ? 'Desactivar' : 'Activar'}
               </Boton>
             </li>
@@ -164,7 +190,7 @@ export function SeccionTarifas() {
       </div>
 
       <div className="border border-[var(--linf)] bg-[var(--ele)] p-4 lg:p-5">
-        <h3 className="titulo-sm mb-3">Simulador de cobro</h3>
+        <h3 className="titulo-md mb-3">Simulador de cobro</h3>
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="flex min-h-[44px] flex-col gap-1 text-sm">
             <span className="etiqueta texto-secundario">Tarifa</span>
@@ -191,7 +217,9 @@ export function SeccionTarifas() {
             </div>
             <div>
               <dt className="text-[var(--sec)]">Monto estimado</dt>
-              <dd className="font-semibold text-[var(--txt)]">{formatoBs(simulacion.monto)}</dd>
+              <dd className="font-semibold text-[var(--txt)]" aria-live="polite">
+                {formatoBs(simulacion.monto)}
+              </dd>
             </div>
             {simulacion.detalle.length > 0 ? (
               <div className="sm:col-span-2">
@@ -217,7 +245,7 @@ export function SeccionTarifas() {
       <Dialogo
         abierto={dialogo}
         titulo="Nueva tarifa"
-        mensaje="La primera franja cubre el horario habitual; luego puedes afinar desde el backend si hace falta."
+        mensaje="Define la modalidad y el precio de la franja inicial."
         onCerrar={() => setDialogo(false)}
         amplio
         acciones={
@@ -231,8 +259,14 @@ export function SeccionTarifas() {
           </>
         }
       >
-        <form id={ID_TARIFA} className="grid gap-4 sm:grid-cols-2" onSubmit={(e) => void guardar(e)}>
-          <CampoNombre etiqueta="Nombre" valor={borrador.nombre} onCambio={(v) => setBorrador((p) => ({ ...p, nombre: v }))} />
+        <form id={ID_TARIFA} noValidate className="grid gap-4 sm:grid-cols-2" onSubmit={(e) => void guardar(e)}>
+          <CampoTexto
+            etiqueta="Nombre"
+            valor={borrador.nombre}
+            onCambio={(v) => setBorrador((p) => ({ ...p, nombre: v }))}
+            mensajeError={erroresTarifa.nombre}
+            disabled={enviando}
+          />
           <label className="flex min-h-[44px] flex-col gap-1 text-sm">
             <span className="etiqueta texto-secundario">Modalidad</span>
             <select
@@ -252,18 +286,27 @@ export function SeccionTarifas() {
           </label>
           <CampoEntero
             etiqueta="Minutos por bloque"
-            valor={String(borrador.minutosBloque)}
-            onCambio={(v) => setBorrador((p) => ({ ...p, minutosBloque: Number(v) || 15 }))}
+            valor={ediEnterosTarifa.bloque ?? String(borrador.minutosBloque)}
+            onCambio={(v) => {
+              setEdiEnterosTarifa((p) => ({ ...p, bloque: v }));
+              if (v.trim() !== '' && !Number.isNaN(Number(v))) setBorrador((p) => ({ ...p, minutosBloque: Number(v) }));
+            }}
           />
           <CampoEntero
             etiqueta="Tolerancia (min)"
-            valor={String(borrador.minutosTolerancia)}
-            onCambio={(v) => setBorrador((p) => ({ ...p, minutosTolerancia: Number(v) || 0 }))}
+            valor={ediEnterosTarifa.tolerancia ?? String(borrador.minutosTolerancia)}
+            onCambio={(v) => {
+              setEdiEnterosTarifa((p) => ({ ...p, tolerancia: v }));
+              if (v.trim() !== '' && !Number.isNaN(Number(v))) setBorrador((p) => ({ ...p, minutosTolerancia: Number(v) }));
+            }}
           />
           <CampoEntero
             etiqueta="Mínimo (min)"
-            valor={String(borrador.minutosMinimo)}
-            onCambio={(v) => setBorrador((p) => ({ ...p, minutosMinimo: Number(v) || 0 }))}
+            valor={ediEnterosTarifa.minimo ?? String(borrador.minutosMinimo)}
+            onCambio={(v) => {
+              setEdiEnterosTarifa((p) => ({ ...p, minimo: v }));
+              if (v.trim() !== '' && !Number.isNaN(Number(v))) setBorrador((p) => ({ ...p, minutosMinimo: Number(v) }));
+            }}
           />
           <CampoMonto etiqueta="Redondeo (Bs)" valor={borrador.redondeo} onCambio={(v) => setBorrador((p) => ({ ...p, redondeo: v ?? 0 }))} />
           {borrador.modalidad === 'PAQUETE' ? (
@@ -284,7 +327,7 @@ export function SeccionTarifas() {
           <div className="sm:col-span-2 border-t border-[var(--lin)] pt-4">
             <p className="etiqueta texto-secundario mb-2">Franja inicial</p>
             <div className="grid gap-3 sm:grid-cols-2">
-              <CampoNombre
+              <CampoTexto
                 etiqueta="Nombre franja"
                 valor={borrador.franjas[0]?.nombre ?? ''}
                 onCambio={(v) =>
@@ -304,26 +347,42 @@ export function SeccionTarifas() {
                   }))
                 }
               />
-              <CampoTexto
-                etiqueta="Desde (HH:mm)"
-                valor={borrador.franjas[0]?.horaInicio ?? '08:00'}
-                onCambio={(v) =>
-                  setBorrador((p) => ({
-                    ...p,
-                    franjas: [{ ...p.franjas[0]!, horaInicio: v }],
-                  }))
-                }
-              />
-              <CampoTexto
-                etiqueta="Hasta (HH:mm)"
-                valor={borrador.franjas[0]?.horaFin ?? '02:00'}
-                onCambio={(v) =>
-                  setBorrador((p) => ({
-                    ...p,
-                    franjas: [{ ...p.franjas[0]!, horaFin: v }],
-                  }))
-                }
-              />
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor={idHoraInicio} className="etiqueta texto-secundario">
+                  Desde
+                </label>
+                <input
+                  id={idHoraInicio}
+                  type="time"
+                  disabled={enviando}
+                  value={borrador.franjas[0]?.horaInicio ?? '08:00'}
+                  onChange={(e) =>
+                    setBorrador((p) => ({
+                      ...p,
+                      franjas: [{ ...p.franjas[0]!, horaInicio: e.target.value }],
+                    }))
+                  }
+                  className="min-h-[44px] w-full border border-[var(--linf)] bg-[var(--bg)] px-3 text-sm text-[var(--txt)]"
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor={idHoraFin} className="etiqueta texto-secundario">
+                  Hasta
+                </label>
+                <input
+                  id={idHoraFin}
+                  type="time"
+                  disabled={enviando}
+                  value={borrador.franjas[0]?.horaFin ?? '02:00'}
+                  onChange={(e) =>
+                    setBorrador((p) => ({
+                      ...p,
+                      franjas: [{ ...p.franjas[0]!, horaFin: e.target.value }],
+                    }))
+                  }
+                  className="min-h-[44px] w-full border border-[var(--linf)] bg-[var(--bg)] px-3 text-sm text-[var(--txt)]"
+                />
+              </div>
             </div>
           </div>
         </form>

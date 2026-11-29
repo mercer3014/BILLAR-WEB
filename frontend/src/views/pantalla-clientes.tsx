@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
+import { useFlechasPestanas } from '@/hooks/use-pestanas-teclado';
 import {
   EVENTOS_CLIENTES,
   EVENTOS_RESERVAS,
@@ -46,6 +47,13 @@ export function PantallaClientes() {
         ? 'clientes'
         : pestanaElegida;
 
+  const idBase = useId();
+  const pestañasVisibles = [
+    ...(puedeVerClientes ? (['clientes'] as const) : []),
+    ...(puedeGestionarReservas ? (['reservas'] as const) : []),
+  ];
+  const onFlechas = useFlechasPestanas(pestañasVisibles, pestanaActiva, setPestanaElegida);
+
   if (!puedeVerClientes && !puedeGestionarReservas) {
     return (
       <div className="flex min-w-0 flex-1 flex-col px-4 py-16 text-center lg:px-6">
@@ -71,9 +79,13 @@ export function PantallaClientes() {
           {puedeVerClientes ? (
             <button
               type="button"
+              id={`${idBase}-tab-clientes`}
               role="tab"
               aria-selected={pestanaActiva === 'clientes'}
+              aria-controls={`${idBase}-panel-clientes`}
+              tabIndex={pestanaActiva === 'clientes' ? 0 : -1}
               onClick={() => setPestanaElegida('clientes')}
+              onKeyDown={onFlechas}
               className={[
                 'min-h-[44px] px-5 text-sm font-semibold',
                 pestanaActiva === 'clientes' ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
@@ -86,9 +98,13 @@ export function PantallaClientes() {
           {puedeGestionarReservas ? (
             <button
               type="button"
+              id={`${idBase}-tab-reservas`}
               role="tab"
               aria-selected={pestanaActiva === 'reservas'}
+              aria-controls={`${idBase}-panel-reservas`}
+              tabIndex={pestanaActiva === 'reservas' ? 0 : -1}
               onClick={() => setPestanaElegida('reservas')}
+              onKeyDown={onFlechas}
               className={[
                 'min-h-[44px] border-l border-[var(--linf)] px-5 text-sm font-semibold first:border-l-0',
                 pestanaActiva === 'reservas' ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
@@ -100,13 +116,21 @@ export function PantallaClientes() {
         </div>
       </div>
 
-      {pestanaActiva === 'clientes' && puedeVerClientes ? (
-        <PanelClientes puedeEditar={puedeEditarClientes} puedeCobrar={puedeCobrarFiado} />
-      ) : null}
+      <div
+        role="tabpanel"
+        id={`${idBase}-panel-${pestanaActiva}`}
+        aria-labelledby={`${idBase}-tab-${pestanaActiva}`}
+        tabIndex={0}
+        className="min-w-0 outline-none"
+      >
+        {pestanaActiva === 'clientes' && puedeVerClientes ? (
+          <PanelClientes puedeEditar={puedeEditarClientes} puedeCobrar={puedeCobrarFiado} />
+        ) : null}
 
-      {pestanaActiva === 'reservas' && puedeGestionarReservas ? (
-        <PanelReservas puedeVerClientes={puedeVerClientes} />
-      ) : null}
+        {pestanaActiva === 'reservas' && puedeGestionarReservas ? (
+          <PanelReservas puedeVerClientes={puedeVerClientes} />
+        ) : null}
+      </div>
     </div>
   );
 }

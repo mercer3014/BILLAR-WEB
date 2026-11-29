@@ -13,6 +13,7 @@ import { Dialogo, avisar } from '@/components/ui/dialogo';
 import { useInvalidarClientesYReservas } from '@/hooks/use-clientes';
 import { useMetodosPago } from '@/hooks/use-cuenta';
 import { cobrarFiadoCliente } from '@/services/clientes.service';
+import { ErrorApiCliente } from '@/services/api';
 import { nuevaClaveIdempotencia } from '@/utils/clave-idempotencia';
 import { formatoBs } from '@/utils/formato';
 
@@ -124,7 +125,8 @@ export function DialogoCobrarFiado({ estadoCuenta, cuentaInicialId = null, onCer
       invalidar();
       onCobrado(resultado);
     } catch (err) {
-      claveRef.current = null;
+      const respondio = err instanceof ErrorApiCliente && err.status < 500;
+      if (respondio) claveRef.current = null;
       invalidar();
       await avisar({
         titulo: 'No se pudo cobrar el fiado',
@@ -265,7 +267,7 @@ export function DialogoCobrarFiado({ estadoCuenta, cuentaInicialId = null, onCer
               disabled={enviando}
             />
             {cambioCalculado > 0 ? (
-              <p className="border border-[var(--lin)] bg-[var(--ele)] px-3 py-2 text-sm">
+              <p className="border border-[var(--lin)] bg-[var(--ele)] px-3 py-2 text-sm" aria-live="polite">
                 Cambio a devolver: <strong className="cifras-md">{formatoBs(cambioCalculado)}</strong>
               </p>
             ) : null}

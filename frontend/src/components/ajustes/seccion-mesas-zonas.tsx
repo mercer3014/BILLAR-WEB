@@ -1,9 +1,9 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import type { CrearMesa, MesaAdministrada, ZonaDetalle } from '@taco/shared';
+import { crearMesaSchema, crearZonaSchema, type CrearMesa, type MesaAdministrada, type ZonaDetalle } from '@taco/shared';
 import { Boton } from '@/components/ui/boton';
-import { CampoCodigo, CampoEntero, CampoNombre, CampoTexto } from '@/components/ui/campos';
+import { CampoCodigo, CampoEntero, CampoTexto } from '@/components/ui/campos';
 import { Dialogo, avisar, confirmar } from '@/components/ui/dialogo';
 import { Insignia } from '@/components/ui/insignia';
 import {
@@ -34,6 +34,8 @@ export function SeccionMesasZonas() {
   const [dialogoMesa, setDialogoMesa] = useState(false);
   const [enviandoZona, setEnviandoZona] = useState(false);
   const [enviandoMesa, setEnviandoMesa] = useState(false);
+  const [erroresZona, setErroresZona] = useState<Record<string, string>>({});
+  const [erroresMesa, setErroresMesa] = useState<Record<string, string>>({});
   const [mesaNueva, setMesaNueva] = useState<Partial<CrearMesa>>({
     codigo: '',
     nombre: '',
@@ -55,14 +57,20 @@ export function SeccionMesasZonas() {
   const crearZonaHandler = async (e: React.FormEvent) => {
     e.preventDefault();
     if (enviandoZona) return;
-    const limpio = nombreZona.trim();
-    if (!limpio) return;
+    const parsed = crearZonaSchema.safeParse({ nombre: nombreZona });
+    if (!parsed.success) {
+      const mapa: Record<string, string> = {};
+      for (const issue of parsed.error.issues) mapa[String(issue.path[0] ?? 'nombre')] = issue.message;
+      setErroresZona(mapa);
+      return;
+    }
+    setErroresZona({});
     setEnviandoZona(true);
     try {
-      await crearZona({ nombre: limpio });
+      await crearZona(parsed.data);
       setNombreZona('');
       invalidar([CLAVE_ZONAS]);
-      await avisar({ titulo: 'Zona creada', mensaje: `Se agregó «${limpio}».` });
+      await avisar({ titulo: 'Zona creada', mensaje: `Se agregó «${parsed.data.nombre}».` });
     } catch (err) {
       await avisar({
         titulo: 'No se creó la zona',
@@ -110,10 +118,18 @@ export function SeccionMesasZonas() {
 
   const guardarMesa = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (enviandoMesa || !mesaNueva.codigo || !mesaNueva.nombre || !mesaNueva.tipoMesaId) return;
+    if (enviandoMesa) return;
+    const parsed = crearMesaSchema.safeParse(mesaNueva);
+    if (!parsed.success) {
+      const mapa: Record<string, string> = {};
+      for (const issue of parsed.error.issues) mapa[String(issue.path[0] ?? '_')] = issue.message;
+      setErroresMesa(mapa);
+      return;
+    }
+    setErroresMesa({});
     setEnviandoMesa(true);
     try {
-      await crearMesa(mesaNueva as CrearMesa);
+      await crearMesa(parsed.data);
       setDialogoMesa(false);
       invalidar([CLAVE_MESAS, CLAVE_ZONAS]);
       await avisar({ titulo: 'Mesa creada', mensaje: 'La mesa ya figura en el salón.' });
@@ -170,7 +186,11 @@ export function SeccionMesasZonas() {
                   {z.mesas} mesa{z.mesas === 1 ? '' : 's'} · {z.estado === 'ACTIVO' ? 'Activa' : 'Inactiva'}
                 </p>
               </div>
-              <Boton variante="secundario" onClick={() => void alternarZona(z)}>
+              <Boton
+                variante="secundario"
+                onClick={() => void alternarZona(z)}
+                aria-label={z.estado === 'ACTIVO' ? `Desactivar zona ${z.nombre}` : `Activar zona ${z.nombre}`}
+              >
                 {z.estado === 'ACTIVO' ? 'Desactivar' : 'Activar'}
               </Boton>
             </li>
@@ -185,7 +205,13 @@ export function SeccionMesasZonas() {
           onSubmit={(e) => void crearZonaHandler(e)}
         >
           <div className="min-w-0 flex-1">
-            <CampoNombre etiqueta="Nueva zona" valor={nombreZona} onCambio={setNombreZona} />
+            <CampoTexto
+              etiqueta="Nueva zona"
+              valor={nombreZona}
+              onCambio={setNombreZona}
+              mensajeError={erroresZona.nombre}
+              disabled={enviandoZona}
+            />
           </div>
           <Boton type="submit" variante="secundario" disabled={enviandoZona} aria-busy={enviandoZona}>
             Agregar zona
@@ -244,8 +270,20 @@ export function SeccionMesasZonas() {
         }
       >
         <form id={ID_MESA_NUEVA} className="grid gap-4 sm:grid-cols-2" onSubmit={(e) => void guardarMesa(e)}>
-          <CampoCodigo etiqueta="Código" valor={mesaNueva.codigo ?? ''} onCambio={(v) => setMesaNueva((p) => ({ ...p, codigo: v }))} />
-          <CampoNombre etiqueta="Nombre" valor={mesaNueva.nombre ?? ''} onCambio={(v) => setMesaNueva((p) => ({ ...p, nombre: v }))} />
+          <CampoCodigo
+            etiqueta="Código"
+            valor={mesaNueva.codigo ?? ''}
+            onCambio={(v) => setMesaNueva((p) => ({ ...p, codigo: v }))}
+            mensajeError={erroresMesa.codigo}
+            disabled={enviandoMesa}
+          />
+          <CampoTexto
+            etiqueta="Nombre"
+            valor={mesaNueva.nombre ?? ''}
+            onCambio={(v) => setMesaNueva((p) => ({ ...p, nombre: v }))}
+            mensajeError={erroresMesa.nombre}
+            disabled={enviandoMesa}
+          />
           <label className="flex min-h-[44px] flex-col gap-1 text-sm sm:col-span-2">
             <span className="etiqueta texto-secundario">Tipo de mesa</span>
             <select

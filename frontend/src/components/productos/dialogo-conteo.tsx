@@ -75,19 +75,29 @@ export function DialogoConteo({ productos, onCerrar }: Props) {
     }
   };
 
+  const cerrarSiLibre = () => {
+    if (!enCurso.current) onCerrar();
+  };
+
   return (
     <Dialogo
       abierto
       amplio
       titulo="Conteo físico"
       mensaje="Escribe lo que hay en la estantería. La diferencia queda en el kardex."
-      onCerrar={onCerrar}
+      onCerrar={cerrarSiLibre}
       acciones={
         <>
-          <Boton variante="fantasma" onClick={onCerrar} disabled={enviando}>
+          <Boton variante="fantasma" onClick={cerrarSiLibre} disabled={enviando}>
             Cancelar
           </Boton>
-          <Boton variante="primario" type="submit" form={ID_FORMULARIO} disabled={enviando || contables.length === 0}>
+          <Boton
+            variante="primario"
+            type="submit"
+            form={ID_FORMULARIO}
+            disabled={enviando || contables.length === 0}
+            aria-busy={enviando}
+          >
             Guardar conteo
           </Boton>
         </>
@@ -96,7 +106,7 @@ export function DialogoConteo({ productos, onCerrar }: Props) {
       {contables.length === 0 ? (
         <p className="text-sm text-[var(--sec)]">No hay productos que controlen stock.</p>
       ) : (
-        <form id={ID_FORMULARIO} className="flex flex-col gap-3" onSubmit={(e) => void enviar(e)}>
+        <form id={ID_FORMULARIO} noValidate className="flex flex-col gap-3" onSubmit={(e) => void enviar(e)}>
           <CampoTexto etiqueta="Buscar" valor={buscar} onCambio={setBuscar} />
           <CampoTexto etiqueta="Observación" valor={observacion} onCambio={setObservacion} variante="textoLibre" />
           {error ? <p className="text-sm text-[var(--ocupada)]">{error}</p> : null}

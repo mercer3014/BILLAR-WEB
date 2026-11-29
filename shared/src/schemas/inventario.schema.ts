@@ -31,6 +31,9 @@ const cantidadPositiva = z.number().int().min(1).max(999_999);
 const cantidadNoNegativa = z.number().int().min(0).max(999_999);
 
 const codigoOpcional = z.union([z.literal(''), codigoSchema]).nullish();
+const codigoBarrasOpcional = z
+  .union([z.literal(''), z.string().trim().regex(/^\d+$/, 'Solo dígitos en el código de barras')])
+  .nullish();
 const textoOpcional = z.union([z.literal(''), textoLibreSchema]).nullish();
 
 export const componenteProductoSchema = z.strictObject({
@@ -41,7 +44,7 @@ export const componenteProductoSchema = z.strictObject({
 export const presentacionProductoSchema = z.strictObject({
   nombre: nombreCosaSchema.pipe(z.string().max(60, 'Máximo 60 caracteres')),
   factor: cantidadPositiva,
-  codigoBarras: codigoOpcional,
+  codigoBarras: codigoBarrasOpcional,
 });
 
 interface Composicion {
@@ -77,7 +80,7 @@ function conReglasDeProducto<T extends z.ZodType<Composicion>>(esquema: T) {
 
 const camposProducto = {
   codigo: codigoSchema,
-  codigoBarras: codigoOpcional,
+  codigoBarras: codigoBarrasOpcional,
   nombre: nombreCosaSchema,
   descripcion: textoOpcional,
   categoriaId: idSchema,
