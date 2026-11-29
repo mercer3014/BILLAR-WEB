@@ -9,7 +9,9 @@ import {
   tienePermiso,
   type CodigoPermiso,
 } from '@taco/shared';
+import { BotonExportarExcel } from '@/components/productos/boton-exportar-excel';
 import { PanelClientes } from '@/components/clientes/panel-clientes';
+import { descargarClientesExcel } from '@/services/exportar.service';
 import { PanelReservas } from '@/components/clientes/panel-reservas';
 import { useSesion } from '@/components/providers/contexto-sesion';
 import { useInvalidarClientesYReservas } from '@/hooks/use-clientes';
@@ -39,6 +41,7 @@ export function PantallaClientes() {
 
   const pestanaInicial: Pestana = puedeVerClientes ? 'clientes' : 'reservas';
   const [pestanaElegida, setPestanaElegida] = useState<Pestana>(pestanaInicial);
+  const [buscarClientes, setBuscarClientes] = useState('');
 
   const pestanaActiva: Pestana =
     pestanaElegida === 'clientes' && !puedeVerClientes
@@ -114,6 +117,9 @@ export function PantallaClientes() {
             </button>
           ) : null}
         </div>
+        {pestanaActiva === 'clientes' && puedeEditarClientes ? (
+          <BotonExportarExcel onExportar={() => descargarClientesExcel({ buscar: buscarClientes.trim() || undefined })} />
+        ) : null}
       </div>
 
       <div
@@ -124,7 +130,12 @@ export function PantallaClientes() {
         className="min-w-0 outline-none"
       >
         {pestanaActiva === 'clientes' && puedeVerClientes ? (
-          <PanelClientes puedeEditar={puedeEditarClientes} puedeCobrar={puedeCobrarFiado} />
+          <PanelClientes
+            puedeEditar={puedeEditarClientes}
+            puedeCobrar={puedeCobrarFiado}
+            buscarSincronizado={buscarClientes}
+            onBuscarSincronizado={setBuscarClientes}
+          />
         ) : null}
 
         {pestanaActiva === 'reservas' && puedeGestionarReservas ? (

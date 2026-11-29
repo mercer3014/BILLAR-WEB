@@ -2,7 +2,9 @@
 
 import { useMemo, useState } from 'react';
 import type { FiltrosBitacora } from '@taco/shared';
+import { BotonExportarExcel } from '@/components/productos/boton-exportar-excel';
 import { Boton } from '@/components/ui/boton';
+import { descargarBitacoraExcel } from '@/services/exportar.service';
 import { useBitacora, useBitacoraOpciones } from '@/hooks/use-ajustes';
 import { formatoFechaHoraCorta } from '@/utils/fecha';
 import { EstadoCarga, EstadoError, MarcoAjustes } from './estado-carga';
@@ -114,10 +116,21 @@ export function SeccionBitacora() {
             onChange={(e) => setBorrador((p) => ({ ...p, hasta: e.target.value }))}
           />
         </label>
-        <div className="flex items-end">
+        <div className="flex flex-wrap items-end gap-2">
           <Boton type="submit" variante="primario" className="w-full !px-4 xl:w-auto">
             Buscar
           </Boton>
+          <BotonExportarExcel
+            onExportar={() =>
+              descargarBitacoraExcel({
+                usuarioId: filtros.usuarioId,
+                accion: filtros.accion,
+                entidad: filtros.entidad,
+                desde: filtros.desde,
+                hasta: filtros.hasta,
+              })
+            }
+          />
         </div>
       </form>
 

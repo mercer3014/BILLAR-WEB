@@ -23,6 +23,11 @@ import {
   useProveedores,
   useUnidades,
 } from '@/hooks/use-inventario';
+import { BotonExportarExcel } from '@/components/productos/boton-exportar-excel';
+import { ExportarCompras } from '@/components/productos/exportar-compras';
+import { ExportarInventario } from '@/components/productos/exportar-inventario';
+import { ExportarProveedores } from '@/components/productos/exportar-proveedores';
+import { descargarProductosExcel } from '@/services/exportar.service';
 import { formatoBs } from '@/utils/formato';
 
 type Pestana = 'catalogo' | 'inventario' | 'compras' | 'proveedores';
@@ -186,6 +191,18 @@ export function PantallaProductos() {
                   </Boton>
                 </div>
               ) : null}
+              {pestana === 'catalogo' && (puedeCatalogo || puedeStock) ? (
+                <BotonExportarExcel
+                  onExportar={() =>
+                    descargarProductosExcel({
+                      buscar: busqueda.trim() || undefined,
+                      categoria: categoriaId || undefined,
+                      estado: 'ACTIVO',
+                      soloBajos: undefined,
+                    })
+                  }
+                />
+              ) : null}
               {pestana === 'catalogo' && puedeCatalogo ? (
                 <>
                   <Boton variante="secundario" onClick={() => setDialogo({ tipo: 'categorias' })}>
@@ -195,6 +212,17 @@ export function PantallaProductos() {
                     Nuevo producto
                   </Boton>
                 </>
+              ) : null}
+              {pestana === 'inventario' && (puedeCatalogo || puedeStock) ? (
+                <ExportarInventario
+                  visible
+                  filtro={{
+                    buscar: busqueda.trim() || undefined,
+                    categoria: undefined,
+                    estado: 'ACTIVO',
+                    soloBajos: undefined,
+                  }}
+                />
               ) : null}
               {pestana === 'inventario' && puedeStock ? (
                 <Boton variante="primario" onClick={() => setDialogo({ tipo: 'conteo' })}>
@@ -531,13 +559,14 @@ function Compras({
   const filas = consulta.data ?? [];
   return (
     <div className="flex flex-col gap-4">
-      {puedeRegistrar ? (
-        <div>
+      <div className="flex flex-wrap gap-2">
+        <ExportarCompras visible={puedeRegistrar} />
+        {puedeRegistrar ? (
           <Boton variante="primario" onClick={onNueva}>
             Nueva compra
           </Boton>
-        </div>
-      ) : null}
+        ) : null}
+      </div>
       {filas.length === 0 ? (
         <Vacio texto="Todavía no hay compras registradas." />
       ) : (
@@ -607,13 +636,14 @@ function Proveedores({
   const filas = consulta.data ?? [];
   return (
     <div className="flex flex-col gap-4">
-      {puedeEditar ? (
-        <div>
+      <div className="flex flex-wrap gap-2">
+        <ExportarProveedores visible={puedeEditar} />
+        {puedeEditar ? (
           <Boton variante="primario" onClick={onNuevo}>
             Nuevo proveedor
           </Boton>
-        </div>
-      ) : null}
+        ) : null}
+      </div>
       {filas.length === 0 ? (
         <Vacio texto="No hay proveedores cargados." />
       ) : (
