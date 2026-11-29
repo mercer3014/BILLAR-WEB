@@ -140,7 +140,7 @@ export function PantallaIngreso() {
 
         <div className="relative z-[1] hidden flex-col gap-8 lg:flex">
           <div className="flex flex-col gap-3">
-            <span className="etiqueta texto-acento">Operación en vivo</span>
+            <span className="etiqueta text-[var(--sobre-foto)]">Operación en vivo</span>
             <h2 className="titulo-xl text-white">
               Cada mesa.
               <br />
@@ -346,8 +346,8 @@ function PanelPin({
           <TarjetaUsuarioPin key={u.usuarioSucursalId} usuario={u} activo={activo === u.usuarioSucursalId} onElegir={() => onElegir(u.usuarioSucursalId)} />
         ))}
       </div>
-      <CampoPin valor={pin} onCambio={onPin} deshabilitado={enviando} />
-      <p className="text-sm leading-snug text-[var(--sec)]">{textoPoliticaBloqueo()}</p>
+      <CampoPin valor={pin} onCambio={onPin} deshabilitado={enviando} onConfirmar={onEntrar} />
+      <p className="text-sm leading-snug text-[var(--sec)]">{textoPoliticaBloqueo('PIN')}</p>
       <Boton variante="primario" altoExtra className="w-full" disabled={enviando} aria-busy={enviando} onClick={onEntrar}>
         <Icono nombre="candado" tamano={20} />
         {enviando ? 'Verificando…' : 'Abrir caja'}

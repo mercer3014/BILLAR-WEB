@@ -21,6 +21,7 @@ export function clasesBoton(variante: VarianteBoton = 'secundario', altoExtra = 
   return [
     'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[var(--radio-chico)] px-5',
     'whitespace-nowrap focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2',
+    'disabled:cursor-not-allowed disabled:opacity-50',
     altoExtra ? 'min-h-[56px] text-base' : 'text-sm',
     estilos[variante],
     className,

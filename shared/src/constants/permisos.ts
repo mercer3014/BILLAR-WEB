@@ -51,6 +51,12 @@ export const PERMISOS = [
 
 export type CodigoPermiso = (typeof PERMISOS)[number]['codigo'];
 
+/** Un permiso está concedido si tiene un valor distinto de vacío y de "false". */
+export function tienePermiso(permisos: Record<string, string>, codigo: CodigoPermiso | (string & {})): boolean {
+  const valor = permisos[codigo];
+  return valor !== undefined && valor !== '' && valor.toLowerCase() !== 'false';
+}
+
 /** Roles con los que nace cada organización (editables después) */
 export const ROLES_INICIALES: Record<'Cajero' | 'Encargado' | 'Dueño', Partial<Record<CodigoPermiso, string>>> = {
   Cajero: {

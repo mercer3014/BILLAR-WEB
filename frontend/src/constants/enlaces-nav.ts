@@ -4,11 +4,10 @@ export type EnlaceNav = {
   href: string;
   etiqueta: string;
   icono: NombreIcono;
-  insignia?: number;
 };
 
 export const enlacesOperacion: EnlaceNav[] = [
-  { href: '/salon', etiqueta: 'Salón', icono: 'salon', insignia: 8 },
+  { href: '/salon', etiqueta: 'Salón', icono: 'salon' },
   { href: '/caja', etiqueta: 'Caja', icono: 'caja' },
   { href: '/productos', etiqueta: 'Productos', icono: 'productos' },
   { href: '/clientes', etiqueta: 'Clientes', icono: 'clientes' },

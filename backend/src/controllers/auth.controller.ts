@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Post, Req, Res } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Post, Req, Res, UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import type { Response } from 'express';
 import { z } from 'zod';
@@ -12,8 +12,11 @@ import {
   type IngresarPin,
 } from '@taco/shared';
 import { Contexto } from '../decorators/contexto.decorator.js';
+import { PermiteClavePendiente } from '../decorators/permite-clave-pendiente.decorator.js';
+import { PermiteOrganizacionInactiva } from '../decorators/permite-organizacion-inactiva.decorator.js';
 import { Publico } from '../decorators/publico.decorator.js';
 import { extraerAgenteUsuario, extraerIp, leerCookieFirmada } from '../guards/autenticacion.guard.js';
+import { ContenidoJsonGuard } from '../guards/contenido-json.guard.js';
 import { ValidacionZod } from '../pipes/validacion-zod.pipe.js';
 import { AuthService } from '../services/auth.service.js';
 import { COOKIE_DISPOSITIVO, COOKIE_SESION, SesionesService } from '../services/sesiones.service.js';
@@ -33,6 +36,7 @@ const cambiarSucursalEstrictoSchema = cambiarSucursalSchema.strict();
  * CAPA CONTROLLER: solo HTTP para autenticación y gestión de sesiones.
  * Valida la entrada con Zod estricto, lee/escribe cookies firmadas y delega la lógica a AuthService.
  */
+@PermiteClavePendiente()
 @Controller('auth')
 export class AuthController {
   constructor(
@@ -85,6 +89,8 @@ export class AuthController {
     return this.auth.listarUsuariosPin(tokenDispositivo);
   }
 
+  @PermiteOrganizacionInactiva()
+  @UseGuards(ContenidoJsonGuard)
   @Post('salir')
   @HttpCode(HttpStatus.NO_CONTENT)
   async salir(@Contexto() ctx: ContextoSolicitud, @Res({ passthrough: true }) res: Response) {

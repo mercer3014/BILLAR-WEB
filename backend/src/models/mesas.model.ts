@@ -23,6 +23,21 @@ const seleccionMesa = {
 
 export type MesaFila = Prisma.MesaGetPayload<{ select: typeof seleccionMesa }>;
 
+/** Lo que tiene pendiente (y lo que ya registró) una mesa en este momento. */
+export interface OcupacionMesa {
+  cuentaAbierta: boolean;
+  partidaEnCurso: boolean;
+  /** Alguna partida registrada alguna vez. */
+  tieneHistorial: boolean;
+}
+
+/** Escrituras disponibles mientras la fila de la mesa está bloqueada. */
+export interface OperacionesMesaBloqueada {
+  /** Devuelve false si la versión ya no coincide. */
+  actualizarConVersion(version: number, data: Prisma.MesaUncheckedUpdateInput): Promise<boolean>;
+  eliminarLogico(): Promise<void>;
+}
+
 /**
  * CAPA MODEL: solo acceso a datos. Sin reglas de negocio, sin HTTP.
  * Toda consulta recibe `sucursalId` y filtra por él (aislamiento entre sucursales).
@@ -52,6 +67,28 @@ export class MesasModel {
       .then((n) => n > 0);
   }
 
+  existeZona(sucursalId: string, zonaId: string): Promise<boolean> {
+    return this.db.zona
+      .count({ where: { id: zonaId, sucursal_id: sucursalId, eliminado_en: null } })
+      .then((n) => n > 0);
+  }
+
+  existeTarifa(sucursalId: string, tarifaId: string): Promise<boolean> {
+    return this.db.tarifa.count({ where: { id: tarifaId, sucursal_id: sucursalId } }).then((n) => n > 0);
+  }
+
+  existeTipoMesa(organizacionId: string, tipoMesaId: string): Promise<boolean> {
+    return this.db.tipoMesa
+      .count({ where: { id: tipoMesaId, organizacion_id: organizacionId } })
+      .then((n) => n > 0);
+  }
+
+  existeImagen(organizacionId: string, imagenId: string): Promise<boolean> {
+    return this.db.archivo
+      .count({ where: { id: imagenId, organizacion_id: organizacionId } })
+      .then((n) => n > 0);
+  }
+
   crear(data: Prisma.MesaUncheckedCreateInput): Promise<MesaFila> {
     return this.db.mesa.create({ data, select: seleccionMesa });
   }
@@ -70,19 +107,55 @@ export class MesasModel {
     return r.count === 0 ? null : this.buscarPorId(sucursalId, id);
   }
 
+  /**
+   * Ejecuta `fn` en una transacción con la fila de la mesa bloqueada (`FOR UPDATE`).
+   * Una cuenta o partida nueva sobre esta mesa debe tomar un candado sobre la misma fila
+   * (clave foránea), así que espera a que termine: la comprobación y la escritura son atómicas.
+   */
+  conMesaBloqueada<T>(
+    sucursalId: string,
+    id: string,
+    fn: (ocupacion: OcupacionMesa, operaciones: OperacionesMesaBloqueada) => Promise<T>,
+  ): Promise<T> {
+    return this.db.$transaction(async (tx) => {
+      await tx.$queryRaw`
+        SELECT id FROM mesa WHERE id = ${id}::uuid AND sucursal_id = ${sucursalId}::uuid FOR UPDATE
+      `;
+      const cuentas = await tx.cuenta.count({
+        where: {
+          sucursal_id: sucursalId,
+          estado: 'ABIERTA',
+          OR: [{ mesa_id: id }, { sesiones_mesa: { some: { mesa_id: id } } }],
+        },
+      });
+      const partidas = await tx.sesionMesa.count({
+        where: { sucursal_id: sucursalId, mesa_id: id, estado: { in: ['EN_JUEGO', 'PAUSADA'] } },
+      });
+      const historial = await tx.sesionMesa.count({ where: { sucursal_id: sucursalId, mesa_id: id } });
+
+      return fn(
+        { cuentaAbierta: cuentas > 0, partidaEnCurso: partidas > 0, tieneHistorial: historial > 0 },
+        {
+          actualizarConVersion: async (version, data) => {
+            const r = await tx.mesa.updateMany({
+              where: { id, sucursal_id: sucursalId, version, eliminado_en: null },
+              data: { ...data, version: { increment: 1 } },
+            });
+            return r.count > 0;
+          },
+          eliminarLogico: async () => {
+            await tx.mesa.updateMany({ where: { id, sucursal_id: sucursalId }, data: { eliminado_en: new Date() } });
+          },
+        },
+      );
+    });
+  }
+
   async ordenar(sucursalId: string, orden: { id: string; orden: number }[]): Promise<void> {
     await this.db.$transaction(
       orden.map((o) =>
         this.db.mesa.updateMany({ where: { id: o.id, sucursal_id: sucursalId }, data: { orden: o.orden } }),
       ),
     );
-  }
-
-  tieneHistorial(id: string): Promise<boolean> {
-    return this.db.sesionMesa.count({ where: { mesa_id: id } }).then((n) => n > 0);
-  }
-
-  async eliminarLogico(sucursalId: string, id: string): Promise<void> {
-    await this.db.mesa.updateMany({ where: { id, sucursal_id: sucursalId }, data: { eliminado_en: new Date() } });
   }
 }

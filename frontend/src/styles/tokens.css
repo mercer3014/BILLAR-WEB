@@ -5,16 +5,18 @@
   --sup: #1c1c1e;
   --ele: #2c2c2e;
   --lin: #3a3a3c;
-  --linf: #48484a;
+  --linf: #68686d;
   --txt: #f5f5f7;
-  --sec: #8e8e93;
-  --pano: #0066ff;
+  --sec: #98989f;
+  --pano: #2b82ff;
   --neon: #ff6b00;
   --libre: #00e35a;
-  --ocupada: #ff1a12;
+  --ocupada: #ff3b30;
   --excedida: #ff6b00;
   --pausada: #0a84ff;
-  --reservada: #a040ff;
+  --reservada: #b56bff;
+  /* Texto sobre foto oscurecida: claro en los dos temas */
+  --sobre-foto: #f5f5f7;
 
   --esp-1: 0.25rem;
   --esp-2: 0.5rem;
@@ -36,13 +38,14 @@
   --sup: #ffffff;
   --ele: #e9e9e6;
   --lin: #d4d4d0;
-  --linf: #bdbdb8;
+  --linf: #8c8c87;
   --txt: #111111;
   --sec: #5c5c60;
-  --neon: #c24e00;
-  --libre: #008f3d;
+  --pano: #0066ff;
+  --neon: #a84200;
+  --libre: #007a33;
   --ocupada: #c41410;
-  --excedida: #c24e00;
+  --excedida: #a84200;
   --pausada: #0066cc;
   --reservada: #7a2ecc;
 

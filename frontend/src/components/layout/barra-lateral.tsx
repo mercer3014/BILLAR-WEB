@@ -7,11 +7,14 @@ import { Insignia } from '@/components/ui/insignia';
 import { Icono } from '@/components/ui/icono';
 import { enlacesOperacion } from '@/constants/enlaces-nav';
 import { useSesion } from '@/components/providers/contexto-sesion';
+import { useResumenBarras } from '@/hooks/use-resumen-barras';
 import { salir } from '@/services/auth.service';
+import { inicialesUsuario } from '@/utils/iniciales';
 
 export function BarraLateral() {
   const ruta = usePathname();
   const { usuario } = useSesion();
+  const mesasEnUso = useResumenBarras()?.metricas.mesasEnUso ?? 0;
   const router = useRouter();
   const queryClient = useQueryClient();
   const iniciales = inicialesUsuario(usuario.usuario.nombre);
@@ -51,9 +54,10 @@ export function BarraLateral() {
           >
             <Icono nombre={enlace.icono} tamano={26} accentuar={activo} />
             <span>{enlace.etiqueta}</span>
-            {enlace.insignia ? (
+            {enlace.href === '/salon' && mesasEnUso > 0 ? (
               <span className="absolute right-3 top-2.5 min-w-4 bg-[var(--ocupada)] px-0.5 text-center text-[10px] font-bold leading-4 text-[var(--bg)]">
-                {enlace.insignia}
+                {mesasEnUso}
+                <span className="sr-only"> mesas en uso</span>
               </span>
             ) : null}
           </Link>
@@ -78,11 +82,4 @@ export function BarraLateral() {
       </div>
     </nav>
   );
-}
-
-function inicialesUsuario(nombre: string): string {
-  const partes = nombre.trim().split(/\s+/).filter(Boolean);
-  if (partes.length === 0) return '?';
-  if (partes.length === 1) return partes[0]!.slice(0, 2).toUpperCase();
-  return `${partes[0]![0] ?? ''}${partes[1]![0] ?? ''}`.toUpperCase();
 }

@@ -1,16 +1,14 @@
 'use client';
 
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { io } from 'socket.io-client';
 import { EVENTOS_SALON } from '@taco/shared';
 import { Boton } from '@/components/ui/boton';
 import { Icono } from '@/components/ui/icono';
 import { TarjetaCompacta } from '@/components/salon/tarjeta-compacta';
-import { TarjetaMesa } from '@/components/salon/tarjeta-mesa';
-import { useSesion } from '@/components/providers/contexto-sesion';
-import { useAhoraServidor } from '@/hooks/use-ahora-servidor';
-import { obtenerSalon } from '@/services/salon.service';
+import { TarjetaMesaViva } from '@/components/salon/tarjeta-mesa-viva';
+import { CLAVE_SALON, useResumenSalon } from '@/hooks/use-resumen-salon';
 import { origenServidor } from '@/services/api';
 import {
   conteosPorEstadoApi,
@@ -18,6 +16,7 @@ import {
   esMesaCompactaApi,
   esMesaGrillaApi,
   iconoPorTipoFiltro,
+  offsetServidorMs,
   tipoFiltroDesdeMesa,
   zonasDesdeMesas,
   type TipoMesaFiltro,
@@ -25,29 +24,26 @@ import {
 
 export function PantallaSalon() {
   const queryClient = useQueryClient();
-  const { actualizarMetricas } = useSesion();
   const [tipoFiltro, setTipoFiltro] = useState<TipoMesaFiltro>('todas');
   const [zonaFiltro, setZonaFiltro] = useState<string>('todas');
   const [sinConexionVivo, setSinConexionVivo] = useState(false);
 
-  const consulta = useQuery({
-    queryKey: ['salon'],
-    queryFn: obtenerSalon,
+  const consulta = useResumenSalon({
+    // Las barras comparten la caché: al entrar se pide de nuevo para no perder cambios previos al socket
+    refetchOnMount: 'always',
     refetchInterval: sinConexionVivo ? 30_000 : false,
   });
 
-  const ahora = useAhoraServidor(consulta.data?.ahoraServidor);
-
-  useEffect(() => {
-    if (!consulta.data) return;
-    actualizarMetricas({ metricas: consulta.data.metricas, turno: consulta.data.turno });
-  }, [consulta.data, actualizarMetricas]);
+  // Con la hora de llegada de la respuesta, una copia en caché no atrasa los cronómetros
+  const desfaseMs = consulta.data
+    ? offsetServidorMs(consulta.data.ahoraServidor, consulta.dataUpdatedAt)
+    : 0;
 
   useEffect(() => {
     const socket = io(`${origenServidor()}/tiempo-real`, { withCredentials: true, autoConnect: true });
 
     const invalidar = () => {
-      void queryClient.invalidateQueries({ queryKey: ['salon'] });
+      void queryClient.invalidateQueries({ queryKey: CLAVE_SALON });
     };
 
     socket.on('connect', () => setSinConexionVivo(false));
@@ -198,7 +194,8 @@ export function PantallaSalon() {
         <div className="salon-grilla grid min-h-0 min-w-0 flex-1 gap-4 min-[1920px]:gap-5">
           {mesasGrillaFiltradas.map((mesa) => (
             <div key={mesa.id} className="min-w-0">
-              <TarjetaMesa mesa={mesa} ahora={ahora} />
+              {/* Sin partida no hay reloj: así un nuevo desfase no redibuja las mesas libres */}
+              <TarjetaMesaViva mesa={mesa} desfaseMs={mesa.partida ? desfaseMs : 0} />
             </div>
           ))}
         </div>
@@ -210,10 +207,14 @@ export function PantallaSalon() {
             <span className="etiqueta shrink-0 text-[var(--sec)]">Salas y mesas de consumo</span>
             <div className="h-px min-w-0 flex-1 bg-[var(--lin)]" aria-hidden />
           </div>
-          <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:gap-4" role="list" aria-label="Salas y consumo">
+          <div
+            className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4"
+            role="list"
+            aria-label="Salas y consumo"
+          >
             {mesasCompactasFiltradas.map((mesa) => (
-              <div key={mesa.id} className="min-w-0 flex-1" role="listitem">
-                <TarjetaCompacta mesa={mesa} ahora={ahora} />
+              <div key={mesa.id} className="flex min-w-0" role="listitem">
+                <TarjetaCompacta mesa={mesa} desfaseMs={mesa.partida ? desfaseMs : 0} />
               </div>
             ))}
           </div>

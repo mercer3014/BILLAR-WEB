@@ -40,6 +40,7 @@ const seleccionUsuarioAuth = {
   bloqueo_permanente: true,
   version_sesion: true,
   eliminado_en: true,
+  organizacion: { select: { estado: true } },
   persona: {
     select: {
       nombres: true,
@@ -77,7 +78,7 @@ const seleccionDispositivo = {
   sucursal_id: true,
   nombre: true,
   estado: true,
-  sucursal: { select: seleccionSucursalResumen },
+  sucursal: { select: { ...seleccionSucursalResumen, organizacion: { select: { estado: true } } } },
 } satisfies Prisma.DispositivoSelect;
 
 const seleccionUsuarioPinPublico = {
@@ -105,6 +106,15 @@ export type DispositivoAuthFila = Prisma.DispositivoGetPayload<{ select: typeof 
 export type UsuarioPinPublicoFila = Prisma.UsuarioSucursalGetPayload<{ select: typeof seleccionUsuarioPinPublico }>;
 export type SucursalActivaFila = Prisma.SucursalGetPayload<{ select: typeof seleccionSucursalResumen }>;
 
+export interface UsuarioBloqueosFila {
+  id: string;
+  intentos_fallidos: number;
+  nivel_bloqueo: number;
+  bloqueado_hasta: Date | null;
+  bloqueo_permanente: boolean;
+  sucursales: Array<{ intentos_pin: number; nivel_bloqueo_pin: number; pin_bloqueado_hasta: Date | null }>;
+}
+
 /**
  * CAPA MODEL: acceso a usuarios, asignaciones por sucursal y dispositivos registrados.
  * Toda operación sobre una sucursal filtra explícitamente por `sucursal_id`.
@@ -113,11 +123,50 @@ export type SucursalActivaFila = Prisma.SucursalGetPayload<{ select: typeof sele
 export class UsuariosModel {
   constructor(private readonly db: PrismaService) {}
 
-  buscarPorCorreo(correo: string): Promise<UsuarioAuthFila | null> {
+  /**
+   * Igualdad exacta sobre el correo en minúsculas (usa el índice `usuario_correo_unico`).
+   * No usar `mode: 'insensitive'`: Prisma lo traduce a ILIKE y `_` actúa como comodín.
+   */
+  async buscarPorCorreo(correo: string): Promise<UsuarioAuthFila | null> {
+    const filas = await this.db.$queryRaw<Array<{ id: string }>>`
+      SELECT id FROM usuario
+      WHERE lower(correo) = ${correo.toLowerCase()} AND eliminado_en IS NULL
+      LIMIT 1
+    `;
+    const id = filas[0]?.id;
+    return id ? this.buscarPorId(id) : null;
+  }
+
+  /** Usuario de la organización con el estado de sus bloqueos (contraseña y PIN de esta sucursal). */
+  buscarBloqueos(organizacionId: string, sucursalId: string, usuarioId: string): Promise<UsuarioBloqueosFila | null> {
     return this.db.usuario.findFirst({
-      where: { correo: { equals: correo, mode: 'insensitive' } },
-      select: seleccionUsuarioAuth,
+      where: { id: usuarioId, organizacion_id: organizacionId, eliminado_en: null },
+      select: {
+        id: true,
+        intentos_fallidos: true,
+        nivel_bloqueo: true,
+        bloqueado_hasta: true,
+        bloqueo_permanente: true,
+        sucursales: {
+          where: { sucursal_id: sucursalId },
+          select: { intentos_pin: true, nivel_bloqueo_pin: true, pin_bloqueado_hasta: true },
+        },
+      },
     });
+  }
+
+  /** Reinicia el bloqueo de contraseña y el del PIN en esta sucursal. */
+  async desbloquear(sucursalId: string, usuarioId: string): Promise<void> {
+    await this.db.$transaction([
+      this.db.usuario.update({
+        where: { id: usuarioId },
+        data: { intentos_fallidos: 0, nivel_bloqueo: 0, bloqueado_hasta: null, bloqueo_permanente: false },
+      }),
+      this.db.usuarioSucursal.updateMany({
+        where: { usuario_id: usuarioId, sucursal_id: sucursalId },
+        data: { intentos_pin: 0, nivel_bloqueo_pin: 0, pin_bloqueado_hasta: null },
+      }),
+    ]);
   }
 
   buscarPorId(usuarioId: string): Promise<UsuarioAuthFila | null> {

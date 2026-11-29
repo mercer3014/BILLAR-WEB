@@ -1,5 +1,6 @@
 import { CanActivate, ExecutionContext, HttpStatus, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { tienePermiso } from '@taco/shared';
 import { ErrorNegocio } from '../errors/error-negocio.js';
 import { CLAVE_PUBLICO } from '../decorators/publico.decorator.js';
 import { CLAVE_PERMISO_REQUERIDO } from '../decorators/requiere.decorator.js';
@@ -36,8 +37,7 @@ export class PermisosGuard implements CanActivate {
 
     if (req.esPropietario) return true;
 
-    const valor = req.contexto.permisos[codigoPermiso];
-    if (valor === undefined || valor === '' || valor.toLowerCase() === 'false') {
+    if (!tienePermiso(req.contexto.permisos, codigoPermiso)) {
       throw new ErrorNegocio('SIN_PERMISO', 'No tienes permiso para esta acción.', HttpStatus.FORBIDDEN);
     }
 

@@ -1,22 +1,36 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
-import { offsetServidorMs } from '@/utils/salon-vista';
+import { useCallback, useMemo, useSyncExternalStore } from 'react';
+import type { PartidaEnCurso } from '@taco/shared';
+import { instanteDeCalculo } from '@/utils/salon-vista';
 
-/** Reloj alineado con el servidor; se recalcula cuando cambia `ahoraServidorIso`. */
-export function useAhoraServidor(ahoraServidorIso: string | undefined): Date {
-  const offsetMs = useMemo(
-    () => (ahoraServidorIso ? offsetServidorMs(ahoraServidorIso) : 0),
-    [ahoraServidorIso],
+// Un solo temporizador para todas las tarjetas; existe mientras alguna lo escuche.
+const oyentes = new Set<() => void>();
+let temporizador: number | undefined;
+
+function suscribirReloj(oyente: () => void): () => void {
+  oyentes.add(oyente);
+  temporizador ??= window.setInterval(() => oyentes.forEach((avisar) => avisar()), 1000);
+  return () => {
+    oyentes.delete(oyente);
+    if (oyentes.size === 0) {
+      window.clearInterval(temporizador);
+      temporizador = undefined;
+    }
+  };
+}
+
+const sinReloj = () => () => {};
+
+/**
+ * Hora del servidor con la que calcular el cobro de una partida. Se revisa cada segundo, pero solo
+ * cambia (y vuelve a dibujar a quien la usa) cuando cambia el minuto cobrable. Sin partida no hay reloj.
+ */
+export function useAhoraServidor(partida: PartidaEnCurso | null, desfaseMs: number): Date {
+  const leer = useCallback(
+    () => (partida ? instanteDeCalculo(partida, Date.now() + desfaseMs) : 0),
+    [partida, desfaseMs],
   );
-  const [ahora, setAhora] = useState(() => new Date());
-
-  useEffect(() => {
-    const id = window.setInterval(() => {
-      setAhora(new Date(Date.now() + offsetMs));
-    }, 1000);
-    return () => window.clearInterval(id);
-  }, [offsetMs]);
-
-  return ahora;
+  const instante = useSyncExternalStore(partida ? suscribirReloj : sinReloj, leer, () => 0);
+  return useMemo(() => new Date(instante), [instante]);
 }

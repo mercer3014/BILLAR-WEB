@@ -1,4 +1,4 @@
-import type { InputHTMLAttributes, ReactNode } from 'react';
+import { useId, type InputHTMLAttributes, type ReactNode } from 'react';
 
 type PropsCampo = InputHTMLAttributes<HTMLInputElement> & {
   etiqueta: string;
@@ -10,7 +10,8 @@ type PropsCampo = InputHTMLAttributes<HTMLInputElement> & {
 };
 
 export function Campo({ etiqueta, mensajeError, adorno, adornoFinal, id, className = '', ...inputProps }: PropsCampo) {
-  const idCampo = id ?? etiqueta.replace(/\s+/g, '-').toLowerCase();
+  const idAutomatico = useId();
+  const idCampo = id ?? idAutomatico;
   const tieneError = Boolean(mensajeError);
 
   return (
@@ -20,7 +21,7 @@ export function Campo({ etiqueta, mensajeError, adorno, adornoFinal, id, classNa
       </label>
       <div
         className={[
-          'flex min-h-[44px] items-center gap-2 border bg-[var(--bg)] px-3 focus-within:border-[var(--pano)] focus-within:outline focus-within:outline-1 focus-within:outline-[var(--pano)]',
+          'flex min-h-[44px] items-center gap-2 border bg-[var(--bg)] px-3 focus-within:border-[var(--pano)] focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--pano)]',
           tieneError ? 'border-[var(--ocupada)]' : 'border-[var(--linf)]',
           className,
         ].join(' ')}
@@ -28,7 +29,7 @@ export function Campo({ etiqueta, mensajeError, adorno, adornoFinal, id, classNa
         {adorno}
         <input
           id={idCampo}
-          className="min-h-[44px] flex-1 border-0 bg-transparent text-[var(--txt)] outline-none"
+          className="min-h-[44px] w-full min-w-0 flex-1 border-0 bg-transparent text-[var(--txt)] outline-none"
           aria-invalid={tieneError}
           aria-describedby={tieneError ? `${idCampo}-error` : undefined}
           {...inputProps}

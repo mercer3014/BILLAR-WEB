@@ -25,6 +25,7 @@ const seleccionSesion = {
       debe_cambiar_clave: true,
       bloqueo_permanente: true,
       version_sesion: true,
+      organizacion: { select: { estado: true } },
       persona: { select: { nombres: true, apellidos: true } },
       sucursales: {
         where: { estado: 'ACTIVO' },

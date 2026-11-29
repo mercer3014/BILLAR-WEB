@@ -106,6 +106,26 @@ export function zonasDesdeMesas(mesas: MesaSalon[]): string[] {
   return [...nombres].sort((a, b) => a.localeCompare(b, 'es'));
 }
 
-export function offsetServidorMs(ahoraServidorIso: string): number {
-  return new Date(ahoraServidorIso).getTime() - Date.now();
+/** Diferencia entre el reloj del servidor y el del equipo, medida cuando llegó la respuesta. */
+export function offsetServidorMs(ahoraServidorIso: string, recibidoEnMs: number): number {
+  return new Date(ahoraServidorIso).getTime() - recibidoEnMs;
+}
+
+/**
+ * Instante para calcular el cobro que se mantiene igual dentro de un mismo minuto cobrable:
+ * jugando, el comienzo del minuto jugado en curso; en pausa (el tiempo no avanza), el minuto de reloj.
+ */
+export function instanteDeCalculo(partida: PartidaEnCurso, ahoraMs: number): number {
+  const pausaAbierta = partida.pausas.find((p) => !p.fin);
+  if (pausaAbierta) {
+    return Math.max(Date.parse(pausaAbierta.inicio), ahoraMs - (ahoraMs % 60_000));
+  }
+  const pausadoMs = partida.pausas.reduce(
+    (suma, p) => suma + (p.fin ? Date.parse(p.fin) - Date.parse(p.inicio) : 0),
+    0,
+  );
+  // Sin recortar a cero: así el resultado es estable aunque el inicio quede por delante del reloj.
+  // (useSyncExternalStore entra en bucle si el valor cambia en cada lectura.)
+  const jugadoMs = ahoraMs - Date.parse(partida.iniciaEn) - pausadoMs;
+  return ahoraMs - (jugadoMs % 60_000);
 }

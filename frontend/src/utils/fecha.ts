@@ -5,7 +5,8 @@
 export const ZONA_LOCAL = 'America/La_Paz';
 
 export function formatoHora(fecha: Date | string, zona: string = ZONA_LOCAL): string {
-  return new Date(fecha).toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: zona });
+  // hourCycle y no hour12:false, que escribe la medianoche como "24:05"
+  return new Date(fecha).toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: zona });
 }
 
 export function formatoFechaHoraCorta(fecha: Date | string, zona: string = ZONA_LOCAL): string {
@@ -15,7 +16,7 @@ export function formatoFechaHoraCorta(fecha: Date | string, zona: string = ZONA_
     month: '2-digit',
     hour: '2-digit',
     minute: '2-digit',
-    hour12: false,
+    hourCycle: 'h23',
     timeZone: zona,
   });
 }

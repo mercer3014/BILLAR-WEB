@@ -45,8 +45,16 @@ export interface SesionValidada {
   esPropietario: boolean;
   esAdminPlataforma: boolean;
   permisos: Record<string, string>;
+  /** Mientras sea true solo se permiten las rutas de `auth/*`. */
+  debeCambiarClave: boolean;
+  organizacionActiva: boolean;
   renovada: boolean;
   expiraEn: Date;
+}
+
+export interface OpcionesValidarSesion {
+  /** false: comprobar sin contar como actividad (revalidación automática del tiempo real). */
+  renovar?: boolean;
 }
 
 /**
@@ -54,6 +62,8 @@ export interface SesionValidada {
  */
 @Injectable()
 export class SesionesService {
+  private readonly oyentesRevocacion: Array<(sesionId: string) => void> = [];
+
   constructor(
     private readonly sesiones: SesionesModel,
     private readonly config: ConfigService,
@@ -114,7 +124,11 @@ export class SesionesService {
    * Valida un token de sesión con ventana deslizante.
    * Devuelve null si la sesión no existe, expiró, fue revocada, la versión cambió o el usuario está inactivo.
    */
-  async validar(token: string, ahora: Date = new Date()): Promise<SesionValidada | null> {
+  async validar(
+    token: string,
+    ahora: Date = new Date(),
+    { renovar = true }: OpcionesValidarSesion = {},
+  ): Promise<SesionValidada | null> {
     if (!token) return null;
 
     const hashToken = hashTokenSha256(token);
@@ -138,7 +152,7 @@ export class SesionesService {
     let expiraEn = sesion.expira_en;
 
     // Actualizar última actividad como máximo una vez por minuto (ventana deslizante)
-    if (ahora.getTime() - sesion.ultima_actividad_en.getTime() >= INTERVALO_ACTUALIZACION_ACTIVIDAD_MS) {
+    if (renovar && ahora.getTime() - sesion.ultima_actividad_en.getTime() >= INTERVALO_ACTUALIZACION_ACTIVIDAD_MS) {
       expiraEn = new Date(ahora.getTime() + minutosSesion * 60_000);
       await this.sesiones.actualizarActividad(sesion.id, ahora, expiraEn);
       renovada = true;
@@ -155,6 +169,9 @@ export class SesionesService {
       esPropietario: sesion.usuario.es_propietario,
       esAdminPlataforma: sesion.usuario.es_admin_plataforma,
       permisos,
+      debeCambiarClave: sesion.usuario.debe_cambiar_clave,
+      // Los administradores de plataforma no tienen organización
+      organizacionActiva: !sesion.usuario.organizacion || sesion.usuario.organizacion.estado === 'ACTIVO',
       renovada,
       expiraEn,
     };
@@ -166,6 +183,12 @@ export class SesionesService {
 
   async revocar(sesionId: string, ahora: Date = new Date()): Promise<void> {
     await this.sesiones.revocar(sesionId, ahora);
+    for (const oyente of this.oyentesRevocacion) oyente(sesionId);
+  }
+
+  /** Avisa cada vez que se revoca una sesión (el tiempo real corta sus sockets). */
+  alRevocar(oyente: (sesionId: string) => void): void {
+    this.oyentesRevocacion.push(oyente);
   }
 
   private esSesionVigente(sesion: SesionConRelaciones, ahora: Date): boolean {
@@ -177,9 +200,11 @@ export class SesionesService {
       return false;
     }
 
+    // El bloqueo por intentos fallidos solo frena ingresos nuevos: no corta sesiones ya abiertas
     if (sesion.usuario.estado !== 'ACTIVO' || sesion.usuario.eliminado_en !== null) return false;
-    if (sesion.usuario.bloqueo_permanente) return false;
     if (sesion.version_sesion !== sesion.usuario.version_sesion) return false;
+    // El PIN solo vale en un dispositivo registrado (ADR-001)
+    if (sesion.metodo === 'PIN' && !sesion.dispositivo_id) return false;
 
     if (sesion.sucursal_id) {
       if (!sesion.sucursal || sesion.sucursal.estado !== 'ACTIVO' || sesion.sucursal.eliminado_en !== null) {

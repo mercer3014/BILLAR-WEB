@@ -13,6 +13,7 @@ import { DispositivosModule } from './modules/dispositivos.module.js';
 import { MesasModule } from './modules/mesas.module.js';
 import { RealtimeModule } from './modules/realtime.module.js';
 import { SalonModule } from './modules/salon.module.js';
+import { UsuariosModule } from './modules/usuarios.module.js';
 
 @Module({
   imports: [
@@ -32,6 +33,7 @@ import { SalonModule } from './modules/salon.module.js';
     MesasModule,
     SalonModule,
     DispositivosModule,
+    UsuariosModule,
   ],
   controllers: [SaludController],
   providers: [

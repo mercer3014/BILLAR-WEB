@@ -3,6 +3,8 @@ import { Reflector } from '@nestjs/core';
 import type { Response } from 'express';
 import type { SolicitudConContexto } from '../types/contexto-solicitud.js';
 import { ErrorNegocio } from '../errors/error-negocio.js';
+import { CLAVE_PERMITE_CLAVE_PENDIENTE } from '../decorators/permite-clave-pendiente.decorator.js';
+import { CLAVE_PERMITE_ORGANIZACION_INACTIVA } from '../decorators/permite-organizacion-inactiva.decorator.js';
 import { CLAVE_PUBLICO } from '../decorators/publico.decorator.js';
 import { COOKIE_SESION, SesionesService } from '../services/sesiones.service.js';
 
@@ -53,6 +55,22 @@ export class AutenticacionGuard implements CanActivate {
       throw new ErrorNegocio('SIN_SUCURSAL', 'Selecciona una sucursal para continuar.', HttpStatus.FORBIDDEN);
     }
 
+    if (!sesion.organizacionActiva && !this.permite(ec, CLAVE_PERMITE_ORGANIZACION_INACTIVA)) {
+      throw new ErrorNegocio(
+        'ORGANIZACION_INACTIVA',
+        'El acceso de tu empresa está suspendido. Contacta al administrador.',
+        HttpStatus.FORBIDDEN,
+      );
+    }
+
+    if (sesion.debeCambiarClave && !this.permite(ec, CLAVE_PERMITE_CLAVE_PENDIENTE)) {
+      throw new ErrorNegocio(
+        'DEBE_CAMBIAR_CLAVE',
+        'Debes cambiar tu contraseña antes de continuar.',
+        HttpStatus.FORBIDDEN,
+      );
+    }
+
     if (sesion.renovada) {
       res.cookie(COOKIE_SESION, token, this.sesiones.opcionesCookieSesion());
     }
@@ -64,6 +82,7 @@ export class AutenticacionGuard implements CanActivate {
       sesionId: sesion.sesionId,
       dispositivoId: sesion.dispositivoId,
       permisos: sesion.permisos,
+      esPropietario: sesion.esPropietario,
       ip: extraerIp(req),
       agenteUsuario: extraerAgenteUsuario(req),
     };
@@ -71,6 +90,10 @@ export class AutenticacionGuard implements CanActivate {
     req.esAdminPlataforma = sesion.esAdminPlataforma;
 
     return true;
+  }
+
+  private permite(ec: ExecutionContext, clave: string): boolean {
+    return this.reflector.getAllAndOverride<boolean>(clave, [ec.getHandler(), ec.getClass()]) === true;
   }
 }
 

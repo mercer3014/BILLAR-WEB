@@ -12,6 +12,8 @@ export interface ContextoSolicitud {
   dispositivoId: string | null;
   /** códigos de permiso → valor ("true", "20", "TODAS") */
   permisos: Record<string, string>;
+  /** El propietario pasa todas las comprobaciones de permisos. */
+  esPropietario?: boolean;
   ip: string | null;
   agenteUsuario: string | null;
 }

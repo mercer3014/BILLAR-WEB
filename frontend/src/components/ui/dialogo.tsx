@@ -24,6 +24,13 @@ type Solicitud = OpcionesDialogo & {
   resolve: (v: boolean) => void;
 };
 
+/** Caja centrada; si el contenido no cabe (teléfono apaisado, zoom) se desplaza dentro del diálogo. */
+const CLASES_CONTENIDO = [
+  'fixed left-1/2 top-1/2 z-50 flex w-[min(100%-2rem,28rem)] -translate-x-1/2 -translate-y-1/2',
+  'max-h-[calc(100dvh-2rem)] flex-col overflow-x-hidden overflow-y-auto overscroll-contain',
+  'rounded-[var(--radio-dialogo)] border border-[var(--linf)] bg-[var(--sup)] shadow-[var(--sombra-dialogo)]',
+].join(' ');
+
 const ColaDialogo = createContext<{
   encolar: (s: Solicitud) => void;
 } | null>(null);
@@ -98,13 +105,11 @@ function DialogoActivo({
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-[rgba(0,0,0,0.72)]" />
         <Dialog.Content
-          className={[
-            'fixed left-1/2 top-1/2 z-50 flex w-[min(100%-2rem,28rem)] -translate-x-1/2 -translate-y-1/2',
-            'flex-col overflow-hidden rounded-[var(--radio-dialogo)] border border-[var(--linf)]',
-            'bg-[var(--sup)] shadow-[var(--sombra-dialogo)]',
-          ].join(' ')}
-          onOpenAutoFocus={() => {
-            if (solicitud.tipo === 'confirmar') refCancelar.current?.focus();
+          className={CLASES_CONTENIDO}
+          onOpenAutoFocus={(e) => {
+            if (solicitud.tipo !== 'confirmar') return;
+            e.preventDefault();
+            refCancelar.current?.focus();
           }}
         >
           <header className="border-b border-[var(--lin)] px-7 py-5">
@@ -140,28 +145,36 @@ export function Dialogo({
   mensaje,
   onCerrar,
   acciones,
+  children,
+  alDevolverFoco,
 }: {
   abierto: boolean;
   titulo: string;
   mensaje: string;
   onCerrar: () => void;
   acciones?: ReactNode;
+  /** Cuerpo del diálogo (por ejemplo, un formulario) */
+  children?: ReactNode;
+  /** Para devolver el foco a un control concreto al cerrar (si quien abrió ya no existe) */
+  alDevolverFoco?: () => void;
 }) {
   return (
     <Dialog.Root open={abierto} onOpenChange={(o) => !o && onCerrar()}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-[rgba(0,0,0,0.72)]" />
         <Dialog.Content
-          className={[
-            'fixed left-1/2 top-1/2 z-50 flex w-[min(100%-2rem,28rem)] -translate-x-1/2 -translate-y-1/2',
-            'flex-col overflow-hidden rounded-[var(--radio-dialogo)] border border-[var(--linf)]',
-            'bg-[var(--sup)] shadow-[var(--sombra-dialogo)]',
-          ].join(' ')}
+          className={CLASES_CONTENIDO}
+          onCloseAutoFocus={(e) => {
+            if (!alDevolverFoco) return;
+            e.preventDefault();
+            alDevolverFoco();
+          }}
         >
           <header className="border-b border-[var(--lin)] px-7 py-5">
             <Dialog.Title className="titulo-lg">{titulo}</Dialog.Title>
             <Dialog.Description className="mt-2 text-sm text-[var(--sec)]">{mensaje}</Dialog.Description>
           </header>
+          {children ? <div className="px-7 py-5">{children}</div> : null}
           {acciones ? (
             <footer className="flex items-center justify-end gap-3 border-t border-[var(--lin)] bg-[var(--ele)] px-7 py-4">
               {acciones}

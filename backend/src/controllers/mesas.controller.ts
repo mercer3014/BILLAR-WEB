@@ -2,6 +2,7 @@ import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, P
 import { z } from 'zod';
 import {
   codigoSchema,
+  ENTERO_MAXIMO,
   estadoFisicoMesaSchema,
   idSchema,
   nombreCosaSchema,
@@ -11,6 +12,7 @@ import {
   type OrdenarMesas,
 } from '@taco/shared';
 import { Contexto } from '../decorators/contexto.decorator.js';
+import { Requiere } from '../decorators/requiere.decorator.js';
 import { ValidacionZod } from '../pipes/validacion-zod.pipe.js';
 import { MesasService } from '../services/mesas.service.js';
 import type { ContextoSolicitud } from '../types/contexto-solicitud.js';
@@ -21,8 +23,10 @@ const recorteImagenEstrictoSchema = z.strictObject({
   zoom: z.number().min(1).max(4),
 });
 
+const colorInsigniaSchema = z.string().regex(/^#[0-9A-Fa-f]{6}$/);
+
 /** Esquemas estrictos en el borde HTTP (rechazan campos desconocidos y usan validadores de campos.schema.ts). */
-const crearMesaEstrictoSchema = z.strictObject({
+export const crearMesaEstrictoSchema = z.strictObject({
   id: idSchema.optional(),
   codigo: codigoSchema.pipe(z.string().max(10, 'Máximo 10 caracteres')),
   nombre: nombreCosaSchema.pipe(z.string().max(60, 'Máximo 60 caracteres')),
@@ -31,23 +35,25 @@ const crearMesaEstrictoSchema = z.strictObject({
   zonaId: idSchema.nullish(),
   tarifaId: idSchema.nullish(),
   capacidad: z.number().int().min(1).max(50).nullish(),
-  colorInsignia: z.string().regex(/^#[0-9A-Fa-f]{6}$/).default('#0B0B0B'),
+  colorInsignia: colorInsigniaSchema.default('#0B0B0B'),
   imagenId: idSchema.nullish(),
   recorteImagen: recorteImagenEstrictoSchema.nullish(),
 });
 
-const actualizarMesaEstrictoSchema = crearMesaEstrictoSchema
+export const actualizarMesaEstrictoSchema = crearMesaEstrictoSchema
   .omit({ id: true })
   .partial()
   .extend({
+    // Sin valor por defecto: un PATCH parcial no debe tocar el color
+    colorInsignia: colorInsigniaSchema.optional(),
     estadoFisico: estadoFisicoMesaSchema.optional(),
-    version: z.number().int().min(1),
+    version: z.number().int().min(1).max(ENTERO_MAXIMO),
   })
   .strict();
 
-const ordenarMesasEstrictoSchema = z.strictObject({
+export const ordenarMesasEstrictoSchema = z.strictObject({
   orden: z
-    .array(z.strictObject({ id: idSchema, orden: z.number().int().min(0) }))
+    .array(z.strictObject({ id: idSchema, orden: z.number().int().min(0).max(ENTERO_MAXIMO) }))
     .min(1)
     .max(500),
 });
@@ -70,11 +76,14 @@ export class MesasController {
     return this.mesas.obtener(ctx, id);
   }
 
+  @Requiere('mesas.editar')
   @Post()
   crear(@Contexto() ctx: ContextoSolicitud, @Body(new ValidacionZod(crearMesaEstrictoSchema)) d: CrearMesa) {
     return this.mesas.crear(ctx, d);
   }
 
+  /** Cambiar la tarifa exige además `tarifas.editar` (lo comprueba el service). */
+  @Requiere('mesas.editar')
   @Patch(':id')
   actualizar(
     @Contexto() ctx: ContextoSolicitud,
@@ -84,12 +93,14 @@ export class MesasController {
     return this.mesas.actualizar(ctx, id, d);
   }
 
+  @Requiere('mesas.editar')
   @Put('orden')
   @HttpCode(204)
   ordenar(@Contexto() ctx: ContextoSolicitud, @Body(new ValidacionZod(ordenarMesasEstrictoSchema)) d: OrdenarMesas) {
     return this.mesas.ordenar(ctx, d);
   }
 
+  @Requiere('mesas.editar')
   @Delete(':id')
   @HttpCode(204)
   eliminar(@Contexto() ctx: ContextoSolicitud, @Param('id', ParseUUIDPipe) id: string) {

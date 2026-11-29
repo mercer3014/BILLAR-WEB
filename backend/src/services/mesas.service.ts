@@ -1,10 +1,14 @@
-import { Injectable } from '@nestjs/common';
-import { EVENTOS_SALON, type ActualizarMesa, type CrearMesa, type OrdenarMesas } from '@taco/shared';
+import { HttpStatus, Injectable } from '@nestjs/common';
+import { EVENTOS_SALON, tienePermiso, type ActualizarMesa, type CrearMesa, type OrdenarMesas } from '@taco/shared';
 import type { ContextoSolicitud } from '../types/contexto-solicitud.js';
 import { ConflictoVersion, ErrorNegocio, NoEncontrado } from '../errors/error-negocio.js';
 import { EventosGateway } from '../gateways/eventos.gateway.js';
+import { Prisma } from '../generated/prisma/client.js';
 import { BitacoraService } from './bitacora.service.js';
 import { MesasModel, type MesaFila } from '../models/mesas.model.js';
+
+/** Referencias a otras tablas que llegan del cliente y hay que comprobar. */
+type ReferenciasMesa = Pick<ActualizarMesa, 'zonaId' | 'tarifaId' | 'tipoMesaId' | 'imagenId'>;
 
 /**
  * CAPA SERVICE: reglas de negocio. Valida, decide, llama al model,
@@ -32,6 +36,7 @@ export class MesasService {
     if (await this.mesas.existeCodigo(ctx.sucursalId, d.codigo)) {
       throw new ErrorNegocio('CODIGO_DUPLICADO', `Ya existe una mesa con el código ${d.codigo}.`);
     }
+    await this.validarReferencias(ctx, d);
     const mesa = await this.mesas.crear({
       ...(d.id ? { id: d.id } : {}),
       sucursal_id: ctx.sucursalId,
@@ -56,10 +61,18 @@ export class MesasService {
 
   async actualizar(ctx: ContextoSolicitud, id: string, d: ActualizarMesa): Promise<MesaFila> {
     const antes = await this.obtener(ctx, id);
+
+    const cambiaTarifa = d.tarifaId !== undefined && d.tarifaId !== (antes.tarifa?.id ?? null);
+    if (cambiaTarifa && !ctx.esPropietario && !tienePermiso(ctx.permisos, 'tarifas.editar')) {
+      throw new ErrorNegocio('SIN_PERMISO', 'No tienes permiso para cambiar la tarifa.', HttpStatus.FORBIDDEN);
+    }
+
     if (d.codigo && d.codigo !== antes.codigo && (await this.mesas.existeCodigo(ctx.sucursalId, d.codigo, id))) {
       throw new ErrorNegocio('CODIGO_DUPLICADO', `Ya existe una mesa con el código ${d.codigo}.`);
     }
-    const despues = await this.mesas.actualizarConVersion(ctx.sucursalId, id, d.version, {
+    await this.validarReferencias(ctx, d);
+
+    const cambios: Prisma.MesaUncheckedUpdateInput = {
       codigo: d.codigo,
       nombre: d.nombre,
       descripcion: d.descripcion,
@@ -69,10 +82,18 @@ export class MesasService {
       capacidad: d.capacidad,
       color_insignia: d.colorInsignia,
       imagen_id: d.imagenId,
-      recorte_imagen: d.recorteImagen ?? undefined,
+      // `null` borra el recorte; si el campo no llega, no se toca
+      recorte_imagen: d.recorteImagen === null ? Prisma.DbNull : d.recorteImagen,
       estado_fisico: d.estadoFisico,
-    });
+    };
+
+    const sacaDeServicio =
+      d.estadoFisico !== undefined && d.estadoFisico !== 'ACTIVA' && d.estadoFisico !== antes.estado_fisico;
+    const despues = sacaDeServicio
+      ? await this.actualizarSiEstaLibre(ctx, id, d.version, cambios)
+      : await this.mesas.actualizarConVersion(ctx.sucursalId, id, d.version, cambios);
     if (!despues) throw new ConflictoVersion();
+
     await this.bitacora.registrar(ctx, {
       modulo: 'mesas', accion: 'actualizar', entidad: 'mesa', entidad_id: id,
       datos_antes: antes as never, datos_despues: despues as never,
@@ -87,16 +108,71 @@ export class MesasService {
     this.tiempoReal.emitir(ctx.sucursalId, EVENTOS_SALON.cambioGeneral, {});
   }
 
-  /** Solo se elimina una mesa sin historial; si tiene partidas, se desactiva. */
+  /** Solo se elimina una mesa sin cuenta abierta y sin historial; si tiene partidas, se desactiva. */
   async eliminar(ctx: ContextoSolicitud, id: string): Promise<void> {
     const mesa = await this.obtener(ctx, id);
-    if (await this.mesas.tieneHistorial(id)) {
-      throw new ErrorNegocio('MESA_CON_HISTORIAL', 'Esta mesa tiene partidas registradas. Desactívala en lugar de eliminarla.');
-    }
-    await this.mesas.eliminarLogico(ctx.sucursalId, id);
+    await this.mesas.conMesaBloqueada(ctx.sucursalId, id, async (ocupacion, operaciones) => {
+      if (ocupacion.cuentaAbierta) throw this.errorCuentaAbierta();
+      if (ocupacion.partidaEnCurso) throw this.errorPartidaEnCurso();
+      if (ocupacion.tieneHistorial) {
+        throw new ErrorNegocio('MESA_CON_HISTORIAL', 'Esta mesa tiene partidas registradas. Desactívala en lugar de eliminarla.');
+      }
+      await operaciones.eliminarLogico();
+    });
     await this.bitacora.registrar(ctx, {
       modulo: 'mesas', accion: 'eliminar', entidad: 'mesa', entidad_id: id, datos_antes: mesa as never,
     });
     this.tiempoReal.emitir(ctx.sucursalId, EVENTOS_SALON.cambioMesa, { mesaId: id });
+  }
+
+  /** Desactivar o poner en mantenimiento oculta la mesa del salón: no puede haber nada pendiente. */
+  private async actualizarSiEstaLibre(
+    ctx: ContextoSolicitud,
+    id: string,
+    version: number,
+    cambios: Prisma.MesaUncheckedUpdateInput,
+  ): Promise<MesaFila | null> {
+    const actualizada = await this.mesas.conMesaBloqueada(ctx.sucursalId, id, async (ocupacion, operaciones) => {
+      if (ocupacion.partidaEnCurso) throw this.errorPartidaEnCurso();
+      if (ocupacion.cuentaAbierta) throw this.errorCuentaAbierta();
+      return operaciones.actualizarConVersion(version, cambios);
+    });
+    return actualizada ? this.mesas.buscarPorId(ctx.sucursalId, id) : null;
+  }
+
+  /** Zona y tarifa deben ser de la sucursal; tipo e imagen, de la organización. */
+  private async validarReferencias(ctx: ContextoSolicitud, d: ReferenciasMesa): Promise<void> {
+    if (d.zonaId && !(await this.mesas.existeZona(ctx.sucursalId, d.zonaId))) {
+      throw this.errorReferencia('La zona no existe en esta sucursal.');
+    }
+    if (d.tarifaId && !(await this.mesas.existeTarifa(ctx.sucursalId, d.tarifaId))) {
+      throw this.errorReferencia('La tarifa no existe en esta sucursal.');
+    }
+    if (d.tipoMesaId && !(await this.mesas.existeTipoMesa(ctx.organizacionId, d.tipoMesaId))) {
+      throw this.errorReferencia('El tipo de mesa no existe.');
+    }
+    if (d.imagenId && !(await this.mesas.existeImagen(ctx.organizacionId, d.imagenId))) {
+      throw this.errorReferencia('La imagen no existe.');
+    }
+  }
+
+  private errorReferencia(mensaje: string): ErrorNegocio {
+    return new ErrorNegocio('REFERENCIA_INVALIDA', mensaje, HttpStatus.UNPROCESSABLE_ENTITY);
+  }
+
+  private errorCuentaAbierta(): ErrorNegocio {
+    return new ErrorNegocio(
+      'MESA_CON_CUENTA_ABIERTA',
+      'Esta mesa tiene una cuenta abierta. Cóbrala o anúlala primero.',
+      HttpStatus.CONFLICT,
+    );
+  }
+
+  private errorPartidaEnCurso(): ErrorNegocio {
+    return new ErrorNegocio(
+      'MESA_CON_PARTIDA',
+      'Esta mesa tiene una partida en curso. Termínala primero.',
+      HttpStatus.CONFLICT,
+    );
   }
 }

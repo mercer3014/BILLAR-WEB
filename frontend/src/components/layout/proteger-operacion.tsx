@@ -50,7 +50,12 @@ export function ProtegerOperacion({ children, pathname }: PropsProtegerOperacion
 
   return (
     <ProveedorSesion usuario={consulta.data}>
-      <LayoutOperacion titulo={tituloDesdeRuta(pathname)}>{children}</LayoutOperacion>
+      <LayoutOperacion
+        titulo={tituloDesdeRuta(pathname)}
+        claveContenido={consulta.data.sucursal?.id ?? 'sin-sucursal'}
+      >
+        {children}
+      </LayoutOperacion>
     </ProveedorSesion>
   );
 }

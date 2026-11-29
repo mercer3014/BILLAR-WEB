@@ -119,6 +119,7 @@ export class AuthService {
     }
 
     // Evaluar bloqueo, verificar contraseña y registrar fallo de forma atómica con SELECT ... FOR UPDATE
+    // Hacia fuera, todo fallo es el mismo 401: un 423 delataría qué correos existen.
     const evaluacion = await this.usuarios.conBloqueoUsuario(usuario.id, async (estadoBloqueo, guardar) => {
       const chequeoBloqueo = verificarBloqueo(estadoBloqueo, ahora);
       if (chequeoBloqueo.bloqueado) {
@@ -130,7 +131,7 @@ export class AuthService {
         : (await this.verificarHash(HASH_FALSO_ARGON2ID, datos.contrasena), false);
 
       if (!claveValida) {
-        const nuevoEstado = registrarIntentoFallido(estadoBloqueo, ahora);
+        const nuevoEstado = registrarIntentoFallido(estadoBloqueo, ahora, 'CONTRASENA');
         await guardar(nuevoEstado);
         return {
           tipo: 'fallido' as const,
@@ -143,6 +144,9 @@ export class AuthService {
     });
 
     if (evaluacion.tipo === 'bloqueado') {
+      // Mismo trabajo que en los demás caminos para no delatar la cuenta por el tiempo.
+      // Va fuera de la transacción para no retener el candado de la fila.
+      await this.verificarHash(HASH_FALSO_ARGON2ID, datos.contrasena);
       await this.intentos.registrar({
         usuario_id: usuario.id,
         identificador: correo,
@@ -160,7 +164,7 @@ export class AuthService {
         ip: meta.ip,
         agenteUsuario: meta.agenteUsuario,
       });
-      throw this.errorCuentaBloqueada(evaluacion.chequeo);
+      throw this.errorCredencialesIncorrectas();
     }
 
     if (evaluacion.tipo === 'fallido') {
@@ -188,9 +192,7 @@ export class AuthService {
           organizacionId: usuario.organizacion_id,
           usuarioId: usuario.id,
           accion: 'bloqueo',
-          descripcion: bloqueoActualizado.permanente
-            ? 'Cuenta bloqueada de forma permanente por intentos fallidos'
-            : `Cuenta bloqueada temporalmente (nivel ${nuevoEstado.nivelBloqueo})`,
+          descripcion: `Cuenta bloqueada temporalmente (nivel ${nuevoEstado.nivelBloqueo})`,
           datosDespues: {
             nivel_bloqueo: nuevoEstado.nivelBloqueo,
             bloqueado_hasta: nuevoEstado.bloqueadoHasta?.toISOString() ?? null,
@@ -199,13 +201,15 @@ export class AuthService {
           ip: meta.ip,
           agenteUsuario: meta.agenteUsuario,
         });
-        throw this.errorCuentaBloqueada(bloqueoActualizado);
       }
 
       throw this.errorCredencialesIncorrectas();
     }
 
     const estadoBloqueo = evaluacion.estadoBloqueo;
+
+    // Después de comprobar la contraseña, para no revelar nada a quien no la conoce
+    this.exigirOrganizacionActiva(usuario.organizacion);
 
     const sucursalesAccesibles = await this.obtenerSucursalesAccesibles(usuario);
     const sucursalObjetivo = this.seleccionarSucursalObjetivo(usuario, sucursalesAccesibles, datos.sucursalId);
@@ -402,7 +406,7 @@ export class AuthService {
           : (await this.verificarHash(HASH_FALSO_ARGON2ID, datos.pin), false);
 
         if (!pinValido) {
-          const nuevoEstado = registrarIntentoFallido(estadoBloqueoPin, ahora);
+          const nuevoEstado = registrarIntentoFallido(estadoBloqueoPin, ahora, 'PIN');
           await guardar(nuevoEstado);
           return {
             tipo: 'fallido' as const,
@@ -498,6 +502,8 @@ export class AuthService {
       throw this.errorCredencialesIncorrectas();
     }
 
+    this.exigirOrganizacionActiva(asignacion.usuario.organizacion);
+
     const { sesion, token } = await this.sesiones.crear(
       {
         usuarioId: asignacion.usuario_id,
@@ -557,6 +563,7 @@ export class AuthService {
         HttpStatus.FORBIDDEN,
       );
     }
+    this.exigirOrganizacionActiva(dispositivo.sucursal.organizacion);
 
     const filas = await this.usuarios.listarUsuariosPinPorSucursal(dispositivo.sucursal_id);
     return filas.map((fila) => {
@@ -604,6 +611,19 @@ export class AuthService {
     datos: CambiarSucursal,
     ahora: Date = new Date(),
   ): Promise<ResultadoIngreso> {
+    const sesionActual = await this.sesiones.buscarMetodoPorId(ctx.sesionId);
+    if (!sesionActual) {
+      throw new ErrorNegocio('SESION_INVALIDA', 'Tu sesión terminó. Vuelve a ingresar.', HttpStatus.UNAUTHORIZED);
+    }
+    // El PIN está atado a su dispositivo y a su sucursal (ADR-001)
+    if (sesionActual.metodo === 'PIN') {
+      throw new ErrorNegocio(
+        'REQUIERE_CONTRASENA',
+        'Para cambiar de sucursal ingresa con tu correo',
+        HttpStatus.FORBIDDEN,
+      );
+    }
+
     const usuario = await this.usuarios.buscarPorId(ctx.usuarioId);
     if (!usuario || usuario.estado !== 'ACTIVO' || usuario.eliminado_en !== null) {
       throw new ErrorNegocio('SESION_INVALIDA', 'Tu sesión terminó. Vuelve a ingresar.', HttpStatus.UNAUTHORIZED);
@@ -620,7 +640,6 @@ export class AuthService {
       );
     }
 
-    const sesionActual = await this.sesiones.buscarMetodoPorId(ctx.sesionId);
     const dispositivoId = sucursalDestino.id === ctx.sucursalId ? ctx.dispositivoId : null;
 
     await this.sesiones.revocar(ctx.sesionId, ahora);
@@ -630,7 +649,7 @@ export class AuthService {
         usuarioId: usuario.id,
         sucursalId: sucursalDestino.id,
         dispositivoId,
-        metodo: sesionActual?.metodo ?? 'CONTRASENA',
+        metodo: sesionActual.metodo,
         versionSesion: usuario.version_sesion,
         ip: ctx.ip,
         agenteUsuario: ctx.agenteUsuario,
@@ -665,6 +684,16 @@ export class AuthService {
       return await argon2.verify(hash, texto);
     } catch {
       return false;
+    }
+  }
+
+  private exigirOrganizacionActiva(organizacion: { estado: string } | null): void {
+    if (organizacion && organizacion.estado !== 'ACTIVO') {
+      throw new ErrorNegocio(
+        'ORGANIZACION_INACTIVA',
+        'El acceso de tu empresa está suspendido. Contacta al administrador.',
+        HttpStatus.FORBIDDEN,
+      );
     }
   }
 

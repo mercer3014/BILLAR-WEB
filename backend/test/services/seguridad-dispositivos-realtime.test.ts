@@ -132,6 +132,8 @@ describe('EventosGateway — autenticación de Socket.IO por cookie firmada', ()
         esPropietario: false,
         esAdminPlataforma: false,
         permisos: {},
+        debeCambiarClave: false,
+        organizacionActiva: true,
         renovada: false,
         expiraEn: new Date(),
       }),

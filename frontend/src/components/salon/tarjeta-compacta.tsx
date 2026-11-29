@@ -2,9 +2,11 @@
 
 import { formatoHora } from '@/utils/fecha';
 import Image from 'next/image';
-import { calcularCobroTiempo, type MesaSalon } from '@taco/shared';
+import { memo } from 'react';
+import { calcularCobroTiempo, type MesaSalon, type PartidaEnCurso } from '@taco/shared';
 import { Chip } from '@/components/ui/chip';
 import { Icono } from '@/components/ui/icono';
+import { useAhoraServidor } from '@/hooks/use-ahora-servidor';
 import { formatoBs } from '@/utils/formato';
 import {
   descripcionMesa,
@@ -27,23 +29,27 @@ const colorEstado: Record<MesaSalon['estado'], string> = {
 
 type PropsTarjetaCompacta = {
   mesa: MesaSalon;
-  ahora: Date;
+  desfaseMs: number;
 };
 
-export function TarjetaCompacta({ mesa, ahora }: PropsTarjetaCompacta) {
+/** Lo único de la tarjeta que depende del reloj: tiempo cobrado más consumo. */
+function MontoPartida({ partida, desfaseMs }: { partida: PartidaEnCurso; desfaseMs: number }) {
+  const ahora = useAhoraServidor(partida, desfaseMs);
+  const r = calcularCobroTiempo(entradaCalculoDesdePartida(partida, ahora));
+  return formatoBs(r.monto + partida.consumo);
+}
+
+export const TarjetaCompacta = memo(function TarjetaCompacta({ mesa, desfaseMs }: PropsTarjetaCompacta) {
   const tipo = tipoFiltroDesdeMesa(mesa);
   const icono = iconoPorTipoFiltro(tipo);
   const estadoUi = estadoMesaUi(mesa.estado);
   let monto = '—';
   let secundario = mesa.descripcion ?? descripcionMesa(mesa);
 
-  if (mesa.partida) {
-    const r = calcularCobroTiempo(entradaCalculoDesdePartida(mesa.partida, ahora));
-    monto = formatoBs(r.monto + mesa.partida.consumo);
-  } else if (mesa.cuentaAbierta) {
+  if (!mesa.partida && mesa.cuentaAbierta) {
     // Mesa de solo consumo: no hay reloj, solo lo que van consumiendo
     monto = formatoBs(mesa.cuentaAbierta.consumo);
-  } else if (mesa.estado === 'RESERVADA' && mesa.reserva) {
+  } else if (!mesa.partida && mesa.estado === 'RESERVADA' && mesa.reserva) {
     monto = mesa.reserva.contacto;
     const inicio = new Date(mesa.reserva.iniciaEn);
     secundario = `${formatoHora(inicio)} · ${mesa.reserva.contacto}`;
@@ -70,8 +76,10 @@ export function TarjetaCompacta({ mesa, ahora }: PropsTarjetaCompacta) {
           <Chip estado={estadoUi} />
         </div>
         {secundario ? <p className="truncate text-sm text-[var(--sec)]">{secundario}</p> : null}
-        <p className="cifras-lg">{monto}</p>
+        <p className="cifras-lg">
+          {mesa.partida ? <MontoPartida partida={mesa.partida} desfaseMs={desfaseMs} /> : monto}
+        </p>
       </div>
     </article>
   );
-}
+});

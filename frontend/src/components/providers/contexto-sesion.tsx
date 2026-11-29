@@ -1,15 +1,10 @@
 'use client';
 
-import { createContext, useContext, useState, type ReactNode } from 'react';
-import type { ResumenSalon, UsuarioActual } from '@taco/shared';
-
-export type MetricasBarra = ResumenSalon['metricas'];
+import { createContext, useContext, useMemo, type ReactNode } from 'react';
+import type { UsuarioActual } from '@taco/shared';
 
 type ContextoSesionValor = {
   usuario: UsuarioActual;
-  metricas?: MetricasBarra;
-  turno?: ResumenSalon['turno'];
-  actualizarMetricas: (datos: Partial<Pick<ResumenSalon, 'metricas' | 'turno'>>) => void;
 };
 
 const ContextoSesion = createContext<ContextoSesionValor | null>(null);
@@ -21,14 +16,7 @@ export function ProveedorSesion({
   usuario: UsuarioActual;
   children: ReactNode;
 }) {
-  const [extra, setExtra] = useState<Partial<Pick<ResumenSalon, 'metricas' | 'turno'>>>({});
-
-  const valor: ContextoSesionValor = {
-    usuario,
-    metricas: extra.metricas,
-    turno: extra.turno,
-    actualizarMetricas: setExtra,
-  };
+  const valor = useMemo<ContextoSesionValor>(() => ({ usuario }), [usuario]);
 
   return <ContextoSesion.Provider value={valor}>{children}</ContextoSesion.Provider>;
 }

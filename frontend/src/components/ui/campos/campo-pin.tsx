@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { CAMPOS, filtrarCampo } from '@taco/shared';
 import { Icono } from '@/components/ui/icono';
 
@@ -10,6 +10,8 @@ type PropsCampoPin = {
   etiqueta?: string;
   valor: string;
   onCambio: (v: string) => void;
+  /** Enviar el PIN: tecla Enter o botón OK */
+  onConfirmar?: () => void;
   longitudObjetivo?: number;
   mensajeError?: string;
   deshabilitado?: boolean;
@@ -20,6 +22,7 @@ export function CampoPin({
   etiqueta = 'PIN',
   valor,
   onCambio,
+  onConfirmar,
   longitudObjetivo = 4,
   mensajeError,
   deshabilitado,
@@ -27,7 +30,9 @@ export function CampoPin({
 }: PropsCampoPin) {
   const [indiceActivo, setIndiceActivo] = useState(0);
   const inputOcultoRef = useRef<HTMLInputElement>(null);
-  const idCampo = 'campo-pin';
+  /** Verdadero si el foco actual se movió con Tab (y no con el ratón o el dedo) */
+  const navegaConTab = useRef(false);
+  const idCampo = useId();
   const idError = `${idCampo}-error`;
 
   const aplicarPin = useCallback(
@@ -53,24 +58,46 @@ export function CampoPin({
 
   useEffect(() => {
     const onKey = (e: globalThis.KeyboardEvent) => {
-      if (deshabilitado) return;
-      if (document.activeElement === inputOcultoRef.current) return;
-      if (e.key >= '0' && e.key <= '9') {
+      if (e.key === 'Tab') navegaConTab.current = true;
+      if (deshabilitado || e.ctrlKey || e.metaKey || e.altKey) return;
+      // Con un diálogo abierto o escribiendo en otro campo, las teclas no son del PIN.
+      // El campo oculto propio queda fuera: tiene su propio manejador.
+      if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
+      const destino = e.target instanceof HTMLElement ? e.target : null;
+      if (destino?.closest('input, textarea, select, [contenteditable="true"]')) return;
+
+      if (/^[0-9]$/.test(e.key)) {
         e.preventDefault();
         agregarDigito(e.key);
       } else if (e.key === 'Backspace') {
         e.preventDefault();
         borrar();
+      } else if (e.key === 'Enter' && onConfirmar && !e.repeat && valor.length > 0) {
+        // Quien llegó con Tab a un botón o enlace espera que Enter lo active. Si el foco quedó ahí
+        // por un clic (una tecla del teclado en pantalla, el usuario elegido), Enter envía el PIN.
+        if (navegaConTab.current && destino?.closest('button, a[href]')) return;
+        e.preventDefault();
+        onConfirmar();
       }
     };
+    const onPuntero = () => {
+      navegaConTab.current = false;
+    };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [agregarDigito, borrar, deshabilitado]);
+    window.addEventListener('pointerdown', onPuntero);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('pointerdown', onPuntero);
+    };
+  }, [agregarDigito, borrar, deshabilitado, onConfirmar, valor]);
 
   const manejarTecladoOculto = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Backspace') {
       e.preventDefault();
       borrar();
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (!e.repeat) onConfirmar?.();
     }
   };
 
@@ -157,7 +184,7 @@ export function CampoPin({
           </Tecla>
           <Tecla
             deshabilitado={deshabilitado}
-            onClick={() => setIndiceActivo(longitudObjetivo - 1)}
+            onClick={() => onConfirmar?.()}
             className="bg-[var(--txt)] font-bold text-[var(--bg)]"
           >
             OK

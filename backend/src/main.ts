@@ -33,7 +33,8 @@ async function iniciar(): Promise<void> {
     }),
   );
 
-  // Rechazar Content-Type distinto de JSON en POST/PATCH/PUT (permite solicitudes sin cuerpo como POST /auth/salir)
+  // Rechazar Content-Type distinto de JSON en POST/PATCH/PUT. Las solicitudes sin cuerpo ni
+  // Content-Type pasan aquí; las rutas que escriben así exigen JSON con ContenidoJsonGuard.
   app.use((req: Request, res: Response, next: NextFunction) => {
     if (!METODOS_CON_CUERPO.has(req.method.toUpperCase())) {
       next();

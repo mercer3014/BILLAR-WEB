@@ -24,7 +24,8 @@ export function yo(): Promise<UsuarioActual> {
 }
 
 export function salir(): Promise<void> {
-  return api<void>('/auth/salir', { method: 'POST' });
+  // El cuerpo vacío hace que se envíe Content-Type: application/json, que la API exige al salir
+  return api<void>('/auth/salir', { method: 'POST', body: {} });
 }
 
 export function cambiarSucursal(datos: CambiarSucursal): Promise<UsuarioActual> {

@@ -71,6 +71,7 @@ function crearUsuario(cambios: Partial<UsuarioAuthFila> = {}): UsuarioAuthFila {
     bloqueo_permanente: false,
     version_sesion: 1,
     eliminado_en: null,
+    organizacion: { estado: 'ACTIVO' },
     persona: { nombres: 'Carlos', apellidos: 'Mendoza' },
     sucursales: [
       {
@@ -90,6 +91,16 @@ function crearUsuario(cambios: Partial<UsuarioAuthFila> = {}): UsuarioAuthFila {
       },
     ],
     ...cambios,
+  };
+}
+
+function crearDispositivo(estadoOrganizacion: 'ACTIVO' | 'INACTIVO' = 'ACTIVO'): DispositivoAuthFila {
+  return {
+    id: DISP_ID,
+    sucursal_id: SUC_1_ID,
+    nombre: 'Caja Principal',
+    estado: 'ACTIVO',
+    sucursal: { ...crearSucursal(), organizacion: { estado: estadoOrganizacion } },
   };
 }
 
@@ -304,7 +315,7 @@ describe('AuthService — ingreso con contraseña', () => {
     );
   });
 
-  it('quinto fallo bloquea la cuenta (423 CUENTA_BLOQUEADA) y registra evento de bloqueo en bitácora', async () => {
+  it('quinto fallo bloquea la cuenta, pero responde el mismo 401 genérico y registra el bloqueo', async () => {
     const { authService, usuariosModel, sesionesModel, intentosModel, bitacoraService } = crearEntornoAuth();
     usuariosModel.buscarPorCorreo.mockResolvedValue(
       crearUsuario({ intentos_fallidos: 4, nivel_bloqueo: 0 }),
@@ -318,9 +329,10 @@ describe('AuthService — ingreso con contraseña', () => {
       ),
     );
 
-    expect(err.codigo).toBe('CUENTA_BLOQUEADA');
-    expect(err.estadoHttp).toBe(HttpStatus.LOCKED);
-    expect(err.message).toBe('Cuenta bloqueada. Intenta en 5 min.');
+    // Un 423 delataría que el correo existe
+    expect(err.codigo).toBe('CREDENCIALES_INCORRECTAS');
+    expect(err.estadoHttp).toBe(HttpStatus.UNAUTHORIZED);
+    expect(err.message).toBe('Credenciales incorrectas.');
 
     const cincoMinDespues = new Date(AHORA.getTime() + 5 * 60_000);
     expect(usuariosModel.actualizarBloqueoContrasena).toHaveBeenCalledWith(USUARIO_ID, {
@@ -338,10 +350,15 @@ describe('AuthService — ingreso con contraseña', () => {
       expect.objectContaining({ modulo: 'auth', accion: 'bloqueo' }),
     );
 
-    // Mientras esté bloqueada, incluso con la clave correcta debe devolver 423
+    // Mientras esté bloqueada, incluso con la clave correcta responde igual y registra el intento
     usuariosModel.buscarPorCorreo.mockResolvedValue(
       crearUsuario({ intentos_fallidos: 0, nivel_bloqueo: 1, bloqueado_hasta: cincoMinDespues }),
     );
+    const espiaVerify = vi.spyOn(
+      authService as unknown as { verificarHash: (hash: string, texto: string) => Promise<boolean> },
+      'verificarHash',
+    );
+    intentosModel.registrar.mockClear();
     const errMientrasBloqueada = await esperarErrorNegocio(
       authService.ingresarConContrasena(
         { correo: 'encargado@eljunte.bo', contrasena: 'ClaveSegura2026' },
@@ -349,9 +366,62 @@ describe('AuthService — ingreso con contraseña', () => {
         new Date(AHORA.getTime() + 60_000),
       ),
     );
-    expect(errMientrasBloqueada.codigo).toBe('CUENTA_BLOQUEADA');
-    expect(errMientrasBloqueada.estadoHttp).toBe(HttpStatus.LOCKED);
-    expect(errMientrasBloqueada.message).toBe('Cuenta bloqueada. Intenta en 4 min.');
+    expect(errMientrasBloqueada.codigo).toBe('CREDENCIALES_INCORRECTAS');
+    expect(errMientrasBloqueada.estadoHttp).toBe(HttpStatus.UNAUTHORIZED);
+    expect(errMientrasBloqueada.message).toBe('Credenciales incorrectas.');
+    expect(intentosModel.registrar).toHaveBeenCalledWith(
+      expect.objectContaining({ exitoso: false, motivo: 'cuenta_bloqueada' }),
+    );
+    // Gasta el mismo tiempo de argon2, pero contra el hash ficticio
+    expect(espiaVerify).toHaveBeenCalledTimes(1);
+    expect(espiaVerify.mock.calls[0][0]).not.toBe(HASH_CLAVE_VALIDA);
+    expect(sesionesModel.crear).not.toHaveBeenCalled();
+  });
+
+  it('correo inexistente y contraseña errónea dan la misma respuesta; el hash ficticio sí se calcula', async () => {
+    const { authService, usuariosModel } = crearEntornoAuth();
+    const ingreso = (correo: string) =>
+      esperarErrorNegocio(authService.ingresarConContrasena({ correo, contrasena: 'ClaveIncorrecta99' }, META, AHORA));
+
+    usuariosModel.buscarPorCorreo.mockResolvedValue(null);
+    const espiaVerify = vi.spyOn(
+      authService as unknown as { verificarHash: (hash: string, texto: string) => Promise<boolean> },
+      'verificarHash',
+    );
+    const inexistente = await ingreso('nadie@eljunte.bo');
+    const hashFicticio = espiaVerify.mock.calls[0][0];
+
+    usuariosModel.buscarPorCorreo.mockResolvedValue(crearUsuario());
+    const erronea = await ingreso('encargado@eljunte.bo');
+
+    expect([inexistente.codigo, inexistente.estadoHttp, inexistente.message]).toEqual([
+      erronea.codigo,
+      erronea.estadoHttp,
+      erronea.message,
+    ]);
+    // Si el hash ficticio estuviera mal formado, argon2 fallaría al instante sin gastar tiempo
+    await expect(argon2.verify(hashFicticio, 'cualquiera')).resolves.toBe(false);
+  });
+
+  it('con la organización inactiva responde 403 solo a quien conoce la contraseña', async () => {
+    const { authService, usuariosModel, sesionesModel } = crearEntornoAuth();
+    usuariosModel.buscarPorCorreo.mockResolvedValue(crearUsuario({ organizacion: { estado: 'INACTIVO' } }));
+
+    const conMala = await esperarErrorNegocio(
+      authService.ingresarConContrasena({ correo: 'encargado@eljunte.bo', contrasena: 'mala' }, META, AHORA),
+    );
+    expect(conMala.estadoHttp).toBe(HttpStatus.UNAUTHORIZED);
+
+    const conBuena = await esperarErrorNegocio(
+      authService.ingresarConContrasena(
+        { correo: 'encargado@eljunte.bo', contrasena: 'ClaveSegura2026' },
+        META,
+        AHORA,
+      ),
+    );
+    expect(conBuena.codigo).toBe('ORGANIZACION_INACTIVA');
+    expect(conBuena.estadoHttp).toBe(HttpStatus.FORBIDDEN);
+    expect(sesionesModel.crear).not.toHaveBeenCalled();
   });
 
   it('usuario inexistente responde el mismo 401 genérico y ejecuta argon2.verify contra hash falso', async () => {
@@ -405,15 +475,20 @@ describe('AuthService — ingreso con PIN y dispositivo registrado', () => {
     );
   });
 
+  it('con la organización inactiva no entrega usuarios PIN', async () => {
+    const { authService, usuariosModel } = crearEntornoAuth();
+    usuariosModel.buscarDispositivoPorHash.mockResolvedValue(crearDispositivo('INACTIVO'));
+
+    const err = await esperarErrorNegocio(authService.listarUsuariosPin('token-dispositivo-valido'));
+
+    expect(err.codigo).toBe('ORGANIZACION_INACTIVA');
+    expect(err.estadoHttp).toBe(HttpStatus.FORBIDDEN);
+    expect(usuariosModel.listarUsuariosPinPorSucursal).not.toHaveBeenCalled();
+  });
+
   it('permite ingreso con PIN desde dispositivo registrado y bloquea al quinto fallo', async () => {
     const { authService, usuariosModel, sesionesModel } = crearEntornoAuth();
-    const dispositivo: DispositivoAuthFila = {
-      id: DISP_ID,
-      sucursal_id: SUC_1_ID,
-      nombre: 'Caja Principal',
-      estado: 'ACTIVO',
-      sucursal: crearSucursal(),
-    };
+    const dispositivo = crearDispositivo();
     const asignacion: UsuarioSucursalPinFila = {
       id: US_SUC_ID,
       usuario_id: USUARIO_ID,
@@ -534,6 +609,34 @@ describe('AuthService — salida y cambio de sucursal', () => {
       expect.objectContaining({ sucursal_id: SUC_2_ID, dispositivo_id: null }),
     );
   });
+
+  it('cambiarSucursal rechaza una sesión PIN sin revocarla ni crear otra', async () => {
+    const { authService, usuariosModel, sesionesModel } = crearEntornoAuth();
+    usuariosModel.buscarPorId.mockResolvedValue(crearUsuario());
+    sesionesModel.buscarResumenPorId.mockResolvedValue({ id: SESION_ID, metodo: 'PIN' });
+
+    const err = await esperarErrorNegocio(
+      authService.cambiarSucursal(
+        {
+          usuarioId: USUARIO_ID,
+          organizacionId: ORG_ID,
+          sucursalId: SUC_1_ID,
+          sesionId: SESION_ID,
+          dispositivoId: DISP_ID,
+          permisos: {},
+          ip: META.ip,
+          agenteUsuario: META.agenteUsuario,
+        },
+        { sucursalId: SUC_2_ID },
+        AHORA,
+      ),
+    );
+
+    expect(err.estadoHttp).toBe(HttpStatus.FORBIDDEN);
+    expect(err.message).toBe('Para cambiar de sucursal ingresa con tu correo');
+    expect(sesionesModel.revocar).not.toHaveBeenCalled();
+    expect(sesionesModel.crear).not.toHaveBeenCalled();
+  });
 });
 
 describe('SesionesService — validación deslizante y sesión vencida', () => {
@@ -560,6 +663,7 @@ describe('SesionesService — validación deslizante y sesión vencida', () => {
         debe_cambiar_clave: false,
         bloqueo_permanente: false,
         version_sesion: 1,
+        organizacion: { estado: 'ACTIVO' },
         persona: { nombres: 'Carlos', apellidos: 'Mendoza' },
         sucursales: [
           {
@@ -606,6 +710,45 @@ describe('SesionesService — validación deslizante y sesión vencida', () => {
       crearSesionFila({ usuario: { ...crearSesionFila().usuario, estado: 'INACTIVO' } }),
     );
     expect(await sesionesService.validar('token-inactivo', AHORA)).toBeNull();
+  });
+
+  it('el bloqueo por intentos fallidos no corta las sesiones ya abiertas', async () => {
+    const { sesionesService, sesionesModel } = crearEntornoAuth();
+    sesionesModel.buscarPorHashToken.mockResolvedValue(
+      crearSesionFila({ usuario: { ...crearSesionFila().usuario, bloqueo_permanente: true } }),
+    );
+
+    expect(await sesionesService.validar('token-ok', AHORA)).not.toBeNull();
+  });
+
+  it('una sesión PIN sin dispositivo es inválida; con su dispositivo activo vale', async () => {
+    const { sesionesService, sesionesModel } = crearEntornoAuth();
+
+    sesionesModel.buscarPorHashToken.mockResolvedValue(crearSesionFila({ metodo: 'PIN', dispositivo_id: null }));
+    expect(await sesionesService.validar('token-pin-suelto', AHORA)).toBeNull();
+
+    sesionesModel.buscarPorHashToken.mockResolvedValue(
+      crearSesionFila({
+        metodo: 'PIN',
+        dispositivo_id: DISP_ID,
+        dispositivo: { id: DISP_ID, sucursal_id: SUC_1_ID, estado: 'ACTIVO' },
+      }),
+    );
+    expect(await sesionesService.validar('token-pin', AHORA)).not.toBeNull();
+  });
+
+  it('informa organización inactiva y cambio de clave pendiente, y puede validar sin renovar', async () => {
+    const { sesionesService, sesionesModel } = crearEntornoAuth();
+    sesionesModel.buscarPorHashToken.mockResolvedValue(
+      crearSesionFila({
+        usuario: { ...crearSesionFila().usuario, debe_cambiar_clave: true, organizacion: { estado: 'INACTIVO' } },
+      }),
+    );
+
+    const sesion = await sesionesService.validar('token-ok', AHORA, { renovar: false });
+
+    expect(sesion).toMatchObject({ debeCambiarClave: true, organizacionActiva: false, renovada: false });
+    expect(sesionesModel.actualizarActividad).not.toHaveBeenCalled();
   });
 
   it('renueva la ventana deslizante como máximo una vez por minuto', async () => {
@@ -709,8 +852,8 @@ describe('Bloqueo concurrente atómico (SELECT ... FOR UPDATE)', () => {
     };
   }
 
-  it('20 intentos simultáneos con clave mala bloquean al usuario en nivel 1 y nunca cuentan más de 5 fallos por nivel', async () => {
-    const { authService, usuariosModel, sesionesModel } = crearEntornoAuth();
+  it('20 intentos simultáneos con clave mala bloquean al usuario en nivel 1 y nunca cuentan más de 5 fallos por nivel', { timeout: 20_000 }, async () => {
+    const { authService, usuariosModel, sesionesModel, intentosModel } = crearEntornoAuth();
     const filaUsuario = crearUsuario({
       intentos_fallidos: 0,
       nivel_bloqueo: 0,
@@ -759,11 +902,12 @@ describe('Bloqueo concurrente atómico (SELECT ... FOR UPDATE)', () => {
       return (r as PromiseRejectedResult).reason as ErrorNegocio;
     });
 
-    const rechazados401 = errores.filter((e) => e.estadoHttp === HttpStatus.UNAUTHORIZED);
-    const bloqueados423 = errores.filter((e) => e.estadoHttp === HttpStatus.LOCKED);
-
-    expect(rechazados401).toHaveLength(4);
-    expect(bloqueados423).toHaveLength(16);
+    // Hacia fuera las 20 respuestas son iguales; por dentro solo 5 cuentan como fallo
+    expect(errores.filter((e) => e.estadoHttp === HttpStatus.UNAUTHORIZED)).toHaveLength(20);
+    const motivos = intentosModel.registrar.mock.calls.map((c) => c[0].motivo);
+    expect(motivos.filter((m) => m === 'credenciales_incorrectas')).toHaveLength(4);
+    expect(motivos.filter((m) => m === 'bloqueo_activado')).toHaveLength(1);
+    expect(motivos.filter((m) => m === 'cuenta_bloqueada')).toHaveLength(15);
     expect(escriturasFallo).toBe(5);
     expect(estadoEnBase.nivelBloqueo).toBe(1);
     expect(estadoEnBase.intentosFallidos).toBe(0);
@@ -793,13 +937,7 @@ describe('Bloqueo concurrente atómico (SELECT ... FOR UPDATE)', () => {
 
   it('20 intentos simultáneos con PIN malo bloquean usuario_sucursal en nivel 1 con máximo 5 fallos', async () => {
     const { authService, usuariosModel } = crearEntornoAuth();
-    const dispositivo: DispositivoAuthFila = {
-      id: DISP_ID,
-      sucursal_id: SUC_1_ID,
-      nombre: 'Caja Principal',
-      estado: 'ACTIVO',
-      sucursal: crearSucursal(),
-    };
+    const dispositivo = crearDispositivo();
     const asignacionBase: UsuarioSucursalPinFila = {
       id: US_SUC_ID,
       usuario_id: USUARIO_ID,
