@@ -208,7 +208,7 @@ export function PantallaProductos() {
             filtrados.length === 0 ? (
               <Vacio texto="No hay productos con ese filtro." />
             ) : vista === 'grilla' ? (
-              <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
+              <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8">
                 {filtrados.map((p) => (
                   <li key={p.id}>
                     <Tarjeta
@@ -313,11 +313,11 @@ function Vacio({ texto }: { texto: string }) {
 
 function Foto({ url, nombre }: { url: string | null; nombre: string }) {
   if (!url) {
-    return <div className="aspect-[4/3] bg-[var(--ele)]" aria-hidden="true" />;
+    return <div className="h-[110px] bg-[var(--ele)]" aria-hidden="true" />;
   }
   const src = url.startsWith('/') ? url : url;
   return (
-    <div className="relative aspect-[4/3]">
+    <div className="relative h-[110px]">
       <Image src={src} alt={nombre} fill sizes="(min-width: 1440px) 15vw, 25vw" className="object-cover" />
     </div>
   );

@@ -149,7 +149,7 @@ export function DialogoProducto({ ficha, categorias, unidades, productos, onCerr
   return (
     <Dialogo
       abierto
-      amplio
+      extraAncho
       titulo={ficha ? 'Editar producto' : 'Nuevo producto'}
       mensaje={ficha ? `${ficha.codigo} · versión ${ficha.version}` : 'El código es único en esta sucursal.'}
       onCerrar={cerrarSiLibre}
@@ -178,7 +178,7 @@ export function DialogoProducto({ ficha, categorias, unidades, productos, onCerr
       <form
         id={ID_FORMULARIO}
         noValidate
-        className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(200px,240px)_1fr] lg:gap-6"
+        className="grid grid-cols-1 gap-4 md:grid-cols-[200px_1fr] md:gap-6"
         onSubmit={(e) => void enviar(e)}
       >
         <SelectorImagen
@@ -192,10 +192,10 @@ export function DialogoProducto({ ficha, categorias, unidades, productos, onCerr
           }}
         />
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
-        <div className="sm:col-span-1 lg:col-span-1">
+        <div className="sm:col-span-1 lg:col-span-2">
         <CampoCodigo etiqueta="Código" valor={codigo} onCambio={setCodigo} mensajeError={errores.codigo} disabled={enviando} />
         </div>
-        <div className="sm:col-span-1 lg:col-span-1">
+        <div className="sm:col-span-1 lg:col-span-4">
         <CampoCodigoBarras
           etiqueta="Código de barras"
           valor={codigoBarras}

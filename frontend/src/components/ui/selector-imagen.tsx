@@ -1,5 +1,6 @@
 'use client';
 
+import { Icono } from '@/components/ui/icono';
 import Image from 'next/image';
 import { useQuery } from '@tanstack/react-query';
 import { useId, useState } from 'react';
@@ -119,51 +120,60 @@ export function SelectorImagen({
         />
       </label>
 
+      {/* Galerías plegadas: no alargan el formulario hasta que el usuario las abre */}
+      <details className="group border border-[var(--lin)]">
+        <summary className="flex min-h-[40px] cursor-pointer list-none items-center justify-between px-3 text-sm font-semibold">
+          Elegir de la galería
+          <Icono nombre="chevron-abajo" tamano={16} className="text-[var(--sec)] group-open:rotate-180" />
+        </summary>
+        <div className="flex max-h-56 flex-col gap-3 overflow-y-auto border-t border-[var(--lin)] p-3">
       <fieldset className="flex flex-col gap-2 border-0 p-0">
-        <legend className="etiqueta texto-secundario mb-1">Galería</legend>
-        <div className="flex flex-wrap gap-2">
-          {demo.map((d) => (
-            <button
-              key={d.ruta}
-              type="button"
-              aria-pressed={urlActual === d.ruta}
-              disabled={deshabilitado}
-              className={[
-                'relative h-14 w-14 border',
-                urlActual === d.ruta ? 'border-[var(--neon)]' : 'border-[var(--linf)]',
-              ].join(' ')}
-              onClick={() => elegirDemo(d)}
-              title={d.etiqueta}
-            >
-              <Image src={d.ruta} alt={d.etiqueta} fill sizes="56px" className="object-cover" />
-            </button>
-          ))}
-        </div>
-      </fieldset>
-
-      {misImagenes && misImagenes.length > 0 ? (
-        <fieldset className="flex flex-col gap-2 border-0 p-0">
-          <legend className="etiqueta texto-secundario mb-1">Mis imágenes</legend>
+          <legend className="etiqueta texto-secundario mb-1">Galería</legend>
           <div className="flex flex-wrap gap-2">
-            {misImagenes.map((m) => (
+            {demo.map((d) => (
               <button
-                key={m.id}
+                key={d.ruta}
                 type="button"
-                aria-pressed={imagenId === m.id}
+                aria-pressed={urlActual === d.ruta}
                 disabled={deshabilitado}
                 className={[
                   'relative h-14 w-14 border',
-                  imagenId === m.id ? 'border-[var(--neon)]' : 'border-[var(--linf)]',
+                  urlActual === d.ruta ? 'border-[var(--neon)]' : 'border-[var(--linf)]',
                 ].join(' ')}
-                onClick={() => onCambio(m.id, m.imagenUrl)}
-                title={m.nombreOriginal ?? 'Subida'}
+                onClick={() => elegirDemo(d)}
+                title={d.etiqueta}
               >
-                <ImagenArchivo url={m.imagenUrl} alt="" />
+                <Image src={d.ruta} alt={d.etiqueta} fill sizes="56px" className="object-cover" />
               </button>
             ))}
           </div>
         </fieldset>
-      ) : null}
+  
+        {misImagenes && misImagenes.length > 0 ? (
+          <fieldset className="flex flex-col gap-2 border-0 p-0">
+            <legend className="etiqueta texto-secundario mb-1">Mis imágenes</legend>
+            <div className="flex flex-wrap gap-2">
+              {misImagenes.map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  aria-pressed={imagenId === m.id}
+                  disabled={deshabilitado}
+                  className={[
+                    'relative h-14 w-14 border',
+                    imagenId === m.id ? 'border-[var(--neon)]' : 'border-[var(--linf)]',
+                  ].join(' ')}
+                  onClick={() => onCambio(m.id, m.imagenUrl)}
+                  title={m.nombreOriginal ?? 'Subida'}
+                >
+                  <ImagenArchivo url={m.imagenUrl} alt="" />
+                </button>
+              ))}
+            </div>
+          </fieldset>
+        ) : null}
+        </div>
+      </details>
 
       {urlActual ? (
         <Boton variante="fantasma" disabled={deshabilitado || cargando} onClick={() => onCambio(null, null)}>
