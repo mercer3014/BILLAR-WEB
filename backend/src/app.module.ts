@@ -17,7 +17,10 @@ import { MetodosPagoModule } from './modules/metodos-pago.module.js';
 import { ProductosModule } from './modules/productos.module.js';
 import { RealtimeModule } from './modules/realtime.module.js';
 import { SalonModule } from './modules/salon.module.js';
+import { SucursalesModule } from './modules/sucursales.module.js';
+import { TarifasModule } from './modules/tarifas.module.js';
 import { UsuariosModule } from './modules/usuarios.module.js';
+import { ZonasModule } from './modules/zonas.module.js';
 
 @Module({
   imports: [
@@ -42,6 +45,9 @@ import { UsuariosModule } from './modules/usuarios.module.js';
     CajaModule,
     ProductosModule,
     MetodosPagoModule,
+    SucursalesModule,
+    ZonasModule,
+    TarifasModule,
   ],
   controllers: [SaludController],
   providers: [
