@@ -9,12 +9,15 @@ import { LimiteSolicitudesGuard } from './guards/limite-solicitudes.guard.js';
 import { AuthModule } from './modules/auth.module.js';
 import { BitacoraModule } from './modules/bitacora.module.js';
 import { CajaModule } from './modules/caja.module.js';
+import { ComprasModule } from './modules/compras.module.js';
 import { CuentasModule } from './modules/cuentas.module.js';
 import { DatabaseModule } from './modules/database.module.js';
 import { DispositivosModule } from './modules/dispositivos.module.js';
+import { InventarioModule } from './modules/inventario.module.js';
 import { MesasModule } from './modules/mesas.module.js';
 import { MetodosPagoModule } from './modules/metodos-pago.module.js';
 import { ProductosModule } from './modules/productos.module.js';
+import { ProveedoresModule } from './modules/proveedores.module.js';
 import { RealtimeModule } from './modules/realtime.module.js';
 import { SalonModule } from './modules/salon.module.js';
 import { UsuariosModule } from './modules/usuarios.module.js';
@@ -41,6 +44,9 @@ import { UsuariosModule } from './modules/usuarios.module.js';
     CuentasModule,
     CajaModule,
     ProductosModule,
+    InventarioModule,
+    ComprasModule,
+    ProveedoresModule,
     MetodosPagoModule,
   ],
   controllers: [SaludController],

@@ -92,10 +92,26 @@ const seleccionMesaParaAbrir = {
 const seleccionProductoVenta = {
   id: true,
   nombre: true,
+  tipo: true,
   precio_venta: true,
   costo_promedio: true,
   controla_stock: true,
   stock_actual: true,
+  componentes: {
+    select: {
+      cantidad: true,
+      componente: {
+        select: {
+          id: true,
+          nombre: true,
+          tipo: true,
+          costo_promedio: true,
+          controla_stock: true,
+          stock_actual: true,
+        },
+      },
+    },
+  },
 } satisfies Prisma.ProductoSelect;
 
 export type CuentaFila = Prisma.CuentaGetPayload<{ select: typeof seleccionCuenta }>;
@@ -145,10 +161,10 @@ export interface OperacionesCuenta {
   crearItem(datos: SinSucursal<Prisma.ItemCuentaUncheckedCreateInput>): Promise<{ id: string }>;
   /** Devuelve false si el ítem ya no estaba activo. */
   anularItem(itemId: string, datos: { usuarioId: string; fecha: Date; motivo: string }): Promise<boolean>;
-  /** Salida de inventario que generó un ítem, si controlaba stock. */
-  salidaDeItem(
+  /** Salidas de inventario que generó un ítem (una por componente, si es combo o preparado). */
+  salidasDeItem(
     itemId: string,
-  ): Promise<{ producto_id: string; cantidad: Prisma.Decimal; costo_unitario: Prisma.Decimal } | null>;
+  ): Promise<{ producto_id: string; cantidad: Prisma.Decimal; costo_unitario: Prisma.Decimal }[]>;
   crearMovimientoInventario(datos: SinSucursal<Prisma.MovimientoInventarioUncheckedCreateInput>): Promise<void>;
 
   buscarSesion(sesionId: string): Promise<SesionResumen | null>;
@@ -325,10 +341,11 @@ function operaciones(tx: Prisma.TransactionClient, sucursalId: string): Operacio
       return r.count > 0;
     },
 
-    salidaDeItem(itemId) {
-      return tx.movimientoInventario.findFirst({
+    salidasDeItem(itemId) {
+      return tx.movimientoInventario.findMany({
         where: { sucursal_id: sucursalId, tipo: 'VENTA', referencia_tipo: 'item_cuenta', referencia_id: itemId },
         select: { producto_id: true, cantidad: true, costo_unitario: true },
+        orderBy: { fecha: 'asc' },
       });
     },
 

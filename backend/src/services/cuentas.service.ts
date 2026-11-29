@@ -14,7 +14,7 @@ import {
 import { ErrorNegocio, NoEncontrado } from '../errors/error-negocio.js';
 import { EventosGateway } from '../gateways/eventos.gateway.js';
 import { Prisma } from '../generated/prisma/client.js';
-import { CuentasModel, type CuentaFila, type OperacionesCuenta } from '../models/cuentas.model.js';
+import { CuentasModel, type CuentaFila, type OperacionesCuenta, type ProductoVentaFila } from '../models/cuentas.model.js';
 import type { ContextoSolicitud } from '../types/contexto-solicitud.js';
 import { BitacoraService } from './bitacora.service.js';
 
@@ -104,18 +104,23 @@ export class CuentasService {
       if (!producto) throw new NoEncontrado('El producto');
 
       const cantidad = new Prisma.Decimal(d.cantidad);
-      let saldoStock: Prisma.Decimal | null = null;
-      if (producto.controla_stock) {
-        saldoStock = await op.descontarStock(producto.id, cantidad);
-        if (!saldoStock) {
+      // Un combo o preparado no descuenta su propia ficha: salen los componentes.
+      const lineas = agruparLineas(await lineasDeSalida(op, producto, cantidad, new Set()));
+      const descontadas: { linea: LineaSalida; saldo: Prisma.Decimal }[] = [];
+      for (const linea of lineas) {
+        const saldo = await op.descontarStock(linea.productoId, linea.cantidad);
+        if (!saldo) {
           throw new ErrorNegocio(
             'SIN_STOCK',
-            `No hay stock suficiente de ${producto.nombre}. Quedan ${Number(producto.stock_actual)}.`,
+            `No hay stock suficiente de ${linea.nombre}. Quedan ${Number(linea.stockVisible)}.`,
             HttpStatus.CONFLICT,
           );
         }
+        descontadas.push({ linea, saldo });
       }
 
+      const compuesto = producto.tipo === 'COMBO' || producto.tipo === 'PREPARADO';
+      const costoUnitario = compuesto ? costoDeLineas(descontadas, cantidad) : producto.costo_promedio;
       const subtotal = producto.precio_venta.mul(cantidad).toDecimalPlaces(2);
       const item = await op.crearItem({
         cuenta_id: cuentaId,
@@ -124,18 +129,18 @@ export class CuentasService {
         descripcion: producto.nombre,
         cantidad,
         precio_unitario: producto.precio_venta,
-        costo_unitario: producto.costo_promedio,
+        costo_unitario: costoUnitario,
         subtotal,
         agregado_por_id: ctx.usuarioId,
         agregado_en: ahora,
       });
-      if (saldoStock) {
+      for (const { linea, saldo } of descontadas) {
         await op.crearMovimientoInventario({
-          producto_id: producto.id,
+          producto_id: linea.productoId,
           tipo: 'VENTA',
-          cantidad: cantidad.neg(),
-          costo_unitario: producto.costo_promedio,
-          saldo_resultante: saldoStock,
+          cantidad: linea.cantidad.neg(),
+          costo_unitario: linea.costo,
+          saldo_resultante: saldo,
           referencia_tipo: 'item_cuenta',
           referencia_id: item.id,
           usuario_id: ctx.usuarioId,
@@ -174,9 +179,9 @@ export class CuentasService {
       const anulado = await op.anularItem(itemId, { usuarioId: ctx.usuarioId, fecha: ahora, motivo: d.motivo });
       if (!anulado) throw new NoEncontrado('El ítem activo');
 
-      // Se devuelve lo que salió, según el kardex: la configuración del producto pudo cambiar
-      const salida = await op.salidaDeItem(itemId);
-      if (salida) {
+      // Se devuelve lo que salió, según el kardex: un combo puede haber movido varios componentes.
+      const salidas = await op.salidasDeItem(itemId);
+      for (const salida of salidas) {
         const cantidad = salida.cantidad.neg();
         const saldo = await op.devolverStock(salida.producto_id, cantidad);
         await op.crearMovimientoInventario({
@@ -210,6 +215,82 @@ export class CuentasService {
     if (mesaId) this.tiempoReal.emitir(ctx.sucursalId, EVENTOS_SALON.cambioMesa, { mesaId });
     else this.tiempoReal.emitir(ctx.sucursalId, EVENTOS_SALON.cambioGeneral, {});
   }
+}
+
+// ---------------------------------------------------------------------------
+// Stock de la venta: el simple sale de sí mismo; el combo y el preparado, de la receta
+// ---------------------------------------------------------------------------
+
+interface LineaSalida {
+  productoId: string;
+  nombre: string;
+  cantidad: Prisma.Decimal;
+  costo: Prisma.Decimal;
+  /** Saldo leído al armar la línea, para el mensaje si no alcanza */
+  stockVisible: Prisma.Decimal;
+}
+
+async function lineasDeSalida(
+  op: OperacionesCuenta,
+  producto: ProductoVentaFila,
+  cantidad: Prisma.Decimal,
+  visitados: Set<string>,
+): Promise<LineaSalida[]> {
+  if (visitados.has(producto.id)) {
+    throw new ErrorNegocio('RECETA_CICLICA', 'La receta del producto se referencia a sí misma.', HttpStatus.CONFLICT);
+  }
+  if (producto.tipo === 'COMBO' || producto.tipo === 'PREPARADO') {
+    const siguientes = new Set(visitados);
+    siguientes.add(producto.id);
+    const lineas: LineaSalida[] = [];
+    for (const fila of producto.componentes) {
+      const cant = cantidad.mul(fila.cantidad);
+      const hijo = fila.componente;
+      if (hijo.tipo === 'COMBO' || hijo.tipo === 'PREPARADO') {
+        const completo = await op.buscarProducto(hijo.id);
+        if (!completo) throw new NoEncontrado('El componente');
+        lineas.push(...(await lineasDeSalida(op, completo, cant, siguientes)));
+      } else if (hijo.controla_stock) {
+        lineas.push({
+          productoId: hijo.id,
+          nombre: hijo.nombre,
+          cantidad: cant,
+          costo: hijo.costo_promedio,
+          stockVisible: hijo.stock_actual,
+        });
+      }
+    }
+    return lineas;
+  }
+  if (!producto.controla_stock) return [];
+  return [
+    {
+      productoId: producto.id,
+      nombre: producto.nombre,
+      cantidad,
+      costo: producto.costo_promedio,
+      stockVisible: producto.stock_actual,
+    },
+  ];
+}
+
+/** Une el mismo insumo si la receta lo pide por dos caminos, para descontarlo de una sola vez. */
+function agruparLineas(lineas: LineaSalida[]): LineaSalida[] {
+  const mapa = new Map<string, LineaSalida>();
+  for (const linea of lineas) {
+    const previa = mapa.get(linea.productoId);
+    if (!previa) {
+      mapa.set(linea.productoId, { ...linea });
+      continue;
+    }
+    previa.cantidad = previa.cantidad.plus(linea.cantidad);
+  }
+  return [...mapa.values()];
+}
+
+function costoDeLineas(lineas: { linea: LineaSalida }[], cantidad: Prisma.Decimal): Prisma.Decimal {
+  const total = lineas.reduce((suma, d) => suma.plus(d.linea.costo.mul(d.linea.cantidad)), new Prisma.Decimal(0));
+  return total.div(cantidad).toDecimalPlaces(4);
 }
 
 // ---------------------------------------------------------------------------
