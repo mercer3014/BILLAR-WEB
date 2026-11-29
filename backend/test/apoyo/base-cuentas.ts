@@ -122,8 +122,12 @@ function filaCuenta(base: Base, cuentaId: string): CuentaFila | null {
   if (!cuenta) return null;
   const mesa = base.mesas.find((m) => m.id === cuenta.mesa_id);
   const cliente = base.clientes.find((c) => c.id === cuenta.cliente_id);
+  const origen = cuenta.cuenta_origen_id
+    ? base.cuentas.find((c) => c.id === cuenta.cuenta_origen_id)
+    : null;
   return {
     ...cuenta,
+    cuenta_origen: origen ? { numero: origen.numero } : null,
     cliente: cliente ? { id: cliente.id, nombre: cliente.nombre } : null,
     sucursal: { zona_horaria: 'America/La_Paz' },
     mesa: mesa ? { id: mesa.id, codigo: mesa.codigo, nombre: mesa.nombre } : null,
@@ -226,7 +230,17 @@ function operaciones(base: Base): OperacionesCuenta {
       return p.stock_actual;
     },
     crearItem: async (d: Fila) => {
-      const item = { producto_id: null, sesion_mesa_id: null, descuento: dec(0), ...d, id: id('item'), estado: 'ACTIVO', cantidad: dec(d.cantidad) };
+      const item = {
+        producto_id: null,
+        sesion_mesa_id: null,
+        costo_unitario: dec(0),
+        agregado_por_id: CTX.usuarioId,
+        descuento: dec(0),
+        ...d,
+        id: id('item'),
+        estado: 'ACTIVO',
+        cantidad: dec(d.cantidad),
+      };
       base.items.push(item);
       return { id: item.id };
     },

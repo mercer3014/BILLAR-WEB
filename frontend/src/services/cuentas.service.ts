@@ -8,6 +8,8 @@ import type {
   CrearDescuento,
   CuentaPorCobrar,
   DetalleCuenta,
+  DividirCuenta,
+  ResultadoDividirCuenta,
   MetodoPagoDisponible,
   PagoPorVerificar,
   ProductoCatalogo,
@@ -69,6 +71,10 @@ export function cobrarCuenta(cuentaId: string, datos: CobrarCuenta): Promise<Res
 
 export function aplicarDescuento(cuentaId: string, datos: CrearDescuento): Promise<DetalleCuenta> {
   return api<DetalleCuenta>(`/cuentas/${cuentaId}/descuentos`, { method: 'POST', body: datos });
+}
+
+export function dividirCuenta(cuentaId: string, datos: DividirCuenta): Promise<ResultadoDividirCuenta> {
+  return api<ResultadoDividirCuenta>(`/cuentas/${cuentaId}/dividir`, { method: 'POST', body: datos });
 }
 
 export function anularCuenta(cuentaId: string, datos: AnularCuenta): Promise<ResultadoCuentaAnulada> {

@@ -16,6 +16,9 @@ type Props = {
   onTraspasar: () => void;
   onPausar: () => void;
   onExtender: () => void;
+  onDividir?: () => void;
+  dividirDeshabilitado?: boolean;
+  motivoSinDividir?: string;
 };
 
 export function PanelEstadoMesa({
@@ -26,6 +29,9 @@ export function PanelEstadoMesa({
   onTraspasar,
   onPausar,
   onExtender,
+  onDividir,
+  dividirDeshabilitado = true,
+  motivoSinDividir,
 }: Props) {
   const partida = mesa.partida;
   const ahora = useAhoraServidor(partida, desfaseMs);
@@ -107,9 +113,9 @@ export function PanelEstadoMesa({
           <BotonAccion
             etiqueta="Dividir cuenta"
             icono="clientes"
-            disabled
-            title="Próximamente: divide ítems entre cuentas."
-            onClick={() => undefined}
+            disabled={dividirDeshabilitado}
+            title={motivoSinDividir}
+            onClick={() => onDividir?.()}
           />
           <BotonAccion
             etiqueta="+30 min"
@@ -118,9 +124,6 @@ export function PanelEstadoMesa({
             onClick={onExtender}
           />
         </div>
-        <p className="text-center text-xs text-[var(--sec)]">
-          Dividir cuenta: próximamente.
-        </p>
       </div>
     </section>
   );
