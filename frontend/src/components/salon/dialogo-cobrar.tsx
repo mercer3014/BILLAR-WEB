@@ -197,6 +197,9 @@ export function DialogoCobrar({ cuentaId, nombreMesa, onCerrar, onCobrado, alDev
                   Esta cuenta ya fue cobrada o anulada.
                 </p>
               ) : null}
+              {detalle.cuentaOrigenNumero != null ? (
+                <p className="text-sm text-[var(--sec)]">Dividida de la cuenta #{detalle.cuentaOrigenNumero}</p>
+              ) : null}
 
               <div className="flex flex-col gap-4 lg:flex-row lg:gap-0">
                 <div className="flex min-w-0 flex-1 flex-col gap-2.5 lg:border-r lg:border-[var(--lin)] lg:pr-5">

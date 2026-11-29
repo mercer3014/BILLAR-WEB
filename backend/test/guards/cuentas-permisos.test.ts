@@ -67,6 +67,7 @@ describe('Flujo de mesa por HTTP: permisos del cajero', () => {
     const sesiones = new Map([
       [sha('cajero'), () => sesionCajero()],
       [sha('sin-descuento'), () => sesionCajero(['cuentas.descuento'])],
+      [sha('sin-cobrar'), () => sesionCajero(['cuentas.cobrar'])],
     ]);
     const prisma = {
       sesion: {
@@ -103,6 +104,17 @@ describe('Flujo de mesa por HTTP: permisos del cajero', () => {
     });
     return { estado: respuesta.status, codigo: ((await respuesta.json()) as { codigo?: string }).codigo };
   }
+
+  it('sin cuentas.cobrar no se puede dividir (403)', async () => {
+    expect(
+      await enviar(
+        `/cuentas/${ID}/dividir`,
+        { items: [{ itemId: ID, cantidad: 1 }], claveIdempotencia: 'abcdefgh' },
+        'sin-cobrar',
+      ),
+    ).toEqual({ estado: 403, codigo: 'SIN_PERMISO' });
+    expect(transaccion).not.toHaveBeenCalled();
+  });
 
   it('sin cuentas.descuento no se puede descontar (403)', async () => {
     const cuerpo = { tipo: 'MONTO', valor: 1, motivo: 'Cortesía de la casa' };

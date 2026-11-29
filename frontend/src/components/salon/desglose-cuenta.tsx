@@ -19,6 +19,9 @@ export function DesgloseCuenta({ detalle, onDescontarItem }: Props) {
 
   return (
     <dl className="flex flex-col gap-1.5">
+      {detalle.cuentaOrigenNumero != null ? (
+        <p className="text-sm text-[var(--sec)]">Dividida de la cuenta #{detalle.cuentaOrigenNumero}</p>
+      ) : null}
       {partida || totales.tiempo > 0 ? (
         <Renglon
           titulo="Tiempo"
