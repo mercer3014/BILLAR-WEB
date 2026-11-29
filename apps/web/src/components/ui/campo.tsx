@@ -1,0 +1,41 @@
+import type { InputHTMLAttributes, ReactNode } from 'react';
+
+type PropsCampo = InputHTMLAttributes<HTMLInputElement> & {
+  etiqueta: string;
+  mensajeError?: string | undefined;
+  adorno?: ReactNode;
+};
+
+export function Campo({ etiqueta, mensajeError, adorno, id, className = '', ...inputProps }: PropsCampo) {
+  const idCampo = id ?? etiqueta.replace(/\s+/g, '-').toLowerCase();
+  const tieneError = Boolean(mensajeError);
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={idCampo} className="etiqueta texto-secundario">
+        {etiqueta}
+      </label>
+      <div
+        className={[
+          'flex min-h-[44px] items-center gap-2 border bg-[var(--bg)] px-3',
+          tieneError ? 'border-[var(--ocupada)]' : 'border-[var(--linf)]',
+          className,
+        ].join(' ')}
+      >
+        {adorno}
+        <input
+          id={idCampo}
+          className="min-h-[44px] flex-1 border-0 bg-transparent text-[var(--txt)] outline-none"
+          aria-invalid={tieneError}
+          aria-describedby={tieneError ? `${idCampo}-error` : undefined}
+          {...inputProps}
+        />
+      </div>
+      {tieneError ? (
+        <p id={`${idCampo}-error`} className="text-sm text-[var(--ocupada)]" role="alert">
+          {mensajeError}
+        </p>
+      ) : null}
+    </div>
+  );
+}

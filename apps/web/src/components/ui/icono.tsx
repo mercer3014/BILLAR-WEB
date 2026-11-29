@@ -1,0 +1,203 @@
+import type { SVGProps } from 'react';
+
+export type NombreIcono =
+  | 'luna'
+  | 'sol'
+  | 'salon'
+  | 'caja'
+  | 'productos'
+  | 'clientes'
+  | 'reportes'
+  | 'ajustes'
+  | 'tienda'
+  | 'chevron-abajo'
+  | 'buscar'
+  | 'candado'
+  | 'salir'
+  | 'pool'
+  | 'cartas'
+  | 'consumo'
+  | 'mas'
+  | 'cobrar'
+  | 'borrar-pin';
+
+type PropsIcono = {
+  nombre: NombreIcono;
+  tamano?: number;
+  accentuar?: boolean;
+  className?: string;
+  'aria-hidden'?: boolean;
+};
+
+const attrsTrazo: SVGProps<SVGSVGElement> = {
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 1.75,
+  strokeLinecap: 'square',
+  strokeLinejoin: 'miter',
+};
+
+function trazoAcento(accentuar?: boolean) {
+  return accentuar ? 'stroke-[var(--neon)]' : '';
+}
+
+export function Icono({
+  nombre,
+  tamano = 24,
+  accentuar,
+  className,
+  'aria-hidden': oculto = true,
+}: PropsIcono) {
+  const a = trazoAcento(accentuar);
+  const props = { width: tamano, height: tamano, viewBox: '0 0 24 24', 'aria-hidden': oculto as boolean };
+
+  const contenido = (() => {
+    switch (nombre) {
+      case 'luna':
+        return <path d="M20 14A9 9 0 0 1 10 4a9 9 0 1 0 10 10z" />;
+      case 'sol':
+        return (
+          <>
+            <circle cx="12" cy="12" r="4" />
+            <path className={a} d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2" />
+          </>
+        );
+      case 'salon':
+      case 'pool':
+        return (
+          <>
+            <path d="M12 2L22 21H2z" />
+            <circle cx="12" cy="11.5" r="1.6" />
+            <circle cx="9.3" cy="16.8" r="1.6" />
+            <circle className={a || 'stroke-[var(--neon)]'} cx="14.7" cy="16.8" r="1.6" />
+          </>
+        );
+      case 'caja':
+        return (
+          <>
+            <path d="M3 13h18v8H3z" />
+            <path d="M7 13V3h10v10" />
+            <path className={a || 'stroke-[var(--neon)]'} d="M10 7h4" />
+            <path d="M7 17h.01M12 17h.01" />
+            <path className={a || 'stroke-[var(--neon)]'} d="M17 17h.01" />
+          </>
+        );
+      case 'productos':
+        return (
+          <>
+            <path d="M3 11l2-3V3h4v5l2 3v10H3z" />
+            <path className={a || 'stroke-[var(--neon)]'} d="M3 15h8" />
+            <path d="M14 9h8l-1.5 12h-5z" />
+            <path className={a || 'stroke-[var(--neon)]'} d="M14.8 13h6.4" />
+          </>
+        );
+      case 'clientes':
+        return (
+          <>
+            <circle cx="9" cy="7" r="3.5" />
+            <path d="M2 21v-4l3-3h8l3 3v4z" />
+            <path className={a || 'stroke-[var(--neon)]'} d="M16 3.8a3.5 3.5 0 0 1 0 6.4" />
+            <path className={a || 'stroke-[var(--neon)]'} d="M19 14l3 3v4h-3" />
+          </>
+        );
+      case 'reportes':
+        return (
+          <>
+            <path d="M3 3v18h18" />
+            <path d="M6 12h3v6H6z" />
+            <path d="M11 8h3v10h-3z" />
+            <path className={a || 'stroke-[var(--neon)]'} d="M16 5h3v13h-3z" />
+          </>
+        );
+      case 'ajustes':
+        return (
+          <>
+            <path d="M3 6h3M10.5 6H21" />
+            <circle cx="8" cy="6" r="2" />
+            <path d="M3 12h10.5M18 12h3" />
+            <circle className={a || 'stroke-[var(--neon)]'} cx="16" cy="12" r="2" />
+            <path d="M3 18h2M9.5 18H21" />
+            <circle cx="7" cy="18" r="2" />
+          </>
+        );
+      case 'tienda':
+        return (
+          <>
+            <path d="M4 10v11h16V10" />
+            <path d="M3 3h18l1 6H2z" />
+            <path className={a || 'stroke-[var(--neon)]'} d="M9 21v-6h6v6" />
+          </>
+        );
+      case 'chevron-abajo':
+        return <path d="M5 9l7 7 7-7" />;
+      case 'buscar':
+        return (
+          <>
+            <circle cx="10.5" cy="10.5" r="6.5" />
+            <path className={a || 'stroke-[var(--neon)]'} d="M15.5 15.5L21 21" />
+          </>
+        );
+      case 'candado':
+        return (
+          <>
+            <path d="M4 11h16v10H4z" />
+            <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+            <path className={a || 'stroke-[var(--neon)]'} d="M12 15v3" />
+          </>
+        );
+      case 'salir':
+        return (
+          <>
+            <path d="M10 21H3V3h7" />
+            <path className={a || 'stroke-[var(--neon)]'} d="M16 7l5 5-5 5M21 12H9" />
+          </>
+        );
+      case 'cartas':
+        return (
+          <>
+            <path d="M3 6h9v14H3z" />
+            <path d="M9 3h9v3" />
+            <path className={a || 'stroke-[var(--neon)]'} d="M15 11l2.5 3-2.5 3-2.5-3z" />
+            <path d="M18 6h3v14h-9" />
+          </>
+        );
+      case 'consumo':
+        return (
+          <>
+            <path d="M4 11V7h16v4" />
+            <path d="M2 11h4v6h12v-6h4v9H2z" />
+            <path className={a || 'stroke-[var(--neon)]'} d="M12 11v6" />
+          </>
+        );
+      case 'mas':
+        return <path d="M12 4v16M4 12h16" />;
+      case 'cobrar':
+        return (
+          <>
+            <path d="M2 6h20v12H2z" />
+            <circle className={a || 'stroke-[var(--neon)]'} cx="12" cy="12" r="3" />
+            <path d="M5 9h.01M19 15h.01" />
+          </>
+        );
+      case 'borrar-pin':
+        return (
+          <>
+            <path d="M22 4H8L2 12l6 8h14z" />
+            <path className={a || 'stroke-[var(--neon)]'} d="M12 9l6 6M18 9l-6 6" />
+          </>
+        );
+      default:
+        return null;
+    }
+  })();
+
+  return (
+    <svg
+      {...props}
+      {...attrsTrazo}
+      className={['block shrink-0 text-[var(--txt)]', className].filter(Boolean).join(' ')}
+    >
+      {contenido}
+    </svg>
+  );
+}

@@ -1,0 +1,158 @@
+@import 'tailwindcss';
+@import './tokens.css';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100%;
+  overflow-x: clip;
+  background: var(--bg);
+  color: var(--txt);
+  font-family: var(--fuente-texto), system-ui, sans-serif;
+  font-size: clamp(0.8125rem, 0.75rem + 0.35vw, 1rem);
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--pano);
+  outline-offset: 2px;
+}
+
+/* Tipografía utilitaria */
+.titulo-xl {
+  font-family: var(--fuente-titulo), system-ui, sans-serif;
+  font-weight: 800;
+  font-size: clamp(2rem, 1.6rem + 1.8vw, 4rem);
+  letter-spacing: -0.025em;
+  line-height: 0.98;
+}
+
+.titulo-lg {
+  font-family: var(--fuente-titulo), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.75rem);
+  letter-spacing: -0.01em;
+}
+
+.titulo-md {
+  font-family: var(--fuente-titulo), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: clamp(1rem, 0.95rem + 0.25vw, 1.25rem);
+}
+
+.etiqueta {
+  font-weight: 700;
+  font-size: 0.6875rem;
+  line-height: 1.2;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.cifras-sm {
+  font-family: var(--fuente-cifras), ui-monospace, monospace;
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.cifras-md {
+  font-family: var(--fuente-cifras), ui-monospace, monospace;
+  font-size: clamp(0.9375rem, 0.9rem + 0.2vw, 1.0625rem);
+  font-weight: 400;
+}
+
+.cifras-lg {
+  font-family: var(--fuente-cifras), ui-monospace, monospace;
+  font-size: clamp(1.125rem, 1rem + 0.5vw, 1.5rem);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.cifras-xl {
+  font-family: var(--fuente-cifras), ui-monospace, monospace;
+  font-size: clamp(1.25rem, 1.1rem + 0.7vw, 1.75rem);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Grilla del salón: una columna en teléfono; sin desborde horizontal */
+.salon-grilla {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+}
+
+@media (max-width: 480px) {
+  .salon-grilla {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Cronómetro y monto en tarjeta de mesa */
+.tarjeta-mesa {
+  container-type: inline-size;
+}
+
+.fila-cifras-mesa {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: 0.5rem;
+  row-gap: 0.125rem;
+}
+
+.fila-cifras-mesa .cifra-cronometro,
+.fila-cifras-mesa .cifra-monto {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.fila-cifras-mesa .cifra-monto {
+  margin-left: auto;
+}
+
+@container (max-width: 14rem) {
+  .fila-cifras-mesa .cifra-monto {
+    flex: 1 0 100%;
+    text-align: right;
+  }
+}
+
+.texto-secundario {
+  color: var(--sec);
+}
+
+.texto-acento {
+  color: var(--neon);
+}
+
+/* Animación solo para cambios de estado de mesa */
+@keyframes pulso-estado-mesa {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.65;
+  }
+}
+
+.tarjeta-mesa[data-transicion='1'] .franja-estado {
+  animation: pulso-estado-mesa 0.6s ease 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tarjeta-mesa[data-transicion='1'] .franja-estado {
+    animation: none;
+  }
+}
