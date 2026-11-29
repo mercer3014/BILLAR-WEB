@@ -8,6 +8,7 @@ import {
   type ResultadoCobroFiado,
 } from '@taco/shared';
 import { Boton } from '@/components/ui/boton';
+import { CLASE_CONTROL_COMPACTO } from '@/components/ui/campo';
 import { CampoMonto, CampoTexto } from '@/components/ui/campos';
 import { Dialogo, avisar } from '@/components/ui/dialogo';
 import { useInvalidarClientesYReservas } from '@/hooks/use-clientes';
@@ -141,6 +142,7 @@ export function DialogoCobrarFiado({ estadoCuenta, cuentaInicialId = null, onCer
   return (
     <Dialogo
       abierto
+      amplio
       titulo={`Cobrar fiado · ${estadoCuenta.cliente.nombre}`}
       mensaje={`Deuda pendiente actual: ${formatoBs(estadoCuenta.saldoTotal)}. Puedes cobrar el total o un abono parcial.`}
       onCerrar={() => {
@@ -163,9 +165,9 @@ export function DialogoCobrarFiado({ estadoCuenta, cuentaInicialId = null, onCer
         </>
       }
     >
-      <form id={ID_FORMULARIO} noValidate onSubmit={(e) => void enviar(e)} className="flex flex-col gap-3">
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor={idSelectCuenta} className="etiqueta texto-secundario">
+      <form id={ID_FORMULARIO} noValidate onSubmit={(e) => void enviar(e)} className="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
+        <div className="flex flex-col gap-0.5 sm:col-span-7">
+          <label htmlFor={idSelectCuenta} className="etiqueta texto-secundario text-[10px] leading-tight">
             Aplicar a
           </label>
           <select
@@ -173,7 +175,7 @@ export function DialogoCobrarFiado({ estadoCuenta, cuentaInicialId = null, onCer
             value={cuentaId}
             disabled={enviando}
             onChange={(e) => alCambiarCuenta(e.target.value)}
-            className="min-h-[44px] w-full border border-[var(--linf)] bg-[var(--bg)] px-3 text-sm text-[var(--txt)]"
+            className={CLASE_CONTROL_COMPACTO}
           >
             <option value="">Abono general (más antiguas primero · {formatoBs(estadoCuenta.saldoTotal)})</option>
             {estadoCuenta.cuentasPendientes.map((c) => (
@@ -184,34 +186,34 @@ export function DialogoCobrarFiado({ estadoCuenta, cuentaInicialId = null, onCer
           </select>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor={idSelectMetodo} className="etiqueta texto-secundario">
-              Método de pago
-            </label>
-            <select
-              id={idSelectMetodo}
-              value={metodoActivo?.id ?? ''}
-              disabled={enviando || consultaMetodos.isPending}
-              onChange={(e) => {
-                setMetodoElegidoId(e.target.value);
-                claveRef.current = null;
-              }}
-              className="min-h-[44px] w-full border border-[var(--linf)] bg-[var(--bg)] px-3 text-sm text-[var(--txt)]"
-            >
-              {metodosDisponibles.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.nombre}
-                </option>
-              ))}
-            </select>
-            {errores.metodoPagoId ? (
-              <p className="text-sm text-[var(--ocupada)]" role="alert">
-                {errores.metodoPagoId}
-              </p>
-            ) : null}
-          </div>
+        <div className="flex flex-col gap-0.5 sm:col-span-5">
+          <label htmlFor={idSelectMetodo} className="etiqueta texto-secundario text-[10px] leading-tight">
+            Método de pago
+          </label>
+          <select
+            id={idSelectMetodo}
+            value={metodoActivo?.id ?? ''}
+            disabled={enviando || consultaMetodos.isPending}
+            onChange={(e) => {
+              setMetodoElegidoId(e.target.value);
+              claveRef.current = null;
+            }}
+            className={CLASE_CONTROL_COMPACTO}
+          >
+            {metodosDisponibles.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.nombre}
+              </option>
+            ))}
+          </select>
+          {errores.metodoPagoId ? (
+            <p className="text-xs leading-tight text-[var(--ocupada)]" role="alert">
+              {errores.metodoPagoId}
+            </p>
+          ) : null}
+        </div>
 
+        <div className="sm:col-span-4">
           <CampoMonto
             etiqueta="Monto a abonar (Bs)"
             valor={monto}
@@ -225,38 +227,8 @@ export function DialogoCobrarFiado({ estadoCuenta, cuentaInicialId = null, onCer
           />
         </div>
 
-        <div className="flex flex-wrap gap-2">
-          <Boton
-            variante="secundario"
-            className="!px-3"
-            disabled={enviando}
-            onClick={() => {
-              setMonto(saldoObjetivo);
-              if (esEfectivo) setMontoRecibido(saldoObjetivo);
-              claveRef.current = null;
-            }}
-          >
-            Total ({formatoBs(saldoObjetivo)})
-          </Boton>
-          {saldoObjetivo >= 2 ? (
-            <Boton
-              variante="secundario"
-              className="!px-3"
-              disabled={enviando}
-              onClick={() => {
-                const mitad = Number((saldoObjetivo / 2).toFixed(2));
-                setMonto(mitad);
-                if (esEfectivo) setMontoRecibido(mitad);
-                claveRef.current = null;
-              }}
-            >
-              Mitad ({formatoBs(Number((saldoObjetivo / 2).toFixed(2)))})
-            </Boton>
-          ) : null}
-        </div>
-
         {esEfectivo ? (
-          <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2">
+          <div className="sm:col-span-4">
             <CampoMonto
               etiqueta="Efectivo recibido (Bs)"
               valor={montoRecibido}
@@ -267,30 +239,113 @@ export function DialogoCobrarFiado({ estadoCuenta, cuentaInicialId = null, onCer
               mensajeError={errores.montoRecibido}
               disabled={enviando}
             />
+          </div>
+        ) : metodoActivo?.requiereReferencia ? (
+          <div className="sm:col-span-8">
+            <CampoTexto
+              etiqueta={`Referencia (${metodoActivo.nombre})`}
+              variante="textoLibre"
+              valor={referencia}
+              onCambio={(v) => {
+                setReferencia(v);
+                claveRef.current = null;
+              }}
+              mensajeError={errores.referencia}
+              disabled={enviando}
+            />
+          </div>
+        ) : null}
+
+        {esEfectivo ? (
+          <div className="flex flex-col justify-end sm:col-span-4">
             {cambioCalculado > 0 ? (
               <p
-                className="flex min-h-[44px] items-center justify-between border border-[var(--libre)] bg-[var(--ele)] px-3 text-sm"
+                className="flex min-h-[40px] items-center justify-between border border-[var(--libre)] bg-[var(--ele)] px-2.5 text-xs [@media(pointer:coarse)]:min-h-[44px]"
                 aria-live="polite"
               >
                 <span className="text-[var(--sec)]">Cambio</span>
                 <strong className="cifras-md text-[var(--libre)]">{formatoBs(cambioCalculado)}</strong>
               </p>
+            ) : (
+              <div className="flex flex-wrap gap-1.5">
+                <Boton
+                  variante="secundario"
+                  className="!min-h-[40px] flex-1 !px-2.5 text-xs [@media(pointer:coarse)]:!min-h-[44px]"
+                  disabled={enviando}
+                  onClick={() => {
+                    setMonto(saldoObjetivo);
+                    setMontoRecibido(saldoObjetivo);
+                    claveRef.current = null;
+                  }}
+                >
+                  Total ({formatoBs(saldoObjetivo)})
+                </Boton>
+                {saldoObjetivo >= 2 ? (
+                  <Boton
+                    variante="secundario"
+                    className="!min-h-[40px] !px-2.5 text-xs [@media(pointer:coarse)]:!min-h-[44px]"
+                    disabled={enviando}
+                    onClick={() => {
+                      const mitad = Number((saldoObjetivo / 2).toFixed(2));
+                      setMonto(mitad);
+                      setMontoRecibido(mitad);
+                      claveRef.current = null;
+                    }}
+                  >
+                    Mitad
+                  </Boton>
+                ) : null}
+              </div>
+            )}
+          </div>
+        ) : null}
+
+        {!esEfectivo || cambioCalculado > 0 ? (
+          <div className="flex flex-wrap gap-1.5 sm:col-span-12">
+            <Boton
+              variante="secundario"
+              className="!min-h-[36px] !px-3 text-xs [@media(pointer:coarse)]:!min-h-[44px]"
+              disabled={enviando}
+              onClick={() => {
+                setMonto(saldoObjetivo);
+                if (esEfectivo) setMontoRecibido(saldoObjetivo);
+                claveRef.current = null;
+              }}
+            >
+              Total ({formatoBs(saldoObjetivo)})
+            </Boton>
+            {saldoObjetivo >= 2 ? (
+              <Boton
+                variante="secundario"
+                className="!min-h-[36px] !px-3 text-xs [@media(pointer:coarse)]:!min-h-[44px]"
+                disabled={enviando}
+                onClick={() => {
+                  const mitad = Number((saldoObjetivo / 2).toFixed(2));
+                  setMonto(mitad);
+                  if (esEfectivo) setMontoRecibido(mitad);
+                  claveRef.current = null;
+                }}
+              >
+                Mitad ({formatoBs(Number((saldoObjetivo / 2).toFixed(2)))})
+              </Boton>
             ) : null}
           </div>
         ) : null}
 
-        {metodoActivo?.requiereReferencia ? (
-          <CampoTexto
-            etiqueta={`Referencia (${metodoActivo.nombre})`}
-            variante="textoLibre"
-            valor={referencia}
-            onCambio={(v) => {
-              setReferencia(v);
-              claveRef.current = null;
-            }}
-            mensajeError={errores.referencia}
-            disabled={enviando}
-          />
+        {esEfectivo && metodoActivo?.requiereReferencia ? (
+          <div className="sm:col-span-12">
+            <CampoTexto
+              etiqueta={`Referencia (${metodoActivo.nombre})`}
+              variante="textoLibre"
+              valor={referencia}
+              onCambio={(v) => {
+                setReferencia(v);
+                claveRef.current = null;
+              }}
+              mensajeError={errores.referencia}
+              disabled={enviando}
+            />
+          </div>
         ) : null}
       </form>
     </Dialogo>

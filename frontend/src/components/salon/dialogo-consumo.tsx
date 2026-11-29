@@ -82,7 +82,7 @@ export function DialogoConsumo({ cuentaId, nombreMesa, puedeAnular, onCerrar, al
   return (
     <Dialogo
       abierto
-      amplio
+      extraAncho
       titulo={`Agregar a ${nombreMesa}`}
       mensaje="Elige un producto y la cantidad."
       onCerrar={onCerrar}
@@ -93,114 +93,118 @@ export function DialogoConsumo({ cuentaId, nombreMesa, puedeAnular, onCerrar, al
         </Boton>
       }
     >
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-3">
         {cuenta.data && !abierta ? (
           <p className="text-sm font-semibold text-[var(--ocupada)]" role="alert">
             Esta cuenta ya fue cobrada o anulada.
           </p>
         ) : null}
 
-        <CampoTexto etiqueta="Buscar producto" valor={buscar} onCambio={setBuscar} autoComplete="off" />
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+          <div className="flex min-w-0 flex-col gap-2.5 lg:col-span-7">
+            <CampoTexto etiqueta="Buscar producto" valor={buscar} onCambio={setBuscar} autoComplete="off" />
 
-        {productos.isPending ? (
-          <p className="text-sm text-[var(--sec)]" aria-busy="true">
-            Cargando productos…
-          </p>
-        ) : productos.isError && !productos.data ? (
-          <Reintentar mensaje={productos.error.message} onReintentar={() => void productos.refetch()} />
-        ) : visibles.length === 0 ? (
-          <p className="text-sm text-[var(--sec)]">
-            {productos.data?.length ? 'Ningún producto coincide.' : 'Esta sucursal no tiene productos.'}
-          </p>
-        ) : (
-          <ul className="max-h-[38dvh] min-h-[132px] overflow-y-auto border border-[var(--lin)]" aria-label="Productos">
-            {visibles.map((p) => (
-              <FilaProducto
-                key={p.id}
-                producto={p}
-                activo={p.id === seleccionId}
-                onElegir={() => {
-                  setSeleccionId(p.id);
-                  setCantidad(1);
-                }}
-              />
-            ))}
-          </ul>
-        )}
-
-        {seleccionado ? (
-          <div className="flex flex-wrap items-center gap-3 border border-[var(--linf)] bg-[var(--ele)] p-3">
-            <span className="w-full text-sm font-semibold">{seleccionado.nombre}</span>
-            <div className="flex items-center" role="group" aria-label="Cantidad">
-              <Boton
-                aria-label="Quitar una unidad"
-                className="!px-0 w-11"
-                disabled={cantidad <= 1}
-                onClick={() => setCantidad((c) => Math.max(1, c - 1))}
-              >
-                <Icono nombre="menos" tamano={16} />
-              </Boton>
-              <output className="cifras-lg min-w-12 text-center" aria-live="polite">
-                {cantidad}
-              </output>
-              <Boton
-                aria-label="Sumar una unidad"
-                className="!px-0 w-11"
-                disabled={cantidad >= maximo}
-                onClick={() => setCantidad((c) => Math.min(maximo, c + 1))}
-              >
-                <Icono nombre="mas" tamano={16} />
-              </Boton>
-            </div>
-            <Boton
-              variante="primario"
-              className="flex-1"
-              disabled={enviando || !abierta || maximo < 1}
-              aria-busy={enviando}
-              aria-label={`Agregar ${cantidad} de ${seleccionado.nombre} a ${nombreMesa}`}
-              onClick={() => void agregar()}
-            >
-              Agregar · {formatoBs(seleccionado.precio * cantidad)}
-            </Boton>
-          </div>
-        ) : null}
-
-        <section className="flex flex-col gap-2" aria-label="Ya consumido">
-          <h3 className="etiqueta texto-secundario">Ya consumido</h3>
-          {cuenta.isPending ? (
-            <p className="text-sm text-[var(--sec)]" aria-busy="true">
-              Cargando la cuenta…
-            </p>
-          ) : cuenta.isError && !cuenta.data ? (
-            <Reintentar mensaje={cuenta.error.message} onReintentar={() => void cuenta.refetch()} />
-          ) : cuenta.data && cuenta.data.items.length === 0 ? (
-            <p className="text-sm text-[var(--sec)]">Todavía no hay consumo.</p>
-          ) : cuenta.data ? (
-            <>
-              <ul className="flex flex-col divide-y divide-[var(--lin)] border-y border-[var(--lin)]">
-                {cuenta.data.items.map((item) => (
-                  <FilaConsumo
-                    key={item.id}
-                    item={item}
-                    puedeAnular={puedeAnular && abierta && item.tipo !== 'TIEMPO'}
-                    abierto={anulando === item.id}
-                    enviando={enviando}
-                    onAbrir={() => setAnulando(item.id)}
-                    onCancelar={() => setAnulando(null)}
-                    onAnular={async (motivo) => {
-                      const listo = await ejecutar('No se anuló', () => anularItem(cuentaId, item.id, { motivo }));
-                      if (listo) setAnulando(null);
+            {productos.isPending ? (
+              <p className="text-sm text-[var(--sec)]" aria-busy="true">
+                Cargando productos…
+              </p>
+            ) : productos.isError && !productos.data ? (
+              <Reintentar mensaje={productos.error.message} onReintentar={() => void productos.refetch()} />
+            ) : visibles.length === 0 ? (
+              <p className="text-sm text-[var(--sec)]">
+                {productos.data?.length ? 'Ningún producto coincide.' : 'Esta sucursal no tiene productos.'}
+              </p>
+            ) : (
+              <ul className="max-h-[38dvh] min-h-[120px] overflow-y-auto border border-[var(--lin)]" aria-label="Productos">
+                {visibles.map((p) => (
+                  <FilaProducto
+                    key={p.id}
+                    producto={p}
+                    activo={p.id === seleccionId}
+                    onElegir={() => {
+                      setSeleccionId(p.id);
+                      setCantidad(1);
                     }}
                   />
                 ))}
               </ul>
-              <p className="flex justify-between text-sm font-semibold">
-                <span>Consumo</span>
-                <span className="cifras-md">{formatoBs(cuenta.data.totales.consumo)}</span>
+            )}
+
+            {seleccionado ? (
+              <div className="flex flex-wrap items-center gap-2.5 border border-[var(--linf)] bg-[var(--ele)] p-2.5">
+                <span className="w-full text-xs font-semibold">{seleccionado.nombre}</span>
+                <div className="flex items-center" role="group" aria-label="Cantidad">
+                  <Boton
+                    aria-label="Quitar una unidad"
+                    className="!min-h-[40px] !px-0 w-10 [@media(pointer:coarse)]:!min-h-[44px] [@media(pointer:coarse)]:w-11"
+                    disabled={cantidad <= 1}
+                    onClick={() => setCantidad((c) => Math.max(1, c - 1))}
+                  >
+                    <Icono nombre="menos" tamano={16} />
+                  </Boton>
+                  <output className="cifras-lg min-w-10 text-center" aria-live="polite">
+                    {cantidad}
+                  </output>
+                  <Boton
+                    aria-label="Sumar una unidad"
+                    className="!min-h-[40px] !px-0 w-10 [@media(pointer:coarse)]:!min-h-[44px] [@media(pointer:coarse)]:w-11"
+                    disabled={cantidad >= maximo}
+                    onClick={() => setCantidad((c) => Math.min(maximo, c + 1))}
+                  >
+                    <Icono nombre="mas" tamano={16} />
+                  </Boton>
+                </div>
+                <Boton
+                  variante="primario"
+                  className="flex-1 !min-h-[40px] [@media(pointer:coarse)]:!min-h-[44px]"
+                  disabled={enviando || !abierta || maximo < 1}
+                  aria-busy={enviando}
+                  aria-label={`Agregar ${cantidad} de ${seleccionado.nombre} a ${nombreMesa}`}
+                  onClick={() => void agregar()}
+                >
+                  Agregar · {formatoBs(seleccionado.precio * cantidad)}
+                </Boton>
+              </div>
+            ) : null}
+          </div>
+
+          <section className="flex min-w-0 flex-col gap-2 lg:col-span-5 lg:border-l lg:border-[var(--lin)] lg:pl-4" aria-label="Ya consumido">
+            <h3 className="etiqueta texto-secundario">Ya consumido</h3>
+            {cuenta.isPending ? (
+              <p className="text-sm text-[var(--sec)]" aria-busy="true">
+                Cargando la cuenta…
               </p>
-            </>
-          ) : null}
-        </section>
+            ) : cuenta.isError && !cuenta.data ? (
+              <Reintentar mensaje={cuenta.error.message} onReintentar={() => void cuenta.refetch()} />
+            ) : cuenta.data && cuenta.data.items.length === 0 ? (
+              <p className="text-sm text-[var(--sec)]">Todavía no hay consumo.</p>
+            ) : cuenta.data ? (
+              <>
+                <ul className="flex max-h-[44dvh] flex-col divide-y divide-[var(--lin)] overflow-y-auto border-y border-[var(--lin)]">
+                  {cuenta.data.items.map((item) => (
+                    <FilaConsumo
+                      key={item.id}
+                      item={item}
+                      puedeAnular={puedeAnular && abierta && item.tipo !== 'TIEMPO'}
+                      abierto={anulando === item.id}
+                      enviando={enviando}
+                      onAbrir={() => setAnulando(item.id)}
+                      onCancelar={() => setAnulando(null)}
+                      onAnular={async (motivo) => {
+                        const listo = await ejecutar('No se anuló', () => anularItem(cuentaId, item.id, { motivo }));
+                        if (listo) setAnulando(null);
+                      }}
+                    />
+                  ))}
+                </ul>
+                <p className="flex justify-between text-sm font-semibold">
+                  <span>Consumo</span>
+                  <span className="cifras-md">{formatoBs(cuenta.data.totales.consumo)}</span>
+                </p>
+              </>
+            ) : null}
+          </section>
+        </div>
       </div>
     </Dialogo>
   );

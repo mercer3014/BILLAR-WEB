@@ -16,6 +16,7 @@ import {
 } from '@taco/shared';
 import { useSesion } from '@/components/providers/contexto-sesion';
 import { Boton } from '@/components/ui/boton';
+import { CLASE_CONTROL_COMPACTO } from '@/components/ui/campo';
 import { CampoClave, CampoCorreo, CampoNombre, CampoPin, CampoTexto } from '@/components/ui/campos';
 import { Dialogo, avisar, confirmar } from '@/components/ui/dialogo';
 import { Icono } from '@/components/ui/icono';
@@ -768,8 +769,8 @@ export function SeccionUsuariosRoles() {
           </>
         }
       >
-        <form id={ID_USUARIO} className="grid grid-cols-1 gap-3 sm:grid-cols-12" onSubmit={(e) => void crearUsuarioHandler(e)}>
-          <div className="sm:col-span-6">
+        <form id={ID_USUARIO} className="grid grid-cols-1 gap-2.5 sm:grid-cols-12" onSubmit={(e) => void crearUsuarioHandler(e)}>
+          <div className="sm:col-span-4">
             <CampoNombre
               etiqueta="Nombres"
               valor={usuarioNuevo.nombres ?? ''}
@@ -778,7 +779,7 @@ export function SeccionUsuariosRoles() {
               disabled={enviando}
             />
           </div>
-          <div className="sm:col-span-6">
+          <div className="sm:col-span-4">
             <CampoNombre
               etiqueta="Apellidos"
               valor={usuarioNuevo.apellidos ?? ''}
@@ -787,6 +788,20 @@ export function SeccionUsuariosRoles() {
               disabled={enviando}
             />
           </div>
+          <label className="flex flex-col gap-0.5 text-sm sm:col-span-4">
+            <span className="etiqueta texto-secundario text-[10px] leading-tight">Rol en esta sucursal</span>
+            <select
+              className={CLASE_CONTROL_COMPACTO}
+              value={usuarioNuevo.rolId ?? ''}
+              onChange={(e) => setUsuarioNuevo((p) => ({ ...p, rolId: e.target.value }))}
+            >
+              {rolesActivos.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.nombre}
+                </option>
+              ))}
+            </select>
+          </label>
           <div className="sm:col-span-6">
             <CampoCorreo
               etiqueta="Correo (opcional)"
@@ -807,7 +822,7 @@ export function SeccionUsuariosRoles() {
               disabled={enviando}
             />
           </div>
-          <div className="sm:col-span-6">
+          <div className="sm:col-span-12">
             <CampoPin
               etiqueta="PIN (opcional)"
               valor={usuarioNuevo.pin ?? ''}
@@ -817,20 +832,6 @@ export function SeccionUsuariosRoles() {
               onCambio={(v) => setUsuarioNuevo((p) => ({ ...p, pin: v || undefined }))}
             />
           </div>
-          <label className="flex min-h-[44px] flex-col gap-1.5 text-sm sm:col-span-6">
-            <span className="etiqueta texto-secundario">Rol en esta sucursal</span>
-            <select
-              className="min-h-[44px] border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)]"
-              value={usuarioNuevo.rolId ?? ''}
-              onChange={(e) => setUsuarioNuevo((p) => ({ ...p, rolId: e.target.value }))}
-            >
-              {rolesActivos.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.nombre}
-                </option>
-              ))}
-            </select>
-          </label>
         </form>
       </Dialogo>
 
@@ -851,7 +852,7 @@ export function SeccionUsuariosRoles() {
           </>
         }
       >
-        <form id={ID_PIN} className="flex flex-col gap-3" onSubmit={(e) => void guardarPinHandler(e)}>
+        <form id={ID_PIN} className="flex flex-col gap-2.5" onSubmit={(e) => void guardarPinHandler(e)}>
           <CampoPin
             etiqueta="Nuevo PIN"
             valor={pinNuevo}
@@ -866,9 +867,10 @@ export function SeccionUsuariosRoles() {
         </form>
       </Dialogo>
 
-      {/* Diálogo estrecho: Nuevo rol */}
+      {/* Diálogo compacto: Nuevo rol */}
       <Dialogo
         abierto={dialogoRolNuevo}
+        amplio
         titulo="Nuevo rol"
         mensaje="Crea el rol y luego marca sus permisos en la matriz."
         onCerrar={() => setDialogoRolNuevo(false)}
@@ -883,22 +885,26 @@ export function SeccionUsuariosRoles() {
           </>
         }
       >
-        <form id={ID_ROL} className="flex flex-col gap-3" onSubmit={(e) => void crearRolHandler(e)}>
-          <CampoTexto
-            etiqueta="Nombre del rol"
-            valor={rolNuevo.nombre}
-            onCambio={(v) => setRolNuevo((p) => ({ ...p, nombre: v }))}
-            mensajeError={erroresRol.nombre}
-            disabled={enviando}
-          />
-          <CampoTexto
-            etiqueta="Descripción (opcional)"
-            variante="textoLibre"
-            valor={rolNuevo.descripcion ?? ''}
-            onCambio={(v) => setRolNuevo((p) => ({ ...p, descripcion: v.trim() ? v : null }))}
-            mensajeError={erroresRol.descripcion}
-            disabled={enviando}
-          />
+        <form id={ID_ROL} className="grid grid-cols-1 gap-2.5 sm:grid-cols-12" onSubmit={(e) => void crearRolHandler(e)}>
+          <div className="sm:col-span-5">
+            <CampoTexto
+              etiqueta="Nombre del rol"
+              valor={rolNuevo.nombre}
+              onCambio={(v) => setRolNuevo((p) => ({ ...p, nombre: v }))}
+              mensajeError={erroresRol.nombre}
+              disabled={enviando}
+            />
+          </div>
+          <div className="sm:col-span-7">
+            <CampoTexto
+              etiqueta="Descripción (opcional)"
+              variante="textoLibre"
+              valor={rolNuevo.descripcion ?? ''}
+              onCambio={(v) => setRolNuevo((p) => ({ ...p, descripcion: v.trim() ? v : null }))}
+              mensajeError={erroresRol.descripcion}
+              disabled={enviando}
+            />
+          </div>
         </form>
       </Dialogo>
     </MarcoAjustes>

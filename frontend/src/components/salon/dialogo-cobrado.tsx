@@ -63,11 +63,11 @@ export function DialogoCobrado({ titulo, resultado, onCerrar, alDevolverFoco }: 
           </>
         }
       >
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-2.5">
           {resultado.cambio > 0 ? (
-            <p className="flex items-baseline justify-between gap-3">
+            <p className="flex items-baseline justify-between gap-3 border border-[var(--libre)] bg-[var(--bg)] px-3 py-2">
               <span className="text-sm font-semibold">Entrega de cambio</span>
-              <span className="cifras-xl">{formatoBs(resultado.cambio)}</span>
+              <span className="cifras-xl text-[var(--libre)]">{formatoBs(resultado.cambio)}</span>
             </p>
           ) : null}
           {resultado.fiado ? (

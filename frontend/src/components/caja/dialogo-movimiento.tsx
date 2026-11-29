@@ -110,8 +110,11 @@ export function DialogoMovimiento({ clase, motivos, limite, onCerrar }: Props) {
   return (
     <Dialogo
       abierto
+      amplio={opciones.length > 1}
       titulo={textos.titulo}
-      mensaje={textos.mensaje}
+      mensaje={
+        conLimite ? `${textos.mensaje} Tu límite es ${formatoBs(limite)}.` : textos.mensaje
+      }
       onCerrar={cerrar}
       acciones={
         <>
@@ -124,27 +127,32 @@ export function DialogoMovimiento({ clase, motivos, limite, onCerrar }: Props) {
         </>
       }
     >
-      <form id={ID_FORMULARIO} noValidate onSubmit={(e) => void enviar(e)} className="flex flex-col gap-3">
-        <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-12">
-          <div className="sm:col-span-6">
-            <CampoMonto
-              etiqueta="Monto en Bs"
-              valor={monto}
-              onCambio={setMonto}
-              mensajeError={errores.monto}
-              disabled={bloqueado}
-            />
-          </div>
-          {conLimite ? (
-            <p className="flex min-h-[44px] items-center border border-[var(--lin)] bg-[var(--bg)] px-3 text-xs text-[var(--sec)] sm:col-span-6">
-              Tu límite es <span className="cifras-sm ml-1 text-[var(--txt)]">{formatoBs(limite)}</span>
-            </p>
-          ) : null}
+      <form id={ID_FORMULARIO} noValidate onSubmit={(e) => void enviar(e)} className="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
+        <div className="sm:col-span-4">
+          <CampoMonto
+            etiqueta="Monto (Bs)"
+            valor={monto}
+            onCambio={setMonto}
+            mensajeError={errores.monto}
+            disabled={bloqueado}
+          />
+        </div>
+        <div className="sm:col-span-8">
+          <CampoTexto
+            etiqueta="Concepto"
+            variante="textoLibre"
+            valor={concepto}
+            onCambio={(v) => setConcepto(v.slice(0, MAX_CONCEPTO_CAJA))}
+            maxLength={MAX_CONCEPTO_CAJA}
+            mensajeError={errores.concepto}
+            autoComplete="off"
+            disabled={bloqueado}
+          />
         </div>
 
         {opciones.length > 1 || (clase !== 'SANGRIA' && opciones.length > 0) ? (
-          <fieldset className="flex flex-col gap-1.5">
-            <legend className="etiqueta texto-secundario mb-1">Motivo</legend>
+          <fieldset className="flex flex-col gap-1 sm:col-span-12">
+            <legend className="etiqueta texto-secundario mb-0.5 text-[10px]">Motivo</legend>
             <div className="flex flex-wrap gap-1.5">
               {opciones.map((m) => (
                 <button
@@ -154,7 +162,7 @@ export function DialogoMovimiento({ clase, motivos, limite, onCerrar }: Props) {
                   disabled={bloqueado}
                   onClick={() => setMotivoId(m.id)}
                   className={[
-                    'min-h-[44px] border border-[var(--linf)] px-3 py-1 text-xs font-semibold disabled:cursor-not-allowed',
+                    'min-h-[38px] border border-[var(--linf)] px-3 py-1 text-xs font-semibold disabled:cursor-not-allowed [@media(pointer:coarse)]:min-h-[44px]',
                     m.id === motivo?.id ? 'bg-[var(--txt)] text-[var(--bg)]' : 'bg-[var(--bg)] text-[var(--txt)]',
                   ].join(' ')}
                 >
@@ -163,27 +171,16 @@ export function DialogoMovimiento({ clase, motivos, limite, onCerrar }: Props) {
               ))}
             </div>
             {errores.motivo ? (
-              <p className="text-sm text-[var(--ocupada)]" role="alert">
+              <p className="text-xs text-[var(--ocupada)]" role="alert">
                 {errores.motivo}
               </p>
             ) : null}
           </fieldset>
         ) : clase !== 'SANGRIA' ? (
-          <p className="text-sm text-[var(--ocupada)]" role="alert">
+          <p className="text-xs text-[var(--ocupada)] sm:col-span-12" role="alert">
             No hay motivos configurados para este movimiento.
           </p>
         ) : null}
-
-        <CampoTexto
-          etiqueta="Concepto"
-          variante="textoLibre"
-          valor={concepto}
-          onCambio={(v) => setConcepto(v.slice(0, MAX_CONCEPTO_CAJA))}
-          maxLength={MAX_CONCEPTO_CAJA}
-          mensajeError={errores.concepto}
-          autoComplete="off"
-          disabled={bloqueado}
-        />
       </form>
     </Dialogo>
   );

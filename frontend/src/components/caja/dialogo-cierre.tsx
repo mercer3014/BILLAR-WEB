@@ -145,7 +145,8 @@ export function DialogoCierre({ turno, denominaciones, onCerrar, onCerrado }: Pr
   return (
     <Dialogo
       abierto
-      amplio
+      amplio={arqueo !== null || hayCuentas}
+      extraAncho={!arqueo && !hayCuentas}
       titulo={arqueo ? 'Resultado del arqueo' : 'Cerrar caja: conteo'}
       mensaje={
         arqueo
@@ -187,11 +188,11 @@ export function DialogoCierre({ turno, denominaciones, onCerrar, onCerrado }: Pr
         </>
       }
     >
-      <form id={ID_FORMULARIO} noValidate onSubmit={(e) => void enviar(e)} className="flex flex-col gap-3">
+      <form id={ID_FORMULARIO} noValidate onSubmit={(e) => void enviar(e)} className="flex flex-col gap-2.5">
         {hayCuentas ? (
           <div className="flex flex-col gap-2" role="alert">
             <p className="font-semibold">No se puede cerrar la caja con cuentas abiertas.</p>
-            <ul className="flex flex-col divide-y divide-[var(--lin)] border-y border-[var(--lin)] text-sm">
+            <ul className="flex max-h-40 flex-col divide-y divide-[var(--lin)] overflow-y-auto border-y border-[var(--lin)] text-sm">
               {turno.cuentasAbiertas.map((c) => (
                 <li key={c.id} className="py-1.5">
                   Cuenta N.º {c.numero}
@@ -210,7 +211,7 @@ export function DialogoCierre({ turno, denominaciones, onCerrar, onCerrado }: Pr
               onCambio={(id, v) => setCantidades((previas) => ({ ...previas, [id]: v }))}
               disabled={enviando}
             />
-            <p className="flex items-baseline justify-between gap-3 border-t border-[var(--linf)] pt-2.5">
+            <p className="flex items-baseline justify-between gap-3 border-t border-[var(--linf)] pt-2">
               <span className="etiqueta texto-secundario">Total contado</span>
               <output className="cifras-lg" aria-live="polite">
                 {formatoBs(total)}
@@ -220,7 +221,7 @@ export function DialogoCierre({ turno, denominaciones, onCerrar, onCerrado }: Pr
         ) : (
           <>
             <div
-              className="flex flex-wrap items-center justify-between gap-2 border-2 px-3 py-2.5"
+              className="flex flex-wrap items-center justify-between gap-2 border-2 px-3 py-2"
               style={{ borderColor: ESTADO_ARQUEO[arqueo.estado].color }}
               role="status"
             >
@@ -235,7 +236,7 @@ export function DialogoCierre({ turno, denominaciones, onCerrar, onCerrado }: Pr
               <span className="cifras-lg">{formatoConSigno(arqueo.diferencia)}</span>
             </div>
 
-            <dl className="grid grid-cols-2 gap-2 border border-[var(--lin)] bg-[var(--bg)] px-3 py-2 text-sm">
+            <dl className="grid grid-cols-2 gap-2 border border-[var(--lin)] bg-[var(--bg)] px-3 py-1.5 text-sm">
               <div className="flex flex-col">
                 <dt className="etiqueta text-[var(--sec)]">Contado</dt>
                 <dd className="cifras-md mt-0.5">{formatoBs(arqueo.contado)}</dd>
@@ -253,7 +254,7 @@ export function DialogoCierre({ turno, denominaciones, onCerrar, onCerrado }: Pr
                 La diferencia supera la tolerancia. Un encargado tiene que entrar con su usuario y cerrar este turno.
               </p>
             ) : (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
                 <div className="flex flex-col gap-1 sm:col-span-5">
                   <CampoMonto
                     etiqueta="Fondo siguiente (Bs)"

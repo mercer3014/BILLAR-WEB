@@ -60,6 +60,7 @@ export function DialogoTraspaso({ mesa, mesas, onCerrar, alDevolverFoco }: Props
   return (
     <Dialogo
       abierto
+      amplio={libres.length > 4}
       titulo={`Mover ${mesa.nombre}`}
       mensaje="La cuenta pasa a la otra mesa. El tiempo sigue corriendo con la tarifa con la que se abrió."
       onCerrar={() => {
@@ -83,11 +84,15 @@ export function DialogoTraspaso({ mesa, mesas, onCerrar, alDevolverFoco }: Props
         </>
       }
     >
-      <form id={ID_FORMULARIO} noValidate onSubmit={(e) => void enviar(e)} className="flex flex-col gap-4">
+      <form id={ID_FORMULARIO} noValidate onSubmit={(e) => void enviar(e)} className="flex flex-col gap-2.5">
         {libres.length === 0 ? (
           <p className="text-sm text-[var(--sec)]">No hay otra mesa libre en este momento.</p>
         ) : (
-          <div className="grid grid-cols-2 gap-2" role="group" aria-label="Mesa de destino">
+          <div
+            className="grid max-h-[38dvh] grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-3 lg:grid-cols-4"
+            role="group"
+            aria-label="Mesa de destino"
+          >
             {libres.map((m) => (
               <button
                 key={m.id}
@@ -96,13 +101,13 @@ export function DialogoTraspaso({ mesa, mesas, onCerrar, alDevolverFoco }: Props
                 disabled={enviando}
                 onClick={() => setDestinoId(m.id)}
                 className={[
-                  'flex min-h-11 flex-col items-center justify-center border border-[var(--linf)] px-2 py-1 text-sm font-semibold',
+                  'flex min-h-[40px] flex-col items-center justify-center border border-[var(--linf)] px-2 py-1 text-sm font-semibold [@media(pointer:coarse)]:min-h-[44px]',
                   m.id === destinoId ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
                 ].join(' ')}
               >
                 {m.nombre}
                 {m.estado === 'RESERVADA' && m.reserva ? (
-                  <span className="text-xs font-normal">Reservada {formatoHora(m.reserva.iniciaEn)}</span>
+                  <span className="text-[11px] font-normal">Reservada {formatoHora(m.reserva.iniciaEn)}</span>
                 ) : null}
               </button>
             ))}

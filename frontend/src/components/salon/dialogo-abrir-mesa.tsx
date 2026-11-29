@@ -113,7 +113,7 @@ export function DialogoAbrirMesa({ mesa, onCerrar, onCuentaCreada, alDevolverFoc
         </>
       }
     >
-      <form id={ID_FORMULARIO} noValidate onSubmit={(e) => void enviar(e)} className="flex flex-col gap-4">
+      <form id={ID_FORMULARIO} noValidate onSubmit={(e) => void enviar(e)} className="flex flex-col gap-2.5">
         {conTiempo ? (
           <>
             <div className="grid grid-cols-2 gap-2" role="group" aria-label="Modalidad">
@@ -125,30 +125,42 @@ export function DialogoAbrirMesa({ mesa, onCerrar, onCuentaCreada, alDevolverFoc
               </Opcion>
             </div>
             {modalidad === 'FIJO' ? (
-              <div className="flex flex-col gap-2">
-                <CampoEntero
-                  etiqueta="Minutos"
-                  valor={minutos}
-                  onCambio={setMinutos}
-                  mensajeError={errores.minutos}
-                  disabled={enviando}
-                />
-                <div className="grid grid-cols-4 gap-2" role="group" aria-label="Minutos frecuentes">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
+                <div className="sm:col-span-6">
+                  <CampoEntero
+                    etiqueta="Minutos"
+                    valor={minutos}
+                    onCambio={setMinutos}
+                    mensajeError={errores.minutos}
+                    disabled={enviando}
+                  />
+                </div>
+                <div className="sm:col-span-6">
+                  <CampoEntero
+                    etiqueta="Jugadores"
+                    valor={jugadores}
+                    onCambio={setJugadores}
+                    mensajeError={errores.jugadores}
+                    disabled={enviando}
+                  />
+                </div>
+                <div className="grid grid-cols-4 gap-1.5 sm:col-span-12" role="group" aria-label="Minutos frecuentes">
                   {MINUTOS_RAPIDOS.map((m) => (
                     <Opcion key={m} activa={Number(minutos) === m} onClick={() => setMinutos(String(m))}>
-                      {m}
+                      {m} min
                     </Opcion>
                   ))}
                 </div>
               </div>
-            ) : null}
-            <CampoEntero
-              etiqueta="Jugadores"
-              valor={jugadores}
-              onCambio={setJugadores}
-              mensajeError={errores.jugadores}
-              disabled={enviando}
-            />
+            ) : (
+              <CampoEntero
+                etiqueta="Jugadores"
+                valor={jugadores}
+                onCambio={setJugadores}
+                mensajeError={errores.jugadores}
+                disabled={enviando}
+              />
+            )}
           </>
         ) : null}
       </form>
@@ -163,7 +175,7 @@ function Opcion({ activa, onClick, children }: { activa: boolean; onClick: () =>
       aria-pressed={activa}
       onClick={onClick}
       className={[
-        'min-h-11 border border-[var(--linf)] px-2 text-sm font-semibold',
+        'min-h-[40px] border border-[var(--linf)] px-2 text-sm font-semibold [@media(pointer:coarse)]:min-h-[44px]',
         activa ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
       ].join(' ')}
     >

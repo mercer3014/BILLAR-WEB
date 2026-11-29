@@ -20,6 +20,7 @@ import { InventarioModule } from './modules/inventario.module.js';
 import { MesasModule } from './modules/mesas.module.js';
 import { MetodosPagoModule } from './modules/metodos-pago.module.js';
 import { ProductosModule } from './modules/productos.module.js';
+import { ExportarModule } from './modules/exportar.module.js';
 import { ReportesModule } from './modules/reportes.module.js';
 import { ProveedoresModule } from './modules/proveedores.module.js';
 import { RealtimeModule } from './modules/realtime.module.js';
@@ -61,6 +62,7 @@ import { ZonasModule } from './modules/zonas.module.js';
     MetodosPagoModule,
     ClientesModule,
     ReportesModule,
+    ExportarModule,
     SucursalesModule,
     ZonasModule,
     TarifasModule,

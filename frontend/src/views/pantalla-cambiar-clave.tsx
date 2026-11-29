@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { contrasenaSchema, type UsuarioActual } from '@taco/shared';
 import { InterruptorTema } from '@/components/theme/interruptor-tema';
 import { Boton } from '@/components/ui/boton';
+import { CamposCompactos } from '@/components/ui/campo';
 import { CampoClave } from '@/components/ui/campos';
 import { avisar } from '@/components/ui/dialogo';
 import { cambiarClave, salir, yo } from '@/services/auth.service';
@@ -93,58 +94,61 @@ function Formulario({ sesion }: { sesion: UsuarioActual }) {
   };
 
   return (
-    <div className="flex w-full max-w-[26rem] flex-col gap-5 border border-[var(--linf)] bg-[var(--sup)] p-5 sm:p-7">
-      <div className="flex flex-col gap-2">
-        <h1 className="titulo-lg">Cambiar contraseña</h1>
-        <p className="text-sm text-[var(--sec)]">
+    <div className="flex w-full max-w-[28rem] flex-col gap-3.5 border border-[var(--linf)] bg-[var(--sup)] p-5">
+      <div className="flex flex-col gap-1">
+        <h1 className="titulo-md">Cambiar contraseña</h1>
+        <p className="text-xs text-[var(--sec)]">
           {obligatorio
-            ? 'Antes de continuar tienes que poner una contraseña propia.'
+            ? 'Antes de continuar elige una contraseña propia.'
             : 'Al cambiarla se cierran tus sesiones en otros equipos.'}{' '}
           Mínimo 10 caracteres, con letras y números.
         </p>
       </div>
 
       {/* Formulario real: Enter envía, y los gestores de contraseñas lo reconocen */}
-      <form noValidate onSubmit={(e) => void enviar(e)} className="flex flex-col gap-4" aria-label="Cambiar contraseña">
-        {/* Para que el gestor de contraseñas sepa de qué cuenta es */}
-        <input type="text" name="username" autoComplete="username" value={sesion.usuario.correo ?? ''} readOnly hidden />
-        <CampoClave
-          etiqueta="Contraseña actual"
-          valor={actual}
-          onCambio={setActual}
-          mensajeError={errores.actual}
-          disabled={enviando}
-        />
-        <CampoClave
-          etiqueta="Contraseña nueva"
-          autoComplete="new-password"
-          valor={nueva}
-          onCambio={setNueva}
-          mensajeError={errores.nueva}
-          disabled={enviando}
-        />
-        <CampoClave
-          etiqueta="Repite la contraseña nueva"
-          autoComplete="new-password"
-          valor={repetida}
-          onCambio={setRepetida}
-          mensajeError={errores.repetida}
-          disabled={enviando}
-        />
-        <Boton type="submit" variante="primario" altoExtra disabled={enviando} aria-busy={enviando}>
-          {enviando ? 'Guardando…' : 'Guardar contraseña'}
-        </Boton>
-      </form>
-
-      {obligatorio ? (
-        <Boton variante="fantasma" onClick={() => void cerrarSesion()} disabled={enviando}>
-          Salir
-        </Boton>
-      ) : (
-        <Boton variante="fantasma" onClick={() => router.back()} disabled={enviando}>
-          Volver
-        </Boton>
-      )}
+      <CamposCompactos>
+        <form noValidate onSubmit={(e) => void enviar(e)} className="flex flex-col gap-2.5" aria-label="Cambiar contraseña">
+          {/* Para que el gestor de contraseñas sepa de qué cuenta es */}
+          <input type="text" name="username" autoComplete="username" value={sesion.usuario.correo ?? ''} readOnly hidden />
+          <CampoClave
+            etiqueta="Contraseña actual"
+            valor={actual}
+            onCambio={setActual}
+            mensajeError={errores.actual}
+            disabled={enviando}
+          />
+          <CampoClave
+            etiqueta="Contraseña nueva"
+            autoComplete="new-password"
+            valor={nueva}
+            onCambio={setNueva}
+            mensajeError={errores.nueva}
+            disabled={enviando}
+          />
+          <CampoClave
+            etiqueta="Repite la contraseña nueva"
+            autoComplete="new-password"
+            valor={repetida}
+            onCambio={setRepetida}
+            mensajeError={errores.repetida}
+            disabled={enviando}
+          />
+          <div className="mt-1 flex flex-wrap items-center justify-between gap-2.5 pt-1">
+            {obligatorio ? (
+              <Boton variante="fantasma" onClick={() => void cerrarSesion()} disabled={enviando}>
+                Salir
+              </Boton>
+            ) : (
+              <Boton variante="fantasma" onClick={() => router.back()} disabled={enviando}>
+                Volver
+              </Boton>
+            )}
+            <Boton type="submit" variante="primario" disabled={enviando} aria-busy={enviando}>
+              {enviando ? 'Guardando…' : 'Guardar contraseña'}
+            </Boton>
+          </div>
+        </form>
+      </CamposCompactos>
     </div>
   );
 }
