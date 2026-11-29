@@ -156,9 +156,14 @@ export function DialogoCierre({ turno, denominaciones, onCerrar, onCerrado }: Pr
       acciones={
         <>
           {arqueo ? (
-            <Boton variante="fantasma" onClick={() => setArqueo(null)} disabled={bloqueado}>
-              Contar de nuevo
-            </Boton>
+            <>
+              <Boton variante="fantasma" onClick={() => setArqueo(null)} disabled={bloqueado}>
+                Contar de nuevo
+              </Boton>
+              <Boton variante="fantasma" onClick={cerrar} disabled={enviando}>
+                Cerrar
+              </Boton>
+            </>
           ) : (
             <Boton variante="fantasma" onClick={cerrar} disabled={enviando}>
               Cancelar
@@ -266,6 +271,7 @@ export function DialogoCierre({ turno, denominaciones, onCerrar, onCerrado }: Pr
                   variante="textoLibre"
                   valor={comentario}
                   onCambio={(v) => setComentario(v.slice(0, MAX_COMENTARIO_CIERRE))}
+                  maxLength={MAX_COMENTARIO_CIERRE}
                   autoComplete="off"
                   disabled={bloqueado}
                 />

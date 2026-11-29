@@ -59,24 +59,28 @@ export function DialogoAjuste({ producto, onCerrar }: Props) {
     }
   };
 
+  const cerrarSiLibre = () => {
+    if (!enCurso.current) onCerrar();
+  };
+
   return (
     <Dialogo
       abierto
       titulo="Ajuste de inventario"
       mensaje={`${producto.nombre}. Stock actual ${producto.stock}.`}
-      onCerrar={onCerrar}
+      onCerrar={cerrarSiLibre}
       acciones={
         <>
-          <Boton variante="fantasma" onClick={onCerrar} disabled={enviando}>
+          <Boton variante="fantasma" onClick={cerrarSiLibre} disabled={enviando}>
             Cancelar
           </Boton>
-          <Boton variante="primario" type="submit" form={ID_FORMULARIO} disabled={enviando}>
+          <Boton variante="primario" type="submit" form={ID_FORMULARIO} disabled={enviando} aria-busy={enviando}>
             Registrar
           </Boton>
         </>
       }
     >
-      <form id={ID_FORMULARIO} className="flex flex-col gap-4" onSubmit={(e) => void enviar(e)}>
+      <form id={ID_FORMULARIO} noValidate className="flex flex-col gap-4" onSubmit={(e) => void enviar(e)}>
         <label className="flex flex-col gap-1.5">
           <span className="etiqueta texto-secundario">Motivo</span>
           <select className={CLASE_SELECT} value={clase} onChange={(e) => setClase(e.target.value as ClaseAjuste)}>

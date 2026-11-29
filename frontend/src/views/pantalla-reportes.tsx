@@ -64,7 +64,8 @@ export function PantallaReportes() {
     };
   }, [preset, desde, hasta, hoyOperativo, sucursalId, puedeConsolidar]);
 
-  const consulta = useResumenReportes(filtro, puedeVer);
+  const rangoValido = preset !== 'personalizado' || desde <= hasta;
+  const consulta = useResumenReportes(filtro, puedeVer && rangoValido);
 
   const cambiarPreset = useCallback(
     (p: PresetRangoReporte) => {
@@ -100,19 +101,25 @@ export function PantallaReportes() {
   return (
     <Marco>
       <header className="flex flex-col gap-4 print:hidden" id="reportes-controles">
-        <h1 className="text-xl font-semibold tracking-tight">Reportes</h1>
-        <div className="flex flex-wrap gap-2">
+        <p className="text-sm text-[var(--sec)]">Indicadores, gráficos y tablas del periodo elegido.</p>
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Rango de fechas">
           {PRESETS_RANGO_REPORTE.map((p) => (
             <Boton
               key={p}
               variante={preset === p ? 'primario' : 'secundario'}
               className="min-h-11"
+              aria-pressed={preset === p}
               onClick={() => cambiarPreset(p)}
             >
               {ETIQUETA_PRESET[p]}
             </Boton>
           ))}
         </div>
+        {preset === 'personalizado' && desde > hasta ? (
+          <p className="text-sm text-[var(--ocupada)]" role="alert">
+            La fecha «Desde» no puede ser posterior a «Hasta».
+          </p>
+        ) : null}
         {preset === 'personalizado' ? (
           <div className="flex flex-wrap items-end gap-3">
             <CampoFecha etiqueta="Desde" valor={desde} onChange={setDesde} />
@@ -128,7 +135,7 @@ export function PantallaReportes() {
           <label className="flex max-w-md flex-col gap-1 text-sm">
             <span className="text-[var(--sec)]">Sucursal</span>
             <select
-              className="min-h-11 border border-[var(--lin)] bg-[var(--fondo)] px-3"
+              className="min-h-11 border border-[var(--linf)] bg-[var(--bg)] px-3"
               value={sucursalId ?? 'todas'}
               onChange={(e) => setSucursalId(e.target.value as 'todas' | string)}
             >
@@ -273,6 +280,7 @@ function CuerpoReporte({ datos }: { datos: ReporteResumen }) {
         <TablaReporte
           filas={datos.turnos.cierres}
           vacio="No hay cierres de turno en este rango."
+          minAnchoTabla="38rem"
           columnas={[
             {
               id: 'num',
@@ -327,7 +335,7 @@ function CampoFecha({
       <span className="text-[var(--sec)]">{etiqueta}</span>
       <input
         type="date"
-        className="min-h-11 border border-[var(--lin)] bg-[var(--fondo)] px-3"
+        className="min-h-11 border border-[var(--linf)] bg-[var(--bg)] px-3"
         value={valor}
         onChange={(e) => onChange(e.target.value)}
       />

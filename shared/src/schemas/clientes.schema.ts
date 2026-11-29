@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   complementoSchema,
   correoSchema,
+  documentoAlfanumericoSchema,
   documentoSchema,
   nombreCosaSchema,
   textoLibreSchema,
@@ -53,7 +54,22 @@ const vacioANull = (v: unknown) => (typeof v === 'string' && v.trim() === '' ? n
 
 const telefonoOpcional = z.preprocess(vacioANull, telefonoBoliviaSchema.nullish());
 const correoOpcional = z.preprocess(vacioANull, correoSchema.nullish());
-const documentoOpcional = z.preprocess(vacioANull, documentoSchema.nullish());
+const numeroDocumentoBruto = z.preprocess(vacioANull, z.string().trim().nullish());
+
+function validarNumeroDocumento(
+  tipo: z.infer<typeof tipoDocumentoClienteSchema> | null | undefined,
+  numero: string | null | undefined,
+  ctx: z.RefinementCtx,
+  path: string,
+) {
+  if (numero == null || numero === '') return;
+  const alfanumerico = tipo === 'PASAPORTE' || tipo === 'CEX' || tipo === 'OTRO';
+  const esquema = alfanumerico ? documentoAlfanumericoSchema : documentoSchema;
+  const ok = esquema.safeParse(numero);
+  if (!ok.success) {
+    ctx.addIssue({ code: 'custom', path: [path], message: ok.error.issues[0]?.message ?? 'Documento inválido' });
+  }
+}
 const complementoOpcional = z.preprocess(vacioANull, complementoSchema.nullish());
 const razonSocialOpcional = z.preprocess(vacioANull, razonSocialSchema.nullish());
 const notasOpcional = z.preprocess(vacioANull, notasClienteSchema.nullish());
@@ -71,7 +87,7 @@ export const crearClienteSchema = z
     telefono: telefonoOpcional,
     correo: correoOpcional,
     tipoDocumento: tipoDocumentoClienteSchema.nullish(),
-    numeroDocumento: documentoOpcional,
+    numeroDocumento: numeroDocumentoBruto,
     complemento: complementoOpcional,
     razonSocial: razonSocialOpcional,
     limiteCredito: montoSchema.default(0),
@@ -92,6 +108,7 @@ export const crearClienteSchema = z
         message: 'Elige el tipo de documento',
       });
     }
+    validarNumeroDocumento(d.tipoDocumento, d.numeroDocumento, ctx, 'numeroDocumento');
   });
 
 export const actualizarClienteSchema = z
@@ -101,7 +118,7 @@ export const actualizarClienteSchema = z
     telefono: telefonoOpcional,
     correo: correoOpcional,
     tipoDocumento: tipoDocumentoClienteSchema.nullish(),
-    numeroDocumento: documentoOpcional,
+    numeroDocumento: numeroDocumentoBruto,
     complemento: complementoOpcional,
     razonSocial: razonSocialOpcional,
     limiteCredito: montoSchema.optional(),
@@ -122,6 +139,7 @@ export const actualizarClienteSchema = z
         message: 'Elige el tipo de documento',
       });
     }
+    validarNumeroDocumento(d.tipoDocumento, d.numeroDocumento, ctx, 'numeroDocumento');
   });
 
 export const cobrarFiadoSchema = z.strictObject({

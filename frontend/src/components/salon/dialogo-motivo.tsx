@@ -70,6 +70,7 @@ export function DialogoMotivo({ titulo, mensaje, textoConfirmar, tituloError, on
           etiqueta="Motivo"
           variante="textoLibre"
           valor={motivo}
+          maxLength={MAX_MOTIVO}
           onCambio={(v) => {
             setMotivo(v.slice(0, MAX_MOTIVO));
             setError('');

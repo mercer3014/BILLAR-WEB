@@ -269,7 +269,7 @@ export function PantallaSalon() {
         </p>
       ) : null}
 
-      <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:gap-3">
+      <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center lg:gap-3">
         <div
           className="min-w-0 max-w-full overflow-x-auto overscroll-x-contain [-webkit-overflow-scrolling:touch]"
           role="region"
@@ -360,7 +360,7 @@ export function PantallaSalon() {
       {mostrarCompactas && mesasCompactasFiltradas.length > 0 ? (
         <section className="flex min-w-0 flex-col gap-3">
           <div className="flex min-w-0 items-center gap-3">
-            <span className="etiqueta shrink-0 text-[var(--sec)]">Salas y mesas de consumo</span>
+            <h2 className="etiqueta shrink-0 text-[var(--sec)]">Salas y mesas de consumo</h2>
             <div className="h-px min-w-0 flex-1 bg-[var(--lin)]" aria-hidden />
           </div>
           <div

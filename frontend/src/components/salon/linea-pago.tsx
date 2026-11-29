@@ -76,6 +76,7 @@ export function LineaPago({
           etiqueta="Referencia del pago"
           valor={pago.referencia}
           onCambio={(v) => onCambio({ referencia: v.slice(0, 80) })}
+          maxLength={80}
           autoComplete="off"
           disabled={disabled}
         />

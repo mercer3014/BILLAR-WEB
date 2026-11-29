@@ -21,7 +21,7 @@ export function BarraInferior() {
             key={enlace.href}
             href={enlace.href}
             className={[
-              'flex min-h-[56px] flex-1 flex-col items-center justify-center gap-0.5 text-[10px]',
+              'flex min-h-[56px] flex-1 flex-col items-center justify-center gap-0.5 text-xs',
               activo ? 'font-semibold text-[var(--txt)]' : 'text-[var(--sec)]',
             ].join(' ')}
             aria-current={activo ? 'page' : undefined}

@@ -121,7 +121,7 @@ export function TicketCaja({ reporte }: { reporte: ReporteCaja }) {
 function Bloque({ titulo, children }: { titulo?: string; children: ReactNode }) {
   return (
     <section className="ticket-bloque">
-      {titulo ? <h4>{titulo}</h4> : null}
+      {titulo ? <h3>{titulo}</h3> : null}
       {children}
     </section>
   );

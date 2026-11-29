@@ -35,6 +35,7 @@ export function ContadorDenominaciones({ denominaciones, cantidades, onCambio, d
                     etiqueta={d.etiqueta}
                     valor={cantidades[d.id] ?? ''}
                     onCambio={(v) => onCambio(d.id, v.slice(0, MAX_DIGITOS))}
+                    maxLength={MAX_DIGITOS}
                     disabled={disabled}
                   />
                 </div>

@@ -277,7 +277,14 @@ function FormularioCorreo({
         if (!enviando) onEntrar();
       }}
     >
-      <CampoCorreo etiqueta="Correo" valor={correo} onCambio={onCorreo} conIcono disabled={enviando} />
+      <CampoCorreo
+        etiqueta="Correo"
+        autoComplete="username"
+        valor={correo}
+        onCambio={onCorreo}
+        conIcono
+        disabled={enviando}
+      />
       <CampoClave etiqueta="Contraseña" valor={clave} onCambio={onClave} conIcono disabled={enviando} />
       <p className="text-sm leading-snug text-[var(--sec)]">{textoPoliticaBloqueo()}</p>
       <Boton type="submit" variante="primario" altoExtra className="w-full" disabled={enviando} aria-busy={enviando}>

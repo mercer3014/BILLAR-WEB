@@ -217,8 +217,9 @@ export function DialogoCliente({ cliente, onCerrar, onGuardado }: Props) {
 
           <div className="sm:col-span-2">
             <CampoDocumento
-              etiqueta="CI / NIT"
+              etiqueta="Número de documento"
               documento={numeroDocumento}
+              alfanumerico={tipoDocumento === 'PASAPORTE' || tipoDocumento === 'CEX' || tipoDocumento === 'OTRO'}
               onCambioDocumento={(v) => {
                 setNumeroDocumento(v);
                 if (v && !tipoDocumento) setTipoDocumento('CI');
@@ -235,6 +236,7 @@ export function DialogoCliente({ cliente, onCerrar, onGuardado }: Props) {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <CampoTexto
             etiqueta="Razón social (opcional)"
+            variante="textoLibre"
             valor={razonSocial}
             onCambio={setRazonSocial}
             mensajeError={errores.razonSocial}

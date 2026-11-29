@@ -14,10 +14,11 @@ type PropsCampoCorreo = {
   /** Ícono de sobre a la izquierda */
   conIcono?: boolean;
   autoFocus?: boolean;
+  autoComplete?: 'username' | 'email' | 'off';
 };
 
 export function CampoCorreo(props: PropsCampoCorreo) {
-  const { etiqueta, valor, onCambio, mensajeError, id, disabled, conIcono, autoFocus } = props;
+  const { etiqueta, valor, onCambio, mensajeError, id, disabled, conIcono, autoFocus, autoComplete = 'email' } = props;
   const campo = useCampo('correo', valor, onCambio);
 
   return (
@@ -29,7 +30,7 @@ export function CampoCorreo(props: PropsCampoCorreo) {
       disabled={disabled}
       type="email"
       inputMode="email"
-      autoComplete="username"
+      autoComplete={autoComplete}
       autoCapitalize="none"
       autoCorrect="off"
       spellCheck={false}

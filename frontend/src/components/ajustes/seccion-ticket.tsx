@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { guardarTicketSchema, type ConfiguracionTicketDetalle } from '@taco/shared';
 import { Boton } from '@/components/ui/boton';
-import { CampoNombre, CampoTexto } from '@/components/ui/campos';
+import { CampoTexto } from '@/components/ui/campos';
 import { avisar } from '@/components/ui/dialogo';
 import { CLAVE_TICKET, useInvalidarAjustes, useTicketConfig } from '@/hooks/use-ajustes';
 import { guardarConfiguracionTicket } from '@/services/ticket.service';
@@ -86,6 +86,15 @@ export function SeccionTicket() {
 
   return (
     <MarcoAjustes titulo="Ticket e impresión" descripcion="Texto del comprobante y comportamiento de la impresora.">
+      <form
+        id="form-ticket"
+        noValidate
+        className="flex flex-col gap-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void guardar();
+        }}
+      >
       <div className="grid gap-4 border border-[var(--linf)] bg-[var(--sup)] p-4 lg:grid-cols-2 lg:p-5">
         <label className="flex min-h-[44px] flex-col gap-1 text-sm">
           <span className="etiqueta texto-secundario">Ancho de papel</span>
@@ -98,20 +107,23 @@ export function SeccionTicket() {
             <option value="MM58">58 mm</option>
           </select>
         </label>
-        <CampoNombre
+        <CampoTexto
           etiqueta="Nombre del negocio"
+          variante="textoLibre"
           valor={datos.nombreNegocio}
           onCambio={(v) => cambiar('nombreNegocio', v)}
           mensajeError={errores.nombreNegocio}
         />
         <CampoTexto
           etiqueta="Encabezado"
+          variante="textoLibre"
           valor={datos.encabezado ?? ''}
           onCambio={(v) => cambiar('encabezado', v || null)}
           mensajeError={errores.encabezado}
         />
         <CampoTexto
           etiqueta="Pie"
+          variante="textoLibre"
           valor={datos.pie ?? ''}
           onCambio={(v) => cambiar('pie', v || null)}
           mensajeError={errores.pie}
@@ -131,6 +143,7 @@ export function SeccionTicket() {
       <div className="flex flex-wrap justify-end gap-3">
         <Boton
           variante="fantasma"
+          type="button"
           disabled={!borrador || guardando}
           onClick={() => {
             setBorrador(null);
@@ -139,10 +152,11 @@ export function SeccionTicket() {
         >
           Descartar
         </Boton>
-        <Boton variante="primario" disabled={guardando} aria-busy={guardando} onClick={() => void guardar()}>
+        <Boton type="submit" form="form-ticket" variante="primario" disabled={guardando} aria-busy={guardando}>
           {guardando ? 'Guardando…' : 'Guardar'}
         </Boton>
       </div>
+      </form>
     </MarcoAjustes>
   );
 }

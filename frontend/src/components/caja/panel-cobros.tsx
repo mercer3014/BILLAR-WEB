@@ -123,6 +123,7 @@ export function PanelCobros() {
 
   return (
     <div className="mx-auto flex w-full max-w-[84rem] flex-col gap-4">
+      <h2 className="sr-only">Cobros</h2>
       {error ? (
         <p className="text-sm text-[var(--ocupada)]" role="alert">
           {error.message}

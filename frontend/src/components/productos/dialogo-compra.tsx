@@ -7,16 +7,13 @@ import { CampoCodigo, CampoEntero, CampoMonto, CampoTexto } from '@/components/u
 import { Dialogo, avisar, confirmar } from '@/components/ui/dialogo';
 import { useInvalidarInventario } from '@/hooks/use-inventario';
 import { anularCompra, registrarCompra } from '@/services/inventario.service';
+import { fechaHoyLocal } from '@/utils/fecha';
 import { formatoBs } from '@/utils/formato';
 import { CLASE_SELECT, erroresZod, mensajeDe } from './apoyo';
 
 const ID_FORMULARIO = 'formulario-compra';
 
 type Fila = { productoId: string; presentacionId: string; cantidad: string; costo: number | null };
-
-function hoyLaPaz(): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/La_Paz' }).format(new Date());
-}
 
 type PropsCompra = {
   proveedores: ProveedorFicha[];
@@ -29,7 +26,7 @@ export function DialogoCompra({ proveedores, productos, onCerrar }: PropsCompra)
   const enCurso = useRef(false);
   const comprables = productos.filter((p) => p.controlaStock && p.estado === 'ACTIVO' && p.tipo !== 'COMBO' && p.tipo !== 'PREPARADO');
   const [proveedorId, setProveedorId] = useState(proveedores.find((p) => p.estado === 'ACTIVO')?.id ?? '');
-  const [fecha, setFecha] = useState(hoyLaPaz);
+  const [fecha, setFecha] = useState(fechaHoyLocal);
   const [documento, setDocumento] = useState('');
   const [condicion, setCondicion] = useState<'CONTADO' | 'CREDITO'>('CONTADO');
   const [descuento, setDescuento] = useState<number | null>(null);
@@ -85,16 +82,20 @@ export function DialogoCompra({ proveedores, productos, onCerrar }: PropsCompra)
     }
   };
 
+  const cerrarSiLibre = () => {
+    if (!enCurso.current) onCerrar();
+  };
+
   return (
     <Dialogo
       abierto
       amplio
       titulo="Nueva compra"
       mensaje="La cantidad es de la presentación. El stock entra en unidades de venta."
-      onCerrar={onCerrar}
+      onCerrar={cerrarSiLibre}
       acciones={
         <>
-          <Boton variante="fantasma" onClick={onCerrar} disabled={enviando}>
+          <Boton variante="fantasma" onClick={cerrarSiLibre} disabled={enviando}>
             Cancelar
           </Boton>
           <Boton
@@ -102,16 +103,22 @@ export function DialogoCompra({ proveedores, productos, onCerrar }: PropsCompra)
             type="submit"
             form={ID_FORMULARIO}
             disabled={enviando || comprables.length === 0 || proveedorId === ''}
+            aria-busy={enviando}
           >
             Registrar
           </Boton>
         </>
       }
     >
-      <form id={ID_FORMULARIO} className="flex flex-col gap-4" onSubmit={(e) => void enviar(e)}>
+      <form id={ID_FORMULARIO} noValidate className="flex flex-col gap-4" onSubmit={(e) => void enviar(e)}>
         <label className="flex flex-col gap-1.5">
           <span className="etiqueta texto-secundario">Proveedor</span>
-          <select className={CLASE_SELECT} value={proveedorId} onChange={(e) => setProveedorId(e.target.value)}>
+          <select
+            className={CLASE_SELECT}
+            value={proveedorId}
+            disabled={enviando}
+            onChange={(e) => setProveedorId(e.target.value)}
+          >
             {proveedores.filter((p) => p.estado === 'ACTIVO').map((p) => (
               <option key={p.id} value={p.id}>
                 {p.razonSocial}
@@ -122,14 +129,29 @@ export function DialogoCompra({ proveedores, productos, onCerrar }: PropsCompra)
         </label>
         <label className="flex flex-col gap-1.5">
           <span className="etiqueta texto-secundario">Fecha</span>
-          <input className={CLASE_SELECT} type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} required />
+          <input
+            className={CLASE_SELECT}
+            type="date"
+            value={fecha}
+            disabled={enviando}
+            onChange={(e) => setFecha(e.target.value)}
+            aria-invalid={Boolean(errores.fecha)}
+          />
+          {errores.fecha ? <span className="text-sm text-[var(--ocupada)]">{errores.fecha}</span> : null}
         </label>
-        <CampoCodigo etiqueta="N.º de documento" valor={documento} onCambio={setDocumento} mensajeError={errores.numeroDocumento} />
+        <CampoCodigo
+          etiqueta="N.º de documento"
+          valor={documento}
+          onCambio={setDocumento}
+          mensajeError={errores.numeroDocumento}
+          disabled={enviando}
+        />
         <label className="flex flex-col gap-1.5">
           <span className="etiqueta texto-secundario">Condición</span>
           <select
             className={CLASE_SELECT}
             value={condicion}
+            disabled={enviando}
             onChange={(e) => setCondicion(e.target.value as 'CONTADO' | 'CREDITO')}
           >
             <option value="CONTADO">Contado</option>
@@ -142,7 +164,7 @@ export function DialogoCompra({ proveedores, productos, onCerrar }: PropsCompra)
           {filas.map((fila, indice) => {
             const producto = comprables.find((p) => p.id === fila.productoId);
             return (
-              <li key={indice} className="grid grid-cols-1 gap-2 border border-[var(--lin)] p-3">
+              <li key={indice} className="grid grid-cols-1 items-end gap-2 border border-[var(--lin)] p-3">
                 <select
                   className={CLASE_SELECT}
                   aria-label="Producto"
@@ -235,19 +257,33 @@ export function DialogoAnularCompra({ compra, onCerrar }: PropsAnular) {
       abierto
       titulo={`Anular compra N.º ${compra.numero}`}
       mensaje="Se revierte el stock y el costo promedio. La compra queda en el historial."
-      onCerrar={onCerrar}
+      onCerrar={() => {
+        if (!enCurso.current) onCerrar();
+      }}
       acciones={
         <>
-          <Boton variante="fantasma" onClick={onCerrar} disabled={enviando}>
+          <Boton
+            variante="fantasma"
+            onClick={() => {
+              if (!enCurso.current) onCerrar();
+            }}
+            disabled={enviando}
+          >
             Cancelar
           </Boton>
-          <Boton variante="primario" type="submit" form="formulario-anular-compra" disabled={enviando}>
+          <Boton
+            variante="primario"
+            type="submit"
+            form="formulario-anular-compra"
+            disabled={enviando}
+            aria-busy={enviando}
+          >
             Anular compra
           </Boton>
         </>
       }
     >
-      <form id="formulario-anular-compra" onSubmit={(e) => void enviar(e)}>
+      <form id="formulario-anular-compra" noValidate onSubmit={(e) => void enviar(e)}>
         <CampoTexto etiqueta="Motivo" valor={motivo} onCambio={setMotivo} variante="textoLibre" mensajeError={error} />
       </form>
     </Dialogo>

@@ -14,6 +14,8 @@ type PropsCampoDocumento = {
   idDocumento?: string;
   idComplemento?: string;
   disabled?: boolean;
+  /** Pasaporte, CEX u OTRO: admite letras */
+  alfanumerico?: boolean;
 };
 
 export function CampoDocumento({
@@ -27,8 +29,10 @@ export function CampoDocumento({
   idDocumento,
   idComplemento,
   disabled,
+  alfanumerico = false,
 }: PropsCampoDocumento) {
-  const principal = useCampo('documento', documento, onCambioDocumento);
+  const tipoDoc = alfanumerico ? 'documentoAlfanumerico' : 'documento';
+  const principal = useCampo(tipoDoc, documento, onCambioDocumento);
   const extra = useCampo('complemento', complemento, onCambioComplemento ?? (() => {}));
 
   return (
@@ -40,7 +44,8 @@ export function CampoDocumento({
           mensajeError={mensajeErrorDocumento}
           value={documento}
           disabled={disabled}
-          inputMode="numeric"
+          inputMode={alfanumerico ? 'text' : 'numeric'}
+          pattern={alfanumerico ? undefined : '[0-9]*'}
           maxLength={principal.maxLength}
           onChange={principal.manejarCambio}
           onPaste={principal.manejarPegado}
@@ -49,7 +54,7 @@ export function CampoDocumento({
       {onCambioComplemento ? (
         <div className="w-full sm:w-28">
           <Campo
-            etiqueta="Compl."
+            etiqueta="Complemento"
             id={idComplemento}
             mensajeError={mensajeErrorComplemento}
             value={complemento}

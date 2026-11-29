@@ -113,6 +113,7 @@ export function DialogoTraspaso({ mesa, mesas, onCerrar, alDevolverFoco }: Props
           variante="textoLibre"
           valor={motivo}
           onCambio={(v) => setMotivo(v.slice(0, MAX_MOTIVO))}
+          maxLength={MAX_MOTIVO}
           autoComplete="off"
           disabled={enviando}
         />

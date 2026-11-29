@@ -10,11 +10,14 @@ type PropsCampoEntero = {
   mensajeError?: string;
   id?: string;
   disabled?: boolean;
+  maxLength?: number;
 };
 
 export function CampoEntero(props: PropsCampoEntero) {
-  const { etiqueta, valor, onCambio, mensajeError, id, disabled } = props;
+  const { etiqueta, valor, onCambio, mensajeError, id, disabled, maxLength: maxLengthProp } = props;
   const campo = useCampo('entero', valor, onCambio);
+  const maxLength =
+    maxLengthProp !== undefined ? Math.min(maxLengthProp, campo.maxLength) : campo.maxLength;
 
   return (
     <Campo
@@ -25,7 +28,7 @@ export function CampoEntero(props: PropsCampoEntero) {
       disabled={disabled}
       inputMode="numeric"
       pattern="[0-9]*"
-      maxLength={campo.maxLength}
+      maxLength={maxLength}
       onChange={campo.manejarCambio}
       onPaste={campo.manejarPegado}
     />

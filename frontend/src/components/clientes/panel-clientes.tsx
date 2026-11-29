@@ -280,7 +280,7 @@ function FichaClienteDetalle({
             ) : null}
             {puedeEditar ? (
               <>
-                <Boton variante="secundario" onClick={onEditar}>
+                <Boton variante="secundario" onClick={onEditar} aria-label={`Editar ${cliente.nombre}`}>
                   Editar
                 </Boton>
                 <Boton variante="fantasma" onClick={onEliminar} disabled={eliminando}>
@@ -361,7 +361,12 @@ function FichaClienteDetalle({
                 <div className="flex flex-wrap items-center gap-3">
                   <span className="cifras-md">{formatoBs(c.saldo)}</span>
                   {puedeCobrar ? (
-                    <Boton variante="secundario" className="!px-3" onClick={() => onCobrar(c.id)}>
+                    <Boton
+                      variante="secundario"
+                      className="!px-3"
+                      onClick={() => onCobrar(c.id)}
+                      aria-label={`Abonar cuenta N.º ${c.numero}`}
+                    >
                       Abonar
                     </Boton>
                   ) : null}

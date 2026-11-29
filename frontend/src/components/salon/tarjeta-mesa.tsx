@@ -137,7 +137,7 @@ export function TarjetaMesa({ mesa, ahora, destacada, permisos, ocupado, onAccio
               onClick={() => onAccion(pausada ? 'reanudar' : 'pausar', mesa)}
             >
               <Icono nombre={pausada ? 'reanudar' : 'pausa'} tamano={14} />
-              <span className="@max-[18rem]:sr-only">{pausada ? 'Reanudar' : 'Pausar'}</span>
+              <span className="@max-[20rem]:sr-only">{pausada ? 'Reanudar' : 'Pausar'}</span>
             </button>
             <button
               type="button"
@@ -147,7 +147,7 @@ export function TarjetaMesa({ mesa, ahora, destacada, permisos, ocupado, onAccio
               onClick={() => onAccion('traspasar', mesa)}
             >
               <Icono nombre="mover" tamano={16} />
-              <span className="@max-[18rem]:sr-only">Mover</span>
+              <span className="@max-[20rem]:sr-only">Mover</span>
             </button>
           </div>
         ) : null}

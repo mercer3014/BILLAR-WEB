@@ -44,13 +44,13 @@ export function useCampo(
 
   const manejarPegado = useCallback(
     (e: ClipboardEvent<HTMLInputElement>) => {
+      const inicio = e.currentTarget.selectionStart;
+      const fin = e.currentTarget.selectionEnd;
+      if (inicio === null || fin === null) return;
       e.preventDefault();
       const pegado = e.clipboardData.getData('text');
-      const mezcla =
-        valor.slice(0, e.currentTarget.selectionStart ?? valor.length) +
-        pegado +
-        valor.slice(e.currentTarget.selectionEnd ?? valor.length);
-      aplicarTexto(mezcla, (e.currentTarget.selectionStart ?? 0) + pegado.length);
+      const mezcla = valor.slice(0, inicio) + pegado + valor.slice(fin);
+      aplicarTexto(mezcla, inicio + pegado.length);
     },
     [aplicarTexto, valor],
   );

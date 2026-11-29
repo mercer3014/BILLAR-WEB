@@ -173,6 +173,7 @@ export function DialogoMovimiento({ clase, motivos, limite, onCerrar }: Props) {
           variante="textoLibre"
           valor={concepto}
           onCambio={(v) => setConcepto(v.slice(0, MAX_CONCEPTO_CAJA))}
+          maxLength={MAX_CONCEPTO_CAJA}
           mensajeError={errores.concepto}
           autoComplete="off"
           disabled={bloqueado}

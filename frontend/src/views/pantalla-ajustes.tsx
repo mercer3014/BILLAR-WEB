@@ -104,7 +104,6 @@ export function PantallaAjustes() {
   }, [visibles, activaElegida]);
 
   const seccionEscritorio = visibles.find((s) => s.id === activaEscritorio) ?? visibles[0];
-  const seccionMovil = movilAbierta ? visibles.find((s) => s.id === movilAbierta) : null;
 
   if (visibles.length === 0) {
     return (
@@ -117,8 +116,8 @@ export function PantallaAjustes() {
   return (
     <MarcoPantalla>
       <header className="flex items-center gap-2">
-        <Icono nombre="ajustes" tamano={28} />
-        <h1 className="titulo-lg">Ajustes</h1>
+        <Icono nombre="ajustes" tamano={28} className="text-[var(--sec)]" aria-hidden />
+        <p className="text-sm text-[var(--sec)]">Configuración de la sucursal y del sistema.</p>
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col gap-4 lg:flex-row lg:gap-6">
@@ -137,31 +136,45 @@ export function PantallaAjustes() {
           ))}
         </nav>
 
-        {seccionMovil ? (
-          <div className="flex min-w-0 flex-1 flex-col gap-3 lg:hidden">
-            <Boton variante="fantasma" onClick={() => setMovilAbierta(null)}>
-              Volver a secciones
-            </Boton>
-            {seccionMovil.contenido}
-          </div>
-        ) : (
-          <ul className="divide-y divide-[var(--lin)] border border-[var(--linf)] bg-[var(--sup)] lg:hidden">
-            {visibles.map((s) => (
-              <li key={s.id}>
-                <button
-                  type="button"
-                  className="flex min-h-[44px] w-full flex-col items-start gap-0.5 px-4 py-3 text-left"
-                  onClick={() => setMovilAbierta(s.id)}
-                >
-                  <span className="font-semibold text-[var(--txt)]">{s.titulo}</span>
-                  <span className="text-sm text-[var(--sec)]">{s.descripcion}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-
-        <div className="hidden min-w-0 flex-1 lg:block">{seccionEscritorio?.contenido}</div>
+        {(() => {
+          const idSeccion = movilAbierta ?? activaEscritorio;
+          const seccionActiva = visibles.find((s) => s.id === idSeccion) ?? seccionEscritorio;
+          const mostrarContenidoMovil = movilAbierta !== null;
+          return (
+            <>
+              {!mostrarContenidoMovil ? (
+                <ul className="divide-y divide-[var(--lin)] border border-[var(--linf)] bg-[var(--sup)] lg:hidden">
+                  {visibles.map((s) => (
+                    <li key={s.id}>
+                      <button
+                        type="button"
+                        className="flex min-h-[44px] w-full flex-col items-start gap-0.5 px-4 py-3 text-left"
+                        onClick={() => setMovilAbierta(s.id)}
+                      >
+                        <span className="font-semibold text-[var(--txt)]">{s.titulo}</span>
+                        <span className="text-sm text-[var(--sec)]">{s.descripcion}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              <div
+                className={[
+                  'min-w-0 flex-1 flex-col gap-3',
+                  mostrarContenidoMovil ? 'flex' : 'hidden',
+                  'lg:flex',
+                ].join(' ')}
+              >
+                {mostrarContenidoMovil ? (
+                  <Boton variante="fantasma" className="lg:hidden" onClick={() => setMovilAbierta(null)}>
+                    Volver a secciones
+                  </Boton>
+                ) : null}
+                {seccionActiva?.contenido}
+              </div>
+            </>
+          );
+        })()}
       </div>
     </MarcoPantalla>
   );

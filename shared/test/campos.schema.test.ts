@@ -25,6 +25,18 @@ describe('filtrarCampo (lo que se puede escribir)', () => {
   it('nombre de persona: letras con tildes, sin números ni símbolos', () => {
     expect(filtrarCampo('nombrePersona', 'María José 3<script>')).toBe('María José script');
   });
+  it('nombre de cosa: admite dígitos y símbolos comerciales', () => {
+    expect(filtrarCampo('nombreCosa', 'Pool 1 & Bar')).toBe('Pool 1 & Bar');
+    expect(filtrarCampo('nombreCosa', 'Tarifa 2x1: VIP')).toBe('Tarifa 2x1: VIP');
+    expect(filtrarCampo('nombreCosa', "Mesa #2 (Piso 2)")).toBe('Mesa #2 (Piso 2)');
+  });
+  it('documento alfanumérico: letras, números y guion', () => {
+    expect(filtrarCampo('documentoAlfanumerico', 'AB123456')).toBe('AB123456');
+    expect(filtrarCampo('documentoAlfanumerico', 'ab-12')).toBe('ab-12');
+  });
+  it('código de barras: solo dígitos', () => {
+    expect(filtrarCampo('codigoBarras', '7798A0123')).toBe('77980123');
+  });
   it('texto libre: quita < > { }', () => {
     expect(filtrarCampo('textoLibre', 'hielo <b>{x}</b>')).toBe('hielo bx/b');
   });
@@ -38,6 +50,7 @@ describe('esquemas del servidor', () => {
   });
   it('nombre de cosa admite números y signos comunes', () => {
     expect(nombreCosaSchema.parse('Pool 9 pies (VIP) #2')).toBe('Pool 9 pies (VIP) #2');
+    expect(nombreCosaSchema.parse('Billar & Bar')).toBe('Billar & Bar');
     expect(nombreCosaSchema.safeParse("Mesa'; DROP TABLE mesa;--").success).toBe(false);
   });
   it('código en mayúsculas sin espacios', () => {

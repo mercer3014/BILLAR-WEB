@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import {
   PERMISOS,
+  crearUsuarioSchema,
+  guardarRolSchema,
   tienePermiso,
   type CrearUsuario,
   type GuardarRol,
@@ -11,7 +13,7 @@ import {
 } from '@taco/shared';
 import { useSesion } from '@/components/providers/contexto-sesion';
 import { Boton } from '@/components/ui/boton';
-import { CampoClave, CampoCorreo, CampoNombre, CampoPin } from '@/components/ui/campos';
+import { CampoClave, CampoCorreo, CampoNombre, CampoPin, CampoTexto } from '@/components/ui/campos';
 import { Dialogo, avisar, confirmar } from '@/components/ui/dialogo';
 import {
   CLAVE_ROLES,
@@ -47,6 +49,8 @@ export function SeccionUsuariosRoles() {
   const [usuarioNuevo, setUsuarioNuevo] = useState<Partial<CrearUsuario>>({ rolId: '' });
   const [rolBorrador, setRolBorrador] = useState<GuardarRol>({ nombre: '', descripcion: null, permisos: {} });
   const [enviando, setEnviando] = useState(false);
+  const [erroresUsuario, setErroresUsuario] = useState<Record<string, string>>({});
+  const [erroresRol, setErroresRol] = useState<Record<string, string>>({});
 
   const permisosVisibles = PERMISOS.filter(
     (p) => usuario.usuario.esPropietario || tienePermiso(usuario.permisos, p.codigo),
@@ -55,9 +59,17 @@ export function SeccionUsuariosRoles() {
   const crearUsuarioHandler = async (e: React.FormEvent) => {
     e.preventDefault();
     if (enviando) return;
+    const parsed = crearUsuarioSchema.safeParse(usuarioNuevo);
+    if (!parsed.success) {
+      const mapa: Record<string, string> = {};
+      for (const issue of parsed.error.issues) mapa[String(issue.path[0] ?? '_')] = issue.message;
+      setErroresUsuario(mapa);
+      return;
+    }
+    setErroresUsuario({});
     setEnviando(true);
     try {
-      await crearUsuario(usuarioNuevo as CrearUsuario);
+      await crearUsuario(parsed.data);
       setDialogoUsuario(false);
       invalidar([CLAVE_USUARIOS]);
       await avisar({ titulo: 'Usuario creado', mensaje: 'La persona ya puede ingresar según el acceso indicado.' });
@@ -74,10 +86,18 @@ export function SeccionUsuariosRoles() {
   const guardarRol = async (e: React.FormEvent) => {
     e.preventDefault();
     if (enviando || !dialogoRol) return;
+    const parsed = guardarRolSchema.safeParse(rolBorrador);
+    if (!parsed.success) {
+      const mapa: Record<string, string> = {};
+      for (const issue of parsed.error.issues) mapa[String(issue.path[0] ?? '_')] = issue.message;
+      setErroresRol(mapa);
+      return;
+    }
+    setErroresRol({});
     setEnviando(true);
     try {
-      if (dialogoRol === 'nuevo') await crearRol(rolBorrador);
-      else await actualizarRol(dialogoRol.id, rolBorrador);
+      if (dialogoRol === 'nuevo') await crearRol(parsed.data);
+      else await actualizarRol(dialogoRol.id, parsed.data);
       setDialogoRol(null);
       invalidar([CLAVE_ROLES, CLAVE_USUARIOS]);
       await avisar({ titulo: 'Rol guardado', mensaje: 'Los permisos quedaron actualizados.' });
@@ -94,11 +114,26 @@ export function SeccionUsuariosRoles() {
   const accionUsuario = async (u: UsuarioAdministrado, accion: 'desbloquear' | 'forzar-clave' | 'toggle') => {
     try {
       if (accion === 'desbloquear') await desbloquearUsuario(u.id);
-      else if (accion === 'forzar-clave') await forzarCambioClaveUsuario(u.id);
-      else if (accion === 'toggle') {
+      else if (accion === 'forzar-clave') {
+        const ok = await confirmar({
+          titulo: 'Forzar cambio de clave',
+          mensaje: `${u.nombre} deberá elegir una contraseña nueva al ingresar.`,
+          confirmarTexto: 'Forzar cambio',
+        });
+        if (!ok) return;
+        await forzarCambioClaveUsuario(u.id);
+      } else if (accion === 'toggle') {
         if (u.esPropietario) {
           await avisar({ titulo: 'No permitido', mensaje: 'No puedes desactivar al propietario.' });
           return;
+        }
+        if (u.activo) {
+          const ok = await confirmar({
+            titulo: 'Desactivar usuario',
+            mensaje: `${u.nombre} no podrá ingresar hasta que lo reactives.`,
+            confirmarTexto: 'Desactivar',
+          });
+          if (!ok) return;
         }
         await cambiarEstadoUsuario(u.id, { activo: !u.activo });
       }
@@ -176,11 +211,19 @@ export function SeccionUsuariosRoles() {
 
   return (
     <MarcoAjustes titulo="Usuarios y roles" descripcion="Acceso a la sucursal, PIN y permisos por rol.">
-      <div className="flex flex-wrap gap-2 border-b border-[var(--lin)] pb-3">
-        <Boton variante={pestaña === 'usuarios' ? 'primario' : 'secundario'} onClick={() => setPestaña('usuarios')}>
+      <div className="flex flex-wrap gap-2 border-b border-[var(--lin)] pb-3" role="group" aria-label="Usuarios o roles">
+        <Boton
+          variante={pestaña === 'usuarios' ? 'primario' : 'secundario'}
+          aria-pressed={pestaña === 'usuarios'}
+          onClick={() => setPestaña('usuarios')}
+        >
           Usuarios
         </Boton>
-        <Boton variante={pestaña === 'roles' ? 'primario' : 'secundario'} onClick={() => setPestaña('roles')}>
+        <Boton
+          variante={pestaña === 'roles' ? 'primario' : 'secundario'}
+          aria-pressed={pestaña === 'roles'}
+          onClick={() => setPestaña('roles')}
+        >
           Roles
         </Boton>
       </div>
@@ -231,17 +274,29 @@ export function SeccionUsuariosRoles() {
                 ) : null}
                 <div className="flex flex-wrap gap-2">
                   {u.bloqueado ? (
-                    <Boton variante="secundario" onClick={() => void accionUsuario(u, 'desbloquear')}>
+                    <Boton
+                      variante="secundario"
+                      onClick={() => void accionUsuario(u, 'desbloquear')}
+                      aria-label={`Desbloquear ${u.nombre}`}
+                    >
                       Desbloquear
                     </Boton>
                   ) : null}
                   {u.tieneContrasena && !u.esPropietario ? (
-                    <Boton variante="secundario" onClick={() => void accionUsuario(u, 'forzar-clave')}>
+                    <Boton
+                      variante="secundario"
+                      onClick={() => void accionUsuario(u, 'forzar-clave')}
+                      aria-label={`Forzar cambio de clave de ${u.nombre}`}
+                    >
                       Forzar cambio de clave
                     </Boton>
                   ) : null}
                   {!u.esPropietario ? (
-                    <Boton variante="fantasma" onClick={() => void accionUsuario(u, 'toggle')}>
+                    <Boton
+                      variante="fantasma"
+                      onClick={() => void accionUsuario(u, 'toggle')}
+                      aria-label={u.activo ? `Desactivar ${u.nombre}` : `Activar ${u.nombre}`}
+                    >
                       {u.activo ? 'Desactivar' : 'Activar'}
                     </Boton>
                   ) : null}
@@ -267,11 +322,11 @@ export function SeccionUsuariosRoles() {
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <Boton variante="secundario" onClick={() => abrirRol(r)}>
+                  <Boton variante="secundario" onClick={() => abrirRol(r)} aria-label={`Editar rol ${r.nombre}`}>
                     Editar
                   </Boton>
                   {!r.esSistema ? (
-                    <Boton variante="fantasma" onClick={() => void borrarRol(r)}>
+                    <Boton variante="fantasma" onClick={() => void borrarRol(r)} aria-label={`Eliminar rol ${r.nombre}`}>
                       Eliminar
                     </Boton>
                   ) : null}
@@ -300,11 +355,38 @@ export function SeccionUsuariosRoles() {
         }
       >
         <form id={ID_USUARIO} className="grid gap-4 sm:grid-cols-2" onSubmit={(e) => void crearUsuarioHandler(e)}>
-          <CampoNombre etiqueta="Nombres" valor={usuarioNuevo.nombres ?? ''} onCambio={(v) => setUsuarioNuevo((p) => ({ ...p, nombres: v }))} />
-          <CampoNombre etiqueta="Apellidos" valor={usuarioNuevo.apellidos ?? ''} onCambio={(v) => setUsuarioNuevo((p) => ({ ...p, apellidos: v }))} />
-          <CampoCorreo etiqueta="Correo (opcional)" valor={usuarioNuevo.correo ?? ''} onCambio={(v) => setUsuarioNuevo((p) => ({ ...p, correo: v || undefined }))} />
-          <CampoClave etiqueta="Contraseña temporal" valor={usuarioNuevo.contrasena ?? ''} onCambio={(v) => setUsuarioNuevo((p) => ({ ...p, contrasena: v || undefined }))} />
-          <CampoPin etiqueta="PIN (opcional)" valor={usuarioNuevo.pin ?? ''} onCambio={(v) => setUsuarioNuevo((p) => ({ ...p, pin: v || undefined }))} />
+          <CampoNombre
+            etiqueta="Nombres"
+            valor={usuarioNuevo.nombres ?? ''}
+            onCambio={(v) => setUsuarioNuevo((p) => ({ ...p, nombres: v }))}
+            mensajeError={erroresUsuario.nombres}
+            disabled={enviando}
+          />
+          <CampoNombre
+            etiqueta="Apellidos"
+            valor={usuarioNuevo.apellidos ?? ''}
+            onCambio={(v) => setUsuarioNuevo((p) => ({ ...p, apellidos: v }))}
+            mensajeError={erroresUsuario.apellidos}
+            disabled={enviando}
+          />
+          <CampoCorreo
+            etiqueta="Correo (opcional)"
+            autoComplete="off"
+            valor={usuarioNuevo.correo ?? ''}
+            onCambio={(v) => setUsuarioNuevo((p) => ({ ...p, correo: v || undefined }))}
+          />
+          <CampoClave
+            etiqueta="Contraseña temporal"
+            autoComplete="new-password"
+            valor={usuarioNuevo.contrasena ?? ''}
+            onCambio={(v) => setUsuarioNuevo((p) => ({ ...p, contrasena: v || undefined }))}
+          />
+          <CampoPin
+            etiqueta="PIN (opcional)"
+            valor={usuarioNuevo.pin ?? ''}
+            mostrarTeclado={false}
+            onCambio={(v) => setUsuarioNuevo((p) => ({ ...p, pin: v || undefined }))}
+          />
           <label className="flex min-h-[44px] flex-col gap-1 text-sm sm:col-span-2">
             <span className="etiqueta texto-secundario">Rol en esta sucursal</span>
             <select
@@ -340,7 +422,13 @@ export function SeccionUsuariosRoles() {
         }
       >
         <form id={ID_ROL} className="flex flex-col gap-4" onSubmit={(e) => void guardarRol(e)}>
-          <CampoNombre etiqueta="Nombre" valor={rolBorrador.nombre} onCambio={(v) => setRolBorrador((p) => ({ ...p, nombre: v }))} />
+          <CampoTexto
+            etiqueta="Nombre"
+            valor={rolBorrador.nombre}
+            onCambio={(v) => setRolBorrador((p) => ({ ...p, nombre: v }))}
+            mensajeError={erroresRol.nombre}
+            disabled={enviando}
+          />
           <div className="max-h-[min(50vh,24rem)] overflow-y-auto border border-[var(--linf)]">
             <ul className="divide-y divide-[var(--lin)]">
               {permisosVisibles.map((p) => {
@@ -353,6 +441,8 @@ export function SeccionUsuariosRoles() {
                     </div>
                     <Boton
                       variante={activo ? 'primario' : 'secundario'}
+                      aria-pressed={activo}
+                      aria-label={`${activo ? 'Concedido' : 'Sin conceder'}: ${p.descripcion}`}
                       onClick={() =>
                         setRolBorrador((prev) => {
                           const permisos = { ...prev.permisos };

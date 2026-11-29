@@ -81,14 +81,22 @@ export function DialogoCategoria({ categorias, onCerrar }: Props) {
       abierto
       titulo="Categorías"
       mensaje="El salón agrupa el consumo con estas categorías."
-      onCerrar={onCerrar}
+      onCerrar={() => {
+        if (!enCurso.current) onCerrar();
+      }}
       acciones={
-        <Boton variante="fantasma" onClick={onCerrar}>
+        <Boton
+          variante="fantasma"
+          onClick={() => {
+            if (!enCurso.current) onCerrar();
+          }}
+          disabled={enviando}
+        >
           Cerrar
         </Boton>
       }
     >
-      <form id={ID_FORMULARIO} className="mb-4 flex flex-col gap-3" onSubmit={(e) => void enviar(e)}>
+      <form id={ID_FORMULARIO} noValidate className="mb-4 flex flex-col gap-3" onSubmit={(e) => void enviar(e)}>
         <CampoTexto etiqueta="Nombre" valor={nombre} onCambio={setNombre} mensajeError={errores.nombre} />
         <CampoEntero etiqueta="Orden" valor={orden} onCambio={setOrden} mensajeError={errores.orden} />
         <div className="flex flex-wrap gap-2">
@@ -113,6 +121,7 @@ export function DialogoCategoria({ categorias, onCerrar }: Props) {
             <span className="flex gap-2">
               <Boton
                 variante="secundario"
+                aria-label={`Editar categoría ${c.nombre}`}
                 onClick={() => {
                   setEditando(c);
                   setNombre(c.nombre);
@@ -121,7 +130,7 @@ export function DialogoCategoria({ categorias, onCerrar }: Props) {
               >
                 Editar
               </Boton>
-              <Boton variante="fantasma" onClick={() => void quitar(c)}>
+              <Boton variante="fantasma" aria-label={`Eliminar categoría ${c.nombre}`} onClick={() => void quitar(c)}>
                 Eliminar
               </Boton>
             </span>
