@@ -3,7 +3,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   limiteDescuento,
   tienePermiso,
@@ -54,6 +54,11 @@ export function PantallaDetalleMesa({ mesaId }: Props) {
   const enCurso = useRef(false);
 
   const mesa = useMemo(() => salon.data?.mesas.find((m) => m.id === mesaId) ?? null, [salon.data, mesaId]);
+
+  // Título de la pestaña con el nombre real de la mesa
+  useEffect(() => {
+    if (mesa) document.title = `${mesa.nombre} · TACO`;
+  }, [mesa?.nombre]); // eslint-disable-line react-hooks/exhaustive-deps
   const cuentaId = mesa ? cuentaDeMesa(mesa) : null;
   const desfaseMs = salon.data ? offsetServidorMs(salon.data.ahoraServidor, salon.dataUpdatedAt) : 0;
 
@@ -188,7 +193,7 @@ export function PantallaDetalleMesa({ mesaId }: Props) {
       <PestañasDetalle valor={pestaña} onCambiar={setPestaña} className="lg:hidden" />
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        <PanelResponsive visible={pestaña === 'productos'} className="lg:flex">
+        <PanelResponsive visible={pestaña === 'productos'} className="lg:flex lg:flex-[1.45]">
           <CatalogoMesa
             productos={productos.data ?? []}
             cantidades={cantidades}
@@ -197,7 +202,7 @@ export function PantallaDetalleMesa({ mesaId }: Props) {
           />
         </PanelResponsive>
 
-        <PanelResponsive visible={pestaña === 'cuenta'} className="lg:flex">
+        <PanelResponsive visible={pestaña === 'cuenta'} className="lg:flex lg:flex-1">
           <PanelCuentaMesa
             mesa={mesa}
             detalle={detalle}
@@ -212,7 +217,7 @@ export function PantallaDetalleMesa({ mesaId }: Props) {
           />
         </PanelResponsive>
 
-        <PanelResponsive visible={pestaña === 'mesa'} className="lg:flex">
+        <PanelResponsive visible={pestaña === 'mesa'} className="lg:flex lg:w-[320px] lg:flex-none xl:w-[340px]">
           <PanelEstadoMesa
             mesa={mesa}
             desfaseMs={desfaseMs}
@@ -339,7 +344,8 @@ function PanelResponsive({
     <div
       className={[
         visible ? 'flex min-h-0 min-w-0 flex-1 flex-col' : 'hidden',
-        'lg:min-h-0 lg:min-w-0 lg:flex-1 lg:flex-col',
+        // El ancho de cada columna lo da className (catálogo más ancho, panel de mesa fijo, como el prototipo)
+        'lg:min-h-0 lg:min-w-0 lg:flex-col',
         className,
       ].join(' ')}
     >

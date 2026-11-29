@@ -119,7 +119,7 @@ export function PanelEstadoMesa({
           />
         </div>
         <p className="text-center text-xs text-[var(--sec)]">
-          Dividir cuenta estará disponible cuando el servidor lo soporte.
+          Dividir cuenta: próximamente.
         </p>
       </div>
     </section>

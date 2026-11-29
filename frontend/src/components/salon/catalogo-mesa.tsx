@@ -58,7 +58,7 @@ export function CatalogoMesa({ productos, cantidades, enviando, onAgregar }: Pro
         >
           Combos
         </button>
-        <div className="grid min-w-0 flex-1 grid-cols-3 gap-2 sm:grid-cols-6">
+        <div className="flex min-w-0 flex-1 flex-wrap gap-2">
           {CATEGORIAS_CATALOGO.map((c) => {
             const activo = !soloCombos && filtro === c.id;
             return (
@@ -66,7 +66,7 @@ export function CatalogoMesa({ productos, cantidades, enviando, onAgregar }: Pro
                 key={c.id}
                 type="button"
                 className={[
-                  'flex min-h-[66px] flex-col items-center justify-center gap-1 border px-1 text-center text-xs font-semibold',
+                  'flex min-h-[60px] w-[66px] flex-col items-center justify-center gap-1 border px-1 text-center text-xs font-semibold leading-tight',
                   activo ? 'border-2 border-[var(--txt)] bg-[var(--ele)]' : 'border-[var(--lin)] text-[var(--sec)]',
                 ].join(' ')}
                 onClick={() => {
