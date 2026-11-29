@@ -186,7 +186,7 @@ export function PantallaDetalleMesa({ mesaId }: Props) {
   const motivoSinDividir = motivoDividirDeshabilitado(puedeCobrar, detalle);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col lg:overflow-hidden">
+    <div className="flex min-h-0 flex-1 flex-col lg:h-[calc(100dvh-64px)] lg:max-h-[calc(100dvh-64px)] lg:overflow-hidden">
       <header className="flex flex-wrap items-center gap-3 border-b border-[var(--lin)] px-4 py-3 lg:px-6">
         <Link href="/salon" className="text-sm text-[var(--sec)] hover:text-[var(--txt)]">
           Salón

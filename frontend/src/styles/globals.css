@@ -92,7 +92,8 @@
 /* Grilla del salón: una columna en teléfono; sin desborde horizontal */
 .salon-grilla {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
-  grid-auto-rows: 1fr;
+  /* Filas a la altura de su contenido: la grilla no se estira para llenar la pantalla */
+  grid-auto-rows: max-content;
   align-content: start;
 }
 
@@ -118,7 +119,7 @@
 
 .fila-cifras-mesa {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: baseline;
   justify-content: space-between;
   column-gap: 0.5rem;
@@ -135,10 +136,19 @@
   margin-left: auto;
 }
 
+/* Tarjeta angosta: tiempo y monto siguen en una fila; solo se achican las cifras */
 @container (max-width: 14rem) {
+  .fila-cifras-mesa .cifra-cronometro,
   .fila-cifras-mesa .cifra-monto {
-    flex: 1 0 100%;
-    text-align: right;
+    font-size: 15px;
+    letter-spacing: -0.02em;
+  }
+}
+
+@container (max-width: 11.5rem) {
+  .fila-cifras-mesa .cifra-cronometro,
+  .fila-cifras-mesa .cifra-monto {
+    font-size: 13px;
   }
 }
 

@@ -337,7 +337,7 @@ export function PantallaSalon() {
       {mostrarGrilla ? (
         <div className="salon-grilla grid min-h-0 min-w-0 flex-1 gap-4 min-[1920px]:gap-5">
           {mesasGrillaFiltradas.map((mesa) => (
-            <div key={mesa.id} className="flex min-h-0 min-w-0 h-full">
+            <div key={mesa.id} className="flex min-w-0 flex-col">
               {/* Sin partida no hay reloj: así un nuevo desfase no redibuja las mesas libres */}
               <TarjetaMesaViva
                 mesa={mesa}

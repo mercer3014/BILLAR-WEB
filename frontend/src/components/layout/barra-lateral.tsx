@@ -66,7 +66,7 @@ export function BarraLateral() {
       <div className="flex-1" />
       <div className="flex flex-col items-center gap-2.5 border-t border-[var(--lin)] py-3">
         <div
-          className="flex h-9 w-9 items-center justify-center border border-[var(--linf)] bg-[var(--ele)] text-sm font-bold"
+          className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--txt)] text-sm font-bold text-[var(--bg)]"
           title={usuario.usuario.nombre}
         >
           {iniciales}
