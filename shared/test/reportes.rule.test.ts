@@ -59,3 +59,19 @@ describe('reportes.rule', () => {
     expect(total).toBeCloseTo(45, 1);
   });
 });
+describe('escaparCelda (fórmulas en CSV)', () => {
+  it('neutraliza textos que empiezan como fórmula', async () => {
+    const { escaparCelda } = await import('../src/rules/reportes.rule.js');
+    expect(escaparCelda('=CMD|"/c calc"!A0')).toBe(`"'=CMD|""/c calc""!A0"`);
+    expect(escaparCelda('+SUMA(A1)')).toBe("'+SUMA(A1)");
+    expect(escaparCelda('@hoja')).toBe("'@hoja");
+    expect(escaparCelda('-x')).toBe("'-x");
+  });
+  it('deja los números y los textos normales como están', async () => {
+    const { escaparCelda } = await import('../src/rules/reportes.rule.js');
+    expect(escaparCelda('-12,50')).toBe('-12,50');
+    expect(escaparCelda('45')).toBe('45');
+    expect(escaparCelda('Paceña 620 ml')).toBe('Paceña 620 ml');
+    expect(escaparCelda('Club; Los Tigres')).toBe('"Club; Los Tigres"');
+  });
+});

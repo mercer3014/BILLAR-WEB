@@ -68,9 +68,18 @@ export function rangoDesdePreset(
 
 const BOM = '\uFEFF';
 
-function escaparCelda(valor: string): string {
-  if (/[;"\r\n]/.test(valor)) return `"${valor.replace(/"/g, '""')}"`;
-  return valor;
+/** Un número (también negativo, con coma o punto decimal) se exporta tal cual. */
+const ES_NUMERO = /^-?\d+([.,]\d+)?$/;
+
+/**
+ * Escapa una celda para CSV. Si un texto empieza como fórmula (=, +, -, @, tab o retorno),
+ * se le antepone un apóstrofo para que Excel o LibreOffice no lo ejecuten (OWASP CSV injection).
+ */
+export function escaparCelda(valor: string): string {
+  let v = valor;
+  if (/^[=+\-@\t\r]/.test(v) && !ES_NUMERO.test(v)) v = `'${v}`;
+  if (/[;"\r\n]/.test(v)) return `"${v.replace(/"/g, '""')}"`;
+  return v;
 }
 
 /** CSV para Excel en español: UTF-8 con BOM y separador punto y coma. */
