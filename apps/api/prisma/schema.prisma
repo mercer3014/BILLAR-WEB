@@ -244,7 +244,6 @@ enum TipoMovimientoCaja {
   INGRESO_OTRO
   GASTO_MENOR
   PAGO_PROVEEDOR
-  DEVOLUCION
   ADELANTO
   SANGRIA_SALIDA
   SANGRIA_ENTRADA
@@ -412,6 +411,8 @@ enum TipoCorrelativo {
   CUENTA
   TICKET
   FACTURA
+  NOTA_CREDITO
+  NOTA_DEBITO
   TURNO
   COMPRA
 
@@ -496,7 +497,6 @@ model Sucursal {
   direccion           String?        @db.VarChar(200)
   ciudad              String?        @db.VarChar(80)
   telefono            String?        @db.VarChar(30)
-  nit                 String?        @db.VarChar(20)
   zona_horaria        String         @default("America/La_Paz") @db.VarChar(60)
   /// Hora en que termina la jornada operativa (ej. 06:00: lo vendido a las 02:00 cuenta en la jornada anterior)
   hora_corte_jornada  DateTime       @default(dbgenerated("'06:00:00'::time")) @db.Time(0)
@@ -522,6 +522,12 @@ model Sucursal {
   reservas               Reserva[]
   cajas                  Caja[]
   cuentas_bancarias      CuentaBancaria[]
+  sesiones_mesa          SesionMesa[]
+  items_cuenta           ItemCuenta[]
+  pagos                  Pago[]
+  movimientos_caja       MovimientoCaja[]
+  arqueos                Arqueo[]
+  claves_idempotencia    ClaveIdempotencia[]
   conciliaciones         Conciliacion[]
   jornadas               Jornada[]
   turnos                 TurnoCaja[]
@@ -542,7 +548,7 @@ model Sucursal {
   intentos_ingreso       IntentoIngreso[]
   bitacora               Bitacora[]
 
-  @@unique([organizacion_id, codigo])
+  @@index([organizacion_id, codigo])
   @@map("sucursal")
 }
 
@@ -587,7 +593,7 @@ model Persona {
   organizacion Organizacion? @relation(fields: [organizacion_id], references: [id])
   usuario      Usuario?
 
-  @@unique([organizacion_id, tipo_documento, numero_documento, complemento])
+  @@index([organizacion_id, numero_documento])
   @@map("persona")
 }
 
@@ -596,7 +602,7 @@ model Usuario {
   /// Nulo solo para administradores de la plataforma
   organizacion_id     String?        @db.Uuid
   persona_id          String         @unique @db.Uuid
-  correo              String?        @unique @db.VarChar(160)
+  correo              String?        @db.VarChar(160)
   hash_contrasena     String?        @db.VarChar(255)
   es_admin_plataforma Boolean        @default(false)
   es_propietario      Boolean        @default(false)
@@ -810,6 +816,7 @@ model Bitacora {
   @@index([sucursal_id, fecha])
   @@index([usuario_id, fecha])
   @@index([entidad, entidad_id])
+  @@index([organizacion_id, fecha])
   @@map("bitacora")
 }
 
@@ -860,7 +867,7 @@ model Zona {
   sucursal Sucursal @relation(fields: [sucursal_id], references: [id])
   mesas    Mesa[]
 
-  @@unique([sucursal_id, nombre])
+  @@index([sucursal_id, nombre])
   @@map("zona")
 }
 
@@ -959,7 +966,8 @@ model Mesa {
   traspasos_origen  TraspasoMesa[] @relation("traspaso_origen")
   traspasos_destino TraspasoMesa[] @relation("traspaso_destino")
 
-  @@unique([sucursal_id, codigo])
+  @@index([sucursal_id, codigo])
+  @@index([sucursal_id, zona_id, orden])
   @@index([sucursal_id, estado_fisico])
   @@map("mesa")
 }
@@ -1007,9 +1015,11 @@ model Reserva {
   nombre_contacto   String        @db.VarChar(120)
   telefono_contacto String?       @db.VarChar(30)
   inicia_en         DateTime      @db.Timestamptz(6)
-  duracion_minutos  Int
+  termina_en        DateTime      @db.Timestamptz(6)
   personas          Int?          @db.SmallInt
   monto_sena        Decimal       @default(0) @db.Decimal(12, 2)
+  /// La seña es un pago real del turno (entra al arqueo)
+  pago_sena_id      String?       @unique @db.Uuid
   estado            EstadoReserva @default(PENDIENTE)
   notas             String?       @db.VarChar(300)
   registrada_por_id String        @db.Uuid
@@ -1020,6 +1030,7 @@ model Reserva {
   mesa           Mesa     @relation(fields: [mesa_id], references: [id])
   cliente        Cliente? @relation(fields: [cliente_id], references: [id])
   registrada_por Usuario  @relation(fields: [registrada_por_id], references: [id])
+  pago_sena      Pago?    @relation(fields: [pago_sena_id], references: [id])
   cuentas        Cuenta[]
 
   @@index([sucursal_id, inicia_en])
@@ -1051,6 +1062,7 @@ model Caja {
   sucursal            Sucursal         @relation(fields: [sucursal_id], references: [id])
   turnos              TurnoCaja[]
   movimientos_destino MovimientoCaja[] @relation("movimiento_caja_destino")
+  movimientos         MovimientoCaja[] @relation("movimiento_caja_afectada")
 
   @@unique([sucursal_id, codigo])
   @@map("caja")
@@ -1067,9 +1079,10 @@ model CuentaBancaria {
   uso                UsoCuentaBancaria @default(QR)
   estado             EstadoRegistro    @default(ACTIVO)
 
-  sucursal       Sucursal       @relation(fields: [sucursal_id], references: [id])
-  pagos          Pago[]
-  conciliaciones Conciliacion[]
+  sucursal        Sucursal        @relation(fields: [sucursal_id], references: [id])
+  pagos           Pago[]
+  pagos_proveedor PagoProveedor[]
+  conciliaciones  Conciliacion[]
 
   @@map("cuenta_bancaria")
 }
@@ -1087,6 +1100,7 @@ model Jornada {
   sucursal       Sucursal       @relation(fields: [sucursal_id], references: [id])
   turnos         TurnoCaja[]
   cuentas        Cuenta[]
+  pagos          Pago[]
   conciliaciones Conciliacion[]
 
   @@unique([sucursal_id, fecha_operativa])
@@ -1190,6 +1204,7 @@ model ConteoCajaDetalle {
 /// Arqueo de un turno. Versionado: reabrir crea una versión nueva; la anterior no se toca.
 model Arqueo {
   id                String       @id @default(uuid(7)) @db.Uuid
+  sucursal_id       String       @db.Uuid
   turno_id          String       @db.Uuid
   version           Int          @default(1)
   tipo              TipoArqueo   @default(CIERRE_TURNO)
@@ -1211,6 +1226,7 @@ model Arqueo {
   hash_reporte      String?      @db.Char(64)
   creado_en         DateTime     @default(now()) @db.Timestamptz(6)
 
+  sucursal     Sucursal     @relation(fields: [sucursal_id], references: [id])
   turno        TurnoCaja    @relation(fields: [turno_id], references: [id])
   contado_por  Usuario      @relation("arqueo_contado_por", fields: [contado_por_id], references: [id])
   aprobado_por Usuario?     @relation("arqueo_aprobado_por", fields: [aprobado_por_id], references: [id])
@@ -1260,7 +1276,10 @@ model MotivoMovimiento {
 /// Sangría = dos filas enlazadas: SALIDA en la gaveta y ENTRADA en la caja fuerte.
 model MovimientoCaja {
   id                String              @id @default(uuid(7)) @db.Uuid
+  sucursal_id       String              @db.Uuid
   turno_id          String              @db.Uuid
+  /// Caja cuyo efectivo cambia (sangría: gaveta en la SALIDA, caja fuerte en la ENTRADA)
+  caja_id           String              @db.Uuid
   tipo              TipoMovimientoCaja
   direccion         DireccionMovimiento
   motivo_id         String?             @db.Uuid
@@ -1280,6 +1299,8 @@ model MovimientoCaja {
   anulado_por_id    String?             @db.Uuid
   motivo_anulacion  String?             @db.VarChar(300)
 
+  sucursal       Sucursal          @relation(fields: [sucursal_id], references: [id])
+  caja           Caja              @relation("movimiento_caja_afectada", fields: [caja_id], references: [id])
   turno          TurnoCaja         @relation(fields: [turno_id], references: [id])
   motivo         MotivoMovimiento? @relation(fields: [motivo_id], references: [id])
   comprobante    Archivo?          @relation(fields: [comprobante_id], references: [id])
@@ -1293,6 +1314,7 @@ model MovimientoCaja {
   conteos        ConteoCaja[]
 
   @@index([turno_id, fecha])
+  @@index([caja_id, fecha])
   @@map("movimiento_caja")
 }
 
@@ -1392,11 +1414,14 @@ model Cuenta {
   @@unique([sucursal_id, numero])
   @@index([sucursal_id, estado])
   @@index([cliente_id, estado])
+  @@index([jornada_id, estado])
+  @@index([turno_id, estado])
   @@map("cuenta")
 }
 
 model SesionMesa {
   id                  String           @id @default(uuid(7)) @db.Uuid
+  sucursal_id         String           @db.Uuid
   cuenta_id           String           @db.Uuid
   mesa_id             String           @db.Uuid
   tarifa_id           String?          @db.Uuid
@@ -1414,6 +1439,7 @@ model SesionMesa {
   estado              EstadoSesionMesa @default(EN_JUEGO)
   version             Int              @default(1)
 
+  sucursal  Sucursal       @relation(fields: [sucursal_id], references: [id])
   cuenta    Cuenta         @relation(fields: [cuenta_id], references: [id])
   mesa      Mesa           @relation(fields: [mesa_id], references: [id])
   tarifa    Tarifa?        @relation(fields: [tarifa_id], references: [id])
@@ -1461,6 +1487,7 @@ model TraspasoMesa {
 
 model ItemCuenta {
   id               String         @id @default(uuid(7)) @db.Uuid
+  sucursal_id      String         @db.Uuid
   cuenta_id        String         @db.Uuid
   tipo             TipoItemCuenta
   producto_id      String?        @db.Uuid
@@ -1480,6 +1507,7 @@ model ItemCuenta {
   anulado_en       DateTime?      @db.Timestamptz(6)
   motivo_anulacion String?        @db.VarChar(300)
 
+  sucursal     Sucursal    @relation(fields: [sucursal_id], references: [id])
   cuenta       Cuenta      @relation(fields: [cuenta_id], references: [id])
   producto     Producto?   @relation(fields: [producto_id], references: [id])
   sesion_mesa  SesionMesa? @relation(fields: [sesion_mesa_id], references: [id])
@@ -1516,7 +1544,10 @@ model Descuento {
 
 model Pago {
   id                 String     @id @default(uuid(7)) @db.Uuid
+  sucursal_id        String     @db.Uuid
   cuenta_id          String     @db.Uuid
+  /// Jornada contable del cobro (la del turno)
+  jornada_id         String     @db.Uuid
   turno_id           String     @db.Uuid
   metodo_pago_id     String     @db.Uuid
   /// Lo que se aplica a la cuenta (en efectivo: neto, sin el vuelto)
@@ -1525,8 +1556,11 @@ model Pago {
   cambio             Decimal    @default(0) @db.Decimal(12, 2)
   /// Ajuste por redondeo del efectivo (no se puede dar menos de 10 centavos)
   ajuste_redondeo    Decimal    @default(0) @db.Decimal(12, 2)
-  estado             EstadoPago @default(CONFIRMADO)
+  /// El servicio pone CONFIRMADO solo para efectivo
+  estado             EstadoPago @default(PENDIENTE)
   es_cobro_de_fiado  Boolean    @default(false)
+  /// Clave enviada por el dispositivo para no cobrar dos veces el mismo intento
+  clave_idempotencia String?    @db.VarChar(80)
   // QR / transferencia
   cuenta_bancaria_id String?    @db.Uuid
   nombre_pagador     String?    @db.VarChar(120)
@@ -1546,6 +1580,8 @@ model Pago {
   anulado_en         DateTime?  @db.Timestamptz(6)
   motivo_anulacion   String?    @db.VarChar(300)
 
+  sucursal        Sucursal            @relation(fields: [sucursal_id], references: [id])
+  jornada         Jornada             @relation(fields: [jornada_id], references: [id])
   cuenta          Cuenta              @relation(fields: [cuenta_id], references: [id])
   turno           TurnoCaja           @relation(fields: [turno_id], references: [id])
   metodo_pago     MetodoPago          @relation(fields: [metodo_pago_id], references: [id])
@@ -1556,7 +1592,12 @@ model Pago {
   anulado_por     Usuario?            @relation("pago_anulado_por", fields: [anulado_por_id], references: [id])
   conciliaciones  ConciliacionLinea[]
 
+  reserva_sena Reserva?
+
+  @@unique([sucursal_id, clave_idempotencia])
   @@index([turno_id, metodo_pago_id, estado])
+  @@index([jornada_id, estado])
+  @@index([cuenta_bancaria_id, estado])
   @@index([cuenta_id])
   @@map("pago")
 }
@@ -1579,7 +1620,7 @@ model Comprobante {
   comprobante_origen_id  String?           @db.Uuid
   // Futuro SIAT (vacío hasta integrar; códigos según la norma vigente)
   codigo_punto_venta_sin String?           @db.VarChar(20)
-  cuf                    String?           @db.VarChar(100)
+  cuf                    String?           @unique @db.VarChar(255)
   cufd                   String?           @db.VarChar(100)
   codigo_recepcion       String?           @db.VarChar(100)
   leyenda                String?           @db.VarChar(300)
@@ -1594,6 +1635,8 @@ model Comprobante {
   notas_credito      Comprobante[] @relation("nota_credito")
 
   @@unique([sucursal_id, tipo, numero])
+  @@index([cuenta_id])
+  @@index([sucursal_id, estado, emitido_en])
   @@map("comprobante")
 }
 
@@ -1636,7 +1679,7 @@ model CategoriaProducto {
   sucursal  Sucursal   @relation(fields: [sucursal_id], references: [id])
   productos Producto[]
 
-  @@unique([sucursal_id, nombre])
+  @@index([sucursal_id, nombre])
   @@map("categoria_producto")
 }
 
@@ -1679,7 +1722,7 @@ model Producto {
   items_compra   CompraItem[]
   conteos        ConteoInventarioDetalle[]
 
-  @@unique([sucursal_id, codigo])
+  @@index([sucursal_id, codigo])
   @@index([sucursal_id, categoria_id, estado])
   @@index([sucursal_id, codigo_barras])
   @@map("producto")
@@ -1719,7 +1762,7 @@ model Presentacion {
 model Lote {
   id               String    @id @default(uuid(7)) @db.Uuid
   producto_id      String    @db.Uuid
-  compra_item_id   String?   @unique @db.Uuid
+  compra_item_id   String?   @db.Uuid
   codigo           String?   @db.VarChar(40)
   vence_en         DateTime? @db.Date
   cantidad_inicial Decimal   @db.Decimal(12, 3)
@@ -1904,28 +1947,31 @@ model CompraItem {
   subtotal        Decimal   @db.Decimal(12, 2)
   vence_en        DateTime? @db.Date
 
-  compra       Compra        @relation(fields: [compra_id], references: [id], onDelete: Cascade)
+  compra       Compra        @relation(fields: [compra_id], references: [id])
   producto     Producto      @relation(fields: [producto_id], references: [id])
   presentacion Presentacion? @relation(fields: [presentacion_id], references: [id])
-  lote         Lote?
+  lotes        Lote[]
 
   @@index([compra_id])
   @@map("compra_item")
 }
 
 model PagoProveedor {
-  id                 String       @id @default(uuid(7)) @db.Uuid
-  compra_id          String       @db.Uuid
-  metodo_pago_id     String       @db.Uuid
-  monto              Decimal      @db.Decimal(12, 2)
+  id                 String           @id @default(uuid(7)) @db.Uuid
+  compra_id          String           @db.Uuid
+  metodo_pago_id     String           @db.Uuid
+  monto              Decimal          @db.Decimal(12, 2)
   origen             OrigenFondos
-  movimiento_caja_id String?      @unique @db.Uuid
-  usuario_id         String       @db.Uuid
-  fecha              DateTime     @default(now()) @db.Timestamptz(6)
+  movimiento_caja_id String?          @unique @db.Uuid
+  cuenta_bancaria_id String?          @db.Uuid
+  estado             EstadoMovimiento @default(REGISTRADO)
+  usuario_id         String           @db.Uuid
+  fecha              DateTime         @default(now()) @db.Timestamptz(6)
 
   compra          Compra          @relation(fields: [compra_id], references: [id])
   metodo_pago     MetodoPago      @relation(fields: [metodo_pago_id], references: [id])
   movimiento_caja MovimientoCaja? @relation(fields: [movimiento_caja_id], references: [id])
+  cuenta_bancaria CuentaBancaria? @relation(fields: [cuenta_bancaria_id], references: [id])
   usuario         Usuario         @relation(fields: [usuario_id], references: [id])
 
   @@index([compra_id])
@@ -2006,14 +2052,19 @@ model Notificacion {
 
 /// Evita aplicar dos veces la misma operación enviada desde un dispositivo (reintentos u operación sin internet)
 model ClaveIdempotencia {
-  clave          String   @id @db.VarChar(80)
   sucursal_id    String   @db.Uuid
+  clave          String   @db.VarChar(80)
   dispositivo_id String?  @db.Uuid
+  /// sha256 del cuerpo: la misma clave con otro contenido se rechaza
+  hash_solicitud String   @db.Char(64)
   ruta           String   @db.VarChar(120)
   codigo_estado  Int      @db.SmallInt
   respuesta      Json?
   creada_en      DateTime @default(now()) @db.Timestamptz(6)
 
+  sucursal Sucursal @relation(fields: [sucursal_id], references: [id])
+
+  @@id([sucursal_id, clave])
   @@index([creada_en])
   @@map("clave_idempotencia")
 }
