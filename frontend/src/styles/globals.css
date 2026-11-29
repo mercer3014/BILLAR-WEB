@@ -287,3 +287,28 @@
     animation: none;
   }
 }
+
+/* Filas horizontales desplazables (pestañas, filtros y chips) sin barra de scroll visible */
+.sin-barra-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.sin-barra-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.fila-desplazable-pista > * {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.fila-desplazable-pista > :not([role='tablist']):not([role='group']):not(nav),
+.fila-desplazable-pista > [role='tablist'] > *,
+.fila-desplazable-pista > [role='group'] > *,
+.fila-desplazable-pista > nav > * {
+  flex-shrink: 0;
+  white-space: nowrap;
+  scroll-snap-align: start;
+}

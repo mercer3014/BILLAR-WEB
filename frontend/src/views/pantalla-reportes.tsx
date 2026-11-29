@@ -16,6 +16,7 @@ import { TablaReporte } from '@/components/reportes/tabla-reporte';
 import { useSesion } from '@/components/providers/contexto-sesion';
 import { Boton } from '@/components/ui/boton';
 import { avisar } from '@/components/ui/dialogo';
+import { FilaDesplazable } from '@/components/ui/fila-desplazable';
 import { useResumenReportes } from '@/hooks/use-reportes';
 import { descargarCsvReportes } from '@/services/reportes.service';
 import { formatoBs, formatoDuracion } from '@/utils/formato';
@@ -100,29 +101,31 @@ export function PantallaReportes() {
 
   return (
     <Marco>
-      <header className="flex flex-col gap-2 print:hidden" id="reportes-controles">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <div
-              className="inline-flex flex-wrap border border-[var(--linf)] bg-[var(--sup)]"
-              role="group"
-              aria-label="Rango de fechas"
-            >
-              {PRESETS_RANGO_REPORTE.map((p) => (
-                <button
-                  key={p}
-                  type="button"
-                  aria-pressed={preset === p}
-                  onClick={() => cambiarPreset(p)}
-                  className={[
-                    'min-h-[44px] border-l border-[var(--linf)] px-3 text-sm font-semibold first:border-l-0',
-                    preset === p ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
-                  ].join(' ')}
-                >
-                  {ETIQUETA_PRESET[p]}
-                </button>
-              ))}
-            </div>
+      <header className="flex min-w-0 flex-col gap-2 print:hidden" id="reportes-controles">
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2.5">
+            <FilaDesplazable etiqueta="Rango de fechas">
+              <div
+                className="inline-flex flex-nowrap border border-[var(--linf)] bg-[var(--sup)]"
+                role="group"
+                aria-label="Rango de fechas"
+              >
+                {PRESETS_RANGO_REPORTE.map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    aria-pressed={preset === p}
+                    onClick={() => cambiarPreset(p)}
+                    className={[
+                      'min-h-[44px] shrink-0 whitespace-nowrap border-l border-[var(--linf)] px-3 text-sm font-semibold first:border-l-0',
+                      preset === p ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
+                    ].join(' ')}
+                  >
+                    {ETIQUETA_PRESET[p]}
+                  </button>
+                ))}
+              </div>
+            </FilaDesplazable>
             {preset === 'personalizado' ? (
               <div className="flex flex-wrap items-center gap-1.5">
                 <CampoFecha etiqueta="Desde" valor={desde} onChange={setDesde} />
@@ -139,29 +142,36 @@ export function PantallaReportes() {
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
-            {puedeConsolidar ? (
-              <select
-                aria-label="Sucursal"
-                className="min-h-[44px] border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)]"
-                value={sucursalId ?? 'todas'}
-                onChange={(e) => setSucursalId(e.target.value as 'todas' | string)}
+          <FilaDesplazable etiqueta="Sucursal y exportación">
+            <div className="flex flex-nowrap items-center gap-1.5" role="group" aria-label="Sucursal y exportación">
+              {puedeConsolidar ? (
+                <select
+                  aria-label="Sucursal"
+                  className="min-h-[44px] shrink-0 border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)]"
+                  value={sucursalId ?? 'todas'}
+                  onChange={(e) => setSucursalId(e.target.value as 'todas' | string)}
+                >
+                  <option value="todas">Todas las sucursales</option>
+                  {usuario.sucursalesDisponibles.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.nombre}
+                    </option>
+                  ))}
+                </select>
+              ) : null}
+              <Boton
+                variante="secundario"
+                className="shrink-0 whitespace-nowrap !px-3"
+                disabled={exportando}
+                onClick={() => void exportar()}
               >
-                <option value="todas">Todas las sucursales</option>
-                {usuario.sucursalesDisponibles.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.nombre}
-                  </option>
-                ))}
-              </select>
-            ) : null}
-            <Boton variante="secundario" className="!px-3" disabled={exportando} onClick={() => void exportar()}>
-              Exportar CSV
-            </Boton>
-            <Boton variante="secundario" className="!px-3" onClick={() => window.print()}>
-              Imprimir
-            </Boton>
-          </div>
+                Exportar CSV
+              </Boton>
+              <Boton variante="secundario" className="shrink-0 whitespace-nowrap !px-3" onClick={() => window.print()}>
+                Imprimir
+              </Boton>
+            </div>
+          </FilaDesplazable>
         </div>
         {preset === 'personalizado' && desde > hasta ? (
           <p className="text-xs text-[var(--ocupada)]" role="alert">

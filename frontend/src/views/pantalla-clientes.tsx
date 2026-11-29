@@ -14,6 +14,7 @@ import { PanelClientes } from '@/components/clientes/panel-clientes';
 import { descargarClientesExcel } from '@/services/exportar.service';
 import { PanelReservas } from '@/components/clientes/panel-reservas';
 import { useSesion } from '@/components/providers/contexto-sesion';
+import { FilaDesplazable } from '@/components/ui/fila-desplazable';
 import { useInvalidarClientesYReservas } from '@/hooks/use-clientes';
 import { useTiempoReal } from '@/hooks/use-tiempo-real';
 
@@ -73,50 +74,52 @@ export function PantallaClientes() {
         </p>
       ) : null}
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div
-          className="inline-flex border border-[var(--linf)] bg-[var(--sup)]"
-          role="tablist"
-          aria-label="Secciones de clientes y reservas"
-        >
-          {puedeVerClientes ? (
-            <button
-              type="button"
-              id={`${idBase}-tab-clientes`}
-              role="tab"
-              aria-selected={pestanaActiva === 'clientes'}
-              aria-controls={`${idBase}-panel-clientes`}
-              tabIndex={pestanaActiva === 'clientes' ? 0 : -1}
-              onClick={() => setPestanaElegida('clientes')}
-              onKeyDown={onFlechas}
-              className={[
-                'min-h-[44px] px-4 text-sm font-semibold',
-                pestanaActiva === 'clientes' ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
-              ].join(' ')}
-            >
-              Clientes
-            </button>
-          ) : null}
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+        <FilaDesplazable etiqueta="Secciones de clientes y reservas">
+          <div
+            className="inline-flex flex-nowrap border border-[var(--linf)] bg-[var(--sup)]"
+            role="tablist"
+            aria-label="Secciones de clientes y reservas"
+          >
+            {puedeVerClientes ? (
+              <button
+                type="button"
+                id={`${idBase}-tab-clientes`}
+                role="tab"
+                aria-selected={pestanaActiva === 'clientes'}
+                aria-controls={`${idBase}-panel-clientes`}
+                tabIndex={pestanaActiva === 'clientes' ? 0 : -1}
+                onClick={() => setPestanaElegida('clientes')}
+                onKeyDown={onFlechas}
+                className={[
+                  'min-h-[44px] shrink-0 whitespace-nowrap px-4 text-sm font-semibold',
+                  pestanaActiva === 'clientes' ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
+                ].join(' ')}
+              >
+                Clientes
+              </button>
+            ) : null}
 
-          {puedeGestionarReservas ? (
-            <button
-              type="button"
-              id={`${idBase}-tab-reservas`}
-              role="tab"
-              aria-selected={pestanaActiva === 'reservas'}
-              aria-controls={`${idBase}-panel-reservas`}
-              tabIndex={pestanaActiva === 'reservas' ? 0 : -1}
-              onClick={() => setPestanaElegida('reservas')}
-              onKeyDown={onFlechas}
-              className={[
-                'min-h-[44px] border-l border-[var(--linf)] px-4 text-sm font-semibold first:border-l-0',
-                pestanaActiva === 'reservas' ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
-              ].join(' ')}
-            >
-              Reservas
-            </button>
-          ) : null}
-        </div>
+            {puedeGestionarReservas ? (
+              <button
+                type="button"
+                id={`${idBase}-tab-reservas`}
+                role="tab"
+                aria-selected={pestanaActiva === 'reservas'}
+                aria-controls={`${idBase}-panel-reservas`}
+                tabIndex={pestanaActiva === 'reservas' ? 0 : -1}
+                onClick={() => setPestanaElegida('reservas')}
+                onKeyDown={onFlechas}
+                className={[
+                  'min-h-[44px] shrink-0 whitespace-nowrap border-l border-[var(--linf)] px-4 text-sm font-semibold first:border-l-0',
+                  pestanaActiva === 'reservas' ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
+                ].join(' ')}
+              >
+                Reservas
+              </button>
+            ) : null}
+          </div>
+        </FilaDesplazable>
         {pestanaActiva === 'clientes' && puedeEditarClientes ? (
           <BotonExportarExcel onExportar={() => descargarClientesExcel({ buscar: buscarClientes.trim() || undefined })} />
         ) : null}

@@ -6,6 +6,7 @@ import { DialogoReserva } from '@/components/clientes/dialogo-reserva';
 import { Boton } from '@/components/ui/boton';
 import { Chip, type EstadoMesa } from '@/components/ui/chip';
 import { avisar, confirmar } from '@/components/ui/dialogo';
+import { FilaDesplazable } from '@/components/ui/fila-desplazable';
 import { useInvalidarClientesYReservas, useReservasDia } from '@/hooks/use-clientes';
 import {
   actualizarReserva,
@@ -155,61 +156,79 @@ export function PanelReservas({ puedeVerClientes }: Props) {
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-3">
       {/* Barra compacta de fecha y filtros */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border border-[var(--lin)] bg-[var(--sup)] p-2.5">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Boton variante="secundario" className="!px-3" onClick={() => setFecha((f) => desplazarFechaIso(f, -1))}>
-            Anterior
-          </Boton>
-          <input
-            id={idFecha}
-            type="date"
-            aria-label="Fecha de agenda"
-            value={fecha}
-            onChange={(e) => {
-              if (e.target.value) setFecha(e.target.value);
-            }}
-            className="min-h-[44px] w-auto border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)]"
-          />
-          <Boton variante="secundario" className="!px-3" onClick={() => setFecha(hoy)}>
-            Hoy
-          </Boton>
-          <Boton variante="secundario" className="!px-3" onClick={() => setFecha((f) => desplazarFechaIso(f, 1))}>
-            Siguiente
-          </Boton>
-        </div>
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border border-[var(--lin)] bg-[var(--sup)] p-2.5">
+        <FilaDesplazable etiqueta="Navegación de fecha" fondo="superficie">
+          <div className="flex flex-nowrap items-center gap-1.5" role="group" aria-label="Navegación de fecha">
+            <Boton
+              variante="secundario"
+              className="shrink-0 whitespace-nowrap !px-3"
+              onClick={() => setFecha((f) => desplazarFechaIso(f, -1))}
+            >
+              Anterior
+            </Boton>
+            <input
+              id={idFecha}
+              type="date"
+              aria-label="Fecha de agenda"
+              value={fecha}
+              onChange={(e) => {
+                if (e.target.value) setFecha(e.target.value);
+              }}
+              className="min-h-[44px] w-auto shrink-0 border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)]"
+            />
+            <Boton
+              variante="secundario"
+              className="shrink-0 whitespace-nowrap !px-3"
+              onClick={() => setFecha(hoy)}
+            >
+              Hoy
+            </Boton>
+            <Boton
+              variante="secundario"
+              className="shrink-0 whitespace-nowrap !px-3"
+              onClick={() => setFecha((f) => desplazarFechaIso(f, 1))}
+            >
+              Siguiente
+            </Boton>
+          </div>
+        </FilaDesplazable>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          <select
-            aria-label="Filtrar por mesa"
-            value={mesaFiltro}
-            onChange={(e) => setMesaFiltro(e.target.value)}
-            className="min-h-[44px] border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)]"
-          >
-            <option value="todas">Todas las mesas</option>
-            {mesas
-              .filter((m) => m.estadoFisico === 'ACTIVA')
-              .map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.nombre}
-                </option>
-              ))}
-          </select>
+        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5">
+          <FilaDesplazable etiqueta="Filtros de reservas" fondo="superficie">
+            <div className="flex flex-nowrap items-center gap-1.5" role="group" aria-label="Filtros de reservas">
+              <select
+                aria-label="Filtrar por mesa"
+                value={mesaFiltro}
+                onChange={(e) => setMesaFiltro(e.target.value)}
+                className="min-h-[44px] shrink-0 border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)]"
+              >
+                <option value="todas">Todas las mesas</option>
+                {mesas
+                  .filter((m) => m.estadoFisico === 'ACTIVA')
+                  .map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.nombre}
+                    </option>
+                  ))}
+              </select>
 
-          <button
-            type="button"
-            aria-pressed={soloVigentes}
-            onClick={() => setSoloVigentes((v) => !v)}
-            className={[
-              'min-h-[44px] border border-[var(--linf)] px-3 text-sm font-semibold',
-              soloVigentes ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
-            ].join(' ')}
-          >
-            Solo vigentes
-          </button>
+              <button
+                type="button"
+                aria-pressed={soloVigentes}
+                onClick={() => setSoloVigentes((v) => !v)}
+                className={[
+                  'min-h-[44px] shrink-0 whitespace-nowrap border border-[var(--linf)] px-3 text-sm font-semibold',
+                  soloVigentes ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
+                ].join(' ')}
+              >
+                Solo vigentes
+              </button>
+            </div>
+          </FilaDesplazable>
 
           <Boton
             variante="primario"
-            className="!px-4"
+            className="shrink-0 !px-4"
             disabled={mesas.filter((m) => m.estadoFisico === 'ACTIVA').length === 0}
             onClick={() => setDialogo({ tipo: 'crear', mesaId: mesaFiltro !== 'todas' ? mesaFiltro : null })}
           >
