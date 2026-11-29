@@ -3,11 +3,13 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { guardarProveedorSchema, type FichaProducto, type ProveedorFicha } from '@taco/shared';
 import { Boton } from '@/components/ui/boton';
+import { CLASE_CONTROL_COMPACTO } from '@/components/ui/campo';
 import { CampoCorreo, CampoDocumento, CampoEntero, CampoMonto, CampoTelefono, CampoTexto } from '@/components/ui/campos';
 import { Dialogo, avisar, confirmar } from '@/components/ui/dialogo';
+import { Icono } from '@/components/ui/icono';
 import { useInvalidarInventario } from '@/hooks/use-inventario';
 import { actualizarProveedor, crearProveedor, eliminarProveedor } from '@/services/inventario.service';
-import { CLASE_SELECT, erroresZod, mensajeDe } from './apoyo';
+import { erroresZod, mensajeDe } from './apoyo';
 
 const ID_FORMULARIO = 'formulario-proveedor';
 
@@ -115,62 +117,97 @@ export function DialogoProveedor({ proveedor, productos, onCerrar }: Props) {
         </>
       }
     >
-      <form id={ID_FORMULARIO} noValidate className="flex flex-col gap-4" onSubmit={(e) => void enviar(e)}>
-        <CampoTexto
-          etiqueta="Razón social"
-          variante="textoLibre"
-          valor={razonSocial}
-          onCambio={setRazonSocial}
-          mensajeError={errores.razonSocial}
-        />
-        <CampoDocumento etiqueta="NIT" documento={nit} onCambioDocumento={setNit} mensajeErrorDocumento={errores.nit} />
-        <CampoTexto etiqueta="Contacto" valor={contacto} onCambio={setContacto} mensajeError={errores.contacto} />
-        <CampoTelefono etiqueta="Teléfono" valor={telefono} onCambio={setTelefono} mensajeError={errores.telefono} />
-        <CampoCorreo etiqueta="Correo" valor={correo} onCambio={setCorreo} mensajeError={errores.correo} />
-        <CampoTexto
-          etiqueta="Dirección"
-          valor={direccion}
-          onCambio={setDireccion}
-          variante="textoLibre"
-          mensajeError={errores.direccion}
-        />
-        <CampoEntero etiqueta="Días de crédito" valor={diasCredito} onCambio={setDiasCredito} mensajeError={errores.diasCredito} />
-        <fieldset className="flex flex-col gap-3 border border-[var(--lin)] p-3">
-          <legend className="etiqueta px-1">Productos que provee</legend>
-          {errores.productos ? <p className="text-sm text-[var(--ocupada)]">{errores.productos}</p> : null}
-          {filas.map((fila, indice) => (
-            <div key={indice} className="grid grid-cols-1 items-end gap-2 sm:grid-cols-[1fr_9rem_auto]">
-              <select
-                className={CLASE_SELECT}
-                aria-label="Producto"
-                value={fila.productoId}
-                onChange={(e) =>
-                  setFilas((prev) => prev.map((f, i) => (i === indice ? { ...f, productoId: e.target.value } : f)))
-                }
-              >
-                <option value="">Elegir producto</option>
-                {productos
-                  .filter((p) => p.estado === 'ACTIVO')
-                  .map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.nombre}
-                    </option>
-                  ))}
-              </select>
-              <CampoMonto
-                etiqueta="Costo"
-                valor={fila.costo}
-                onCambio={(v) => setFilas((prev) => prev.map((f, i) => (i === indice ? { ...f, costo: v } : f)))}
-              />
-              <Boton variante="fantasma" onClick={() => setFilas((prev) => prev.filter((_, i) => i !== indice))}>
-                Quitar
-              </Boton>
-            </div>
-          ))}
-          <Boton variante="secundario" onClick={() => setFilas((prev) => [...prev, { productoId: '', costo: null }])}>
-            Agregar producto
-          </Boton>
-        </fieldset>
+      <form id={ID_FORMULARIO} noValidate className="grid grid-cols-1 gap-2.5 sm:grid-cols-12" onSubmit={(e) => void enviar(e)}>
+        <div className="sm:col-span-8">
+          <CampoTexto
+            etiqueta="Razón social"
+            variante="textoLibre"
+            valor={razonSocial}
+            onCambio={setRazonSocial}
+            mensajeError={errores.razonSocial}
+          />
+        </div>
+        <div className="sm:col-span-4">
+          <CampoDocumento etiqueta="NIT" documento={nit} onCambioDocumento={setNit} mensajeErrorDocumento={errores.nit} />
+        </div>
+        <div className="sm:col-span-4">
+          <CampoTexto etiqueta="Contacto" valor={contacto} onCambio={setContacto} mensajeError={errores.contacto} />
+        </div>
+        <div className="sm:col-span-3">
+          <CampoTelefono etiqueta="Teléfono" valor={telefono} onCambio={setTelefono} mensajeError={errores.telefono} />
+        </div>
+        <div className="sm:col-span-5">
+          <CampoCorreo etiqueta="Correo" valor={correo} onCambio={setCorreo} mensajeError={errores.correo} />
+        </div>
+        <div className="sm:col-span-9">
+          <CampoTexto
+            etiqueta="Dirección"
+            valor={direccion}
+            onCambio={setDireccion}
+            variante="textoLibre"
+            mensajeError={errores.direccion}
+          />
+        </div>
+        <div className="sm:col-span-3">
+          <CampoEntero etiqueta="Días crédito" valor={diasCredito} onCambio={setDiasCredito} mensajeError={errores.diasCredito} />
+        </div>
+
+        <details
+          open={filas.length > 0 || Boolean(errores.productos)}
+          className="group border border-[var(--lin)] sm:col-span-12"
+        >
+          <summary className="flex min-h-[38px] cursor-pointer list-none items-center justify-between px-3 text-xs font-semibold [@media(pointer:coarse)]:min-h-[44px]">
+            <span>Productos que provee{filas.length > 0 ? ` (${filas.length})` : ' (opcional)'}</span>
+            <Icono nombre="chevron-abajo" tamano={15} className="text-[var(--sec)] group-open:rotate-180" />
+          </summary>
+          <div className="flex flex-col gap-2 border-t border-[var(--lin)] p-2.5">
+            {errores.productos ? <p className="text-xs text-[var(--ocupada)]">{errores.productos}</p> : null}
+            {filas.length > 0 ? (
+              <div className="flex max-h-36 flex-col gap-2 overflow-y-auto pr-0.5">
+                {filas.map((fila, indice) => (
+                  <div key={indice} className="grid grid-cols-1 items-end gap-2 sm:grid-cols-[1fr_7.5rem_auto]">
+                    <select
+                      className={CLASE_CONTROL_COMPACTO}
+                      aria-label="Producto"
+                      value={fila.productoId}
+                      onChange={(e) =>
+                        setFilas((prev) => prev.map((f, i) => (i === indice ? { ...f, productoId: e.target.value } : f)))
+                      }
+                    >
+                      <option value="">Elegir producto</option>
+                      {productos
+                        .filter((p) => p.estado === 'ACTIVO')
+                        .map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.nombre}
+                          </option>
+                        ))}
+                    </select>
+                    <CampoMonto
+                      etiqueta="Costo"
+                      valor={fila.costo}
+                      onCambio={(v) => setFilas((prev) => prev.map((f, i) => (i === indice ? { ...f, costo: v } : f)))}
+                    />
+                    <Boton
+                      variante="fantasma"
+                      className="!min-h-[40px] !px-2 [@media(pointer:coarse)]:!min-h-[44px]"
+                      onClick={() => setFilas((prev) => prev.filter((_, i) => i !== indice))}
+                    >
+                      Quitar
+                    </Boton>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+            <Boton
+              variante="secundario"
+              className="self-start !min-h-[36px] !px-3 text-xs [@media(pointer:coarse)]:!min-h-[44px]"
+              onClick={() => setFilas((prev) => [...prev, { productoId: '', costo: null }])}
+            >
+              Agregar producto
+            </Boton>
+          </div>
+        </details>
       </form>
     </Dialogo>
   );

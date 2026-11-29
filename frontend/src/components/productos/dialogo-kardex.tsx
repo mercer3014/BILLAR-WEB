@@ -28,7 +28,7 @@ export function DialogoKardex({ producto, onCerrar }: Props) {
   return (
     <Dialogo
       abierto
-      amplio
+      extraAncho
       titulo={`Kardex · ${producto.nombre}`}
       mensaje="Cada línea es una entrada o una salida. El saldo es el que quedó después."
       onCerrar={onCerrar}
@@ -64,30 +64,30 @@ export function DialogoKardex({ producto, onCerrar }: Props) {
         <p className="text-sm text-[var(--sec)]">Este producto todavía no tiene movimientos.</p>
       ) : null}
       {consulta.data && consulta.data.length > 0 ? (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[32rem] border-collapse text-left text-sm">
+        <div className="max-h-[55dvh] overflow-auto">
+          <table className="w-full min-w-[32rem] border-collapse text-left text-xs sm:text-sm">
             <thead>
               <tr className="etiqueta texto-secundario">
-                <th className="py-2 pr-3 font-bold">Fecha</th>
-                <th className="py-2 pr-3 font-bold">Movimiento</th>
-                <th className="py-2 pr-3 text-right font-bold">Cantidad</th>
-                <th className="py-2 pr-3 text-right font-bold">Costo</th>
-                <th className="py-2 text-right font-bold">Saldo</th>
+                <th className="py-1.5 pr-3 font-bold">Fecha</th>
+                <th className="py-1.5 pr-3 font-bold">Movimiento</th>
+                <th className="py-1.5 pr-3 text-right font-bold">Cantidad</th>
+                <th className="py-1.5 pr-3 text-right font-bold">Costo</th>
+                <th className="py-1.5 text-right font-bold">Saldo</th>
               </tr>
             </thead>
             <tbody>
               {consulta.data.map((linea) => (
                 <tr key={linea.id} className="border-t border-[var(--lin)]">
-                  <td className="py-2 pr-3 whitespace-nowrap">
+                  <td className="py-1.5 pr-3 whitespace-nowrap">
                     {formatoFechaHora(linea.fecha)}
                   </td>
-                  <td className="py-2 pr-3">
+                  <td className="py-1.5 pr-3">
                     {ETIQUETA_MOVIMIENTO[linea.tipo]}
-                    {linea.motivo ? <span className="block text-[var(--sec)]">{linea.motivo}</span> : null}
+                    {linea.motivo ? <span className="ml-1.5 text-xs text-[var(--sec)]">· {linea.motivo}</span> : null}
                   </td>
-                  <td className="cifras-sm py-2 pr-3 text-right">{formatoStock(linea.cantidad)}</td>
-                  <td className="cifras-sm py-2 pr-3 text-right">{formatoBs(linea.costoUnitario)}</td>
-                  <td className="cifras-sm py-2 text-right">{formatoStock(linea.saldoResultante)}</td>
+                  <td className="cifras-sm py-1.5 pr-3 text-right">{formatoStock(linea.cantidad)}</td>
+                  <td className="cifras-sm py-1.5 pr-3 text-right">{formatoBs(linea.costoUnitario)}</td>
+                  <td className="cifras-sm py-1.5 text-right">{formatoStock(linea.saldoResultante)}</td>
                 </tr>
               ))}
             </tbody>

@@ -3,6 +3,7 @@
 import { useId, useMemo, useState } from 'react';
 import { actualizarSucursalSchema, type ActualizarSucursal, type SucursalDetalle } from '@taco/shared';
 import { Boton } from '@/components/ui/boton';
+import { CLASE_CONTROL_COMPACTO, CamposCompactos } from '@/components/ui/campo';
 import { CampoCodigo, CampoEntero, CampoMonto, CampoTelefono, CampoTexto } from '@/components/ui/campos';
 import { avisar } from '@/components/ui/dialogo';
 import { SelectorImagen } from '@/components/ui/selector-imagen';
@@ -101,84 +102,108 @@ export function SeccionSucursal() {
       titulo="Sucursal"
       descripcion="Datos y parámetros de la sucursal actual. Solo el propietario puede editarlos."
     >
-      <form
-        id="form-sucursal"
-        noValidate
-        className="flex flex-col gap-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void guardar();
-        }}
-      >
-      <div className="grid gap-4 border border-[var(--linf)] bg-[var(--sup)] p-4 lg:grid-cols-2 lg:p-5">
-        <CampoCodigo etiqueta="Código" valor={datos.codigo} onCambio={(v) => cambiar('codigo', v)} mensajeError={errores.codigo} />
-        <CampoTexto etiqueta="Nombre" valor={datos.nombre} onCambio={(v) => cambiar('nombre', v)} mensajeError={errores.nombre} />
-        <CampoTexto etiqueta="Dirección" valor={datos.direccion ?? ''} onCambio={(v) => cambiar('direccion', v || null)} mensajeError={errores.direccion} />
-        <CampoTexto etiqueta="Ciudad" valor={datos.ciudad ?? ''} onCambio={(v) => cambiar('ciudad', v || null)} mensajeError={errores.ciudad} />
-        <CampoTexto etiqueta="Municipio" valor={datos.municipio ?? ''} onCambio={(v) => cambiar('municipio', v || null)} mensajeError={errores.municipio} />
-        <CampoTelefono etiqueta="Teléfono" valor={datos.telefono ?? ''} onCambio={(v) => cambiar('telefono', v || null)} mensajeError={errores.telefono} />
-        <CampoMonto etiqueta="Tolerancia de arqueo (Bs)" valor={datos.toleranciaArqueo} onCambio={(v) => cambiar('toleranciaArqueo', v ?? 0)} mensajeError={errores.toleranciaArqueo} />
-        <CampoEntero
-          etiqueta="Minutos de cortesía"
-          valor={minutosCortesiaTxt ?? String(datos.minutosCortesia)}
-          onCambio={(v) => {
-            setMinutosCortesiaTxt(v);
-            if (v.trim() !== '' && !Number.isNaN(Number(v))) cambiar('minutosCortesia', Number(v));
-          }}
-          mensajeError={errores.minutosCortesia}
-        />
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor={idCorteJornada} className="etiqueta texto-secundario">
-            Corte de jornada
-          </label>
-          <input
-            id={idCorteJornada}
-            type="time"
-            value={datos.corteJornada}
-            disabled={guardando}
-            onChange={(e) => cambiar('corteJornada', e.target.value)}
-            aria-invalid={Boolean(errores.corteJornada)}
-            aria-describedby={errores.corteJornada ? `${idCorteJornada}-error` : undefined}
-            className={[
-              'min-h-[44px] w-full border bg-[var(--bg)] px-3 text-sm text-[var(--txt)]',
-              errores.corteJornada ? 'border-[var(--ocupada)]' : 'border-[var(--linf)]',
-            ].join(' ')}
-          />
-          {errores.corteJornada ? (
-            <p id={`${idCorteJornada}-error`} className="text-sm text-[var(--ocupada)]" role="alert">
-              {errores.corteJornada}
-            </p>
-          ) : null}
-        </div>
-        <div className="lg:col-span-2">
-          <SelectorImagen
-            uso="sucursal"
-            etiqueta="Foto de la sucursal"
-            imagenId={datos.imagenId}
-            vistaPrevia={sucursalActual.imagenUrl ?? sucursalActual.imagen}
-            deshabilitado={guardando}
-            onCambio={(id) => cambiar('imagenId', id)}
-          />
-        </div>
-      </div>
-      <div className="flex flex-wrap justify-end gap-3">
-        <Boton
-          variante="fantasma"
-          type="button"
-          disabled={!borrador || guardando}
-          onClick={() => {
-            setBorrador(null);
-            setMinutosCortesiaTxt(null);
-            setErrores({});
+      <CamposCompactos>
+        <form
+          id="form-sucursal"
+          noValidate
+          className="flex flex-col gap-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void guardar();
           }}
         >
-          Descartar
-        </Boton>
-        <Boton type="submit" form="form-sucursal" variante="primario" disabled={guardando} aria-busy={guardando}>
-          {guardando ? 'Guardando…' : 'Guardar'}
-        </Boton>
-      </div>
-      </form>
+          <div className="grid grid-cols-1 gap-4 border border-[var(--linf)] bg-[var(--sup)] p-4 lg:grid-cols-[1fr_210px]">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
+              <div className="sm:col-span-3">
+                <CampoCodigo etiqueta="Código" valor={datos.codigo} onCambio={(v) => cambiar('codigo', v)} mensajeError={errores.codigo} />
+              </div>
+              <div className="sm:col-span-5">
+                <CampoTexto etiqueta="Nombre" valor={datos.nombre} onCambio={(v) => cambiar('nombre', v)} mensajeError={errores.nombre} />
+              </div>
+              <div className="sm:col-span-4">
+                <CampoTelefono etiqueta="Teléfono" valor={datos.telefono ?? ''} onCambio={(v) => cambiar('telefono', v || null)} mensajeError={errores.telefono} />
+              </div>
+
+              <div className="sm:col-span-6">
+                <CampoTexto etiqueta="Dirección" valor={datos.direccion ?? ''} onCambio={(v) => cambiar('direccion', v || null)} mensajeError={errores.direccion} />
+              </div>
+              <div className="sm:col-span-3">
+                <CampoTexto etiqueta="Ciudad" valor={datos.ciudad ?? ''} onCambio={(v) => cambiar('ciudad', v || null)} mensajeError={errores.ciudad} />
+              </div>
+              <div className="sm:col-span-3">
+                <CampoTexto etiqueta="Municipio" valor={datos.municipio ?? ''} onCambio={(v) => cambiar('municipio', v || null)} mensajeError={errores.municipio} />
+              </div>
+
+              <div className="sm:col-span-4">
+                <CampoMonto etiqueta="Tolerancia arqueo (Bs)" valor={datos.toleranciaArqueo} onCambio={(v) => cambiar('toleranciaArqueo', v ?? 0)} mensajeError={errores.toleranciaArqueo} />
+              </div>
+              <div className="sm:col-span-4">
+                <CampoEntero
+                  etiqueta="Minutos cortesía"
+                  valor={minutosCortesiaTxt ?? String(datos.minutosCortesia)}
+                  onCambio={(v) => {
+                    setMinutosCortesiaTxt(v);
+                    if (v.trim() !== '' && !Number.isNaN(Number(v))) cambiar('minutosCortesia', Number(v));
+                  }}
+                  mensajeError={errores.minutosCortesia}
+                />
+              </div>
+              <div className="flex flex-col gap-0.5 sm:col-span-4">
+                <label htmlFor={idCorteJornada} className="etiqueta texto-secundario text-[10px] leading-tight">
+                  Corte de jornada
+                </label>
+                <input
+                  id={idCorteJornada}
+                  type="time"
+                  value={datos.corteJornada}
+                  disabled={guardando}
+                  onChange={(e) => cambiar('corteJornada', e.target.value)}
+                  aria-invalid={Boolean(errores.corteJornada)}
+                  aria-describedby={errores.corteJornada ? `${idCorteJornada}-error` : undefined}
+                  className={[
+                    CLASE_CONTROL_COMPACTO,
+                    errores.corteJornada ? 'border-[var(--ocupada)]' : '',
+                  ].join(' ')}
+                />
+                {errores.corteJornada ? (
+                  <p id={`${idCorteJornada}-error`} className="text-xs leading-tight text-[var(--ocupada)]" role="alert">
+                    {errores.corteJornada}
+                  </p>
+                ) : null}
+              </div>
+            </div>
+
+            <div className="border-t border-[var(--lin)] pt-3 lg:border-l lg:border-t-0 lg:pl-4 lg:pt-0">
+              <SelectorImagen
+                uso="sucursal"
+                etiqueta="Foto de la sucursal"
+                imagenId={datos.imagenId}
+                vistaPrevia={sucursalActual.imagenUrl ?? sucursalActual.imagen}
+                deshabilitado={guardando}
+                onCambio={(id) => cambiar('imagenId', id)}
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap justify-end gap-2.5">
+            <Boton
+              variante="fantasma"
+              type="button"
+              disabled={!borrador || guardando}
+              onClick={() => {
+                setBorrador(null);
+                setMinutosCortesiaTxt(null);
+                setErrores({});
+              }}
+            >
+              Descartar
+            </Boton>
+            <Boton type="submit" form="form-sucursal" variante="primario" disabled={guardando} aria-busy={guardando}>
+              {guardando ? 'Guardando…' : 'Guardar'}
+            </Boton>
+          </div>
+        </form>
+      </CamposCompactos>
     </MarcoAjustes>
   );
 }

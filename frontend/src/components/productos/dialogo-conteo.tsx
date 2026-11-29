@@ -82,7 +82,7 @@ export function DialogoConteo({ productos, onCerrar }: Props) {
   return (
     <Dialogo
       abierto
-      amplio
+      extraAncho
       titulo="Conteo físico"
       mensaje="Escribe lo que hay en la estantería. La diferencia queda en el kardex."
       onCerrar={cerrarSiLibre}
@@ -106,16 +106,21 @@ export function DialogoConteo({ productos, onCerrar }: Props) {
       {contables.length === 0 ? (
         <p className="text-sm text-[var(--sec)]">No hay productos que controlen stock.</p>
       ) : (
-        <form id={ID_FORMULARIO} noValidate className="flex flex-col gap-3" onSubmit={(e) => void enviar(e)}>
-          <CampoTexto etiqueta="Buscar" valor={buscar} onCambio={setBuscar} />
-          <CampoTexto etiqueta="Observación" valor={observacion} onCambio={setObservacion} variante="textoLibre" />
-          {error ? <p className="text-sm text-[var(--ocupada)]">{error}</p> : null}
-          <ul className="flex flex-col gap-3">
+        <form id={ID_FORMULARIO} noValidate className="flex flex-col gap-2.5" onSubmit={(e) => void enviar(e)}>
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <CampoTexto etiqueta="Buscar" valor={buscar} onCambio={setBuscar} />
+            <CampoTexto etiqueta="Observación" valor={observacion} onCambio={setObservacion} variante="textoLibre" />
+          </div>
+          {error ? <p className="text-xs text-[var(--ocupada)]">{error}</p> : null}
+          <ul className="grid max-h-[46dvh] grid-cols-1 gap-2 overflow-y-auto pr-0.5 sm:grid-cols-2">
             {visibles.map((p) => (
-              <li key={p.id} className="grid grid-cols-1 items-end gap-2 border border-[var(--lin)] p-3 sm:grid-cols-[1fr_8rem]">
-                <div>
-                  <p className="font-semibold">{p.nombre}</p>
-                  <p className="text-sm text-[var(--sec)]">
+              <li
+                key={p.id}
+                className="grid grid-cols-[1fr_6rem] items-end gap-2 border border-[var(--lin)] px-2.5 py-1.5"
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold">{p.nombre}</p>
+                  <p className="truncate text-xs text-[var(--sec)]">
                     {p.codigo} · sistema {formatoStock(p.stock)}
                   </p>
                 </div>

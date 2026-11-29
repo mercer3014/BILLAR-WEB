@@ -24,17 +24,17 @@ type Props = {
 /** Grilla densa por billete y moneda: cantidad corta y subtotal alineado. */
 export function ContadorDenominaciones({ denominaciones, cantidades, onCambio, disabled, compacto = false }: Props) {
   return (
-    <div className="flex min-w-0 flex-col gap-3">
+    <div className="flex min-w-0 flex-col gap-2.5">
       {GRUPOS.map((grupo) => {
         const items = denominaciones.filter((d) => d.tipo === grupo.tipo);
         if (items.length === 0) return null;
         return (
-          <fieldset key={grupo.tipo} className="flex min-w-0 flex-col gap-2">
-            <legend className="etiqueta texto-secundario mb-1">{grupo.titulo}</legend>
+          <fieldset key={grupo.tipo} className="flex min-w-0 flex-col gap-1.5">
+            <legend className="etiqueta texto-secundario mb-0.5 text-[10px]">{grupo.titulo}</legend>
             <div
               className={[
-                'grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2',
-                compacto ? '' : 'lg:grid-cols-3',
+                'grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3',
+                compacto ? 'lg:grid-cols-4' : 'lg:grid-cols-4 xl:grid-cols-5',
               ].join(' ')}
             >
               {items.map((d) => {
@@ -46,11 +46,11 @@ export function ContadorDenominaciones({ denominaciones, cantidades, onCambio, d
                   <div
                     key={d.id}
                     className={[
-                      'flex items-end justify-between gap-2 border bg-[var(--bg)] px-2.5 py-2',
+                      'flex items-end justify-between gap-2 border bg-[var(--bg)] px-2 py-1.5',
                       tieneValor ? 'border-[var(--linf)]' : 'border-[var(--lin)]',
                     ].join(' ')}
                   >
-                    <div className="w-24 shrink-0">
+                    <div className="w-20 shrink-0">
                       <CampoEntero
                         etiqueta={d.etiqueta}
                         valor={valorTexto}
@@ -61,8 +61,8 @@ export function ContadorDenominaciones({ denominaciones, cantidades, onCambio, d
                     </div>
                     <output
                       className={[
-                        'cifras-md flex min-h-[44px] min-w-0 flex-1 items-center justify-end text-right tabular-nums',
-                        tieneValor ? 'text-[var(--txt)]' : 'text-[var(--sec)]',
+                        'cifras-sm flex min-h-[40px] min-w-0 flex-1 items-center justify-end text-right tabular-nums [@media(pointer:coarse)]:min-h-[44px]',
+                        tieneValor ? 'font-semibold text-[var(--txt)]' : 'text-[var(--sec)]',
                       ].join(' ')}
                       aria-label={`Subtotal de ${d.etiqueta}`}
                       aria-live="off"

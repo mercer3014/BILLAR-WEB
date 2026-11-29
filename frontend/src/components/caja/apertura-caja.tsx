@@ -4,6 +4,7 @@ import { useRef, useState, type FormEvent } from 'react';
 import type { CajaDisponible, DenominacionCaja } from '@taco/shared';
 import { ContadorDenominaciones } from '@/components/caja/contador-denominaciones';
 import { Boton } from '@/components/ui/boton';
+import { CamposCompactos } from '@/components/ui/campo';
 import { avisar, confirmar } from '@/components/ui/dialogo';
 import { useInvalidarCaja } from '@/hooks/use-caja';
 import { abrirTurno } from '@/services/caja.service';
@@ -102,13 +103,15 @@ export function AperturaCaja({ cajas, denominaciones }: Props) {
         </div>
       ) : null}
 
-      <div className="border border-[var(--linf)] bg-[var(--sup)] p-3.5">
-        <ContadorDenominaciones
-          denominaciones={denominaciones}
-          cantidades={cantidades}
-          onCambio={(id, v) => setCantidades((previas) => ({ ...previas, [id]: v }))}
-          disabled={enviando}
-        />
+      <div className="border border-[var(--linf)] bg-[var(--sup)] p-3">
+        <CamposCompactos>
+          <ContadorDenominaciones
+            denominaciones={denominaciones}
+            cantidades={cantidades}
+            onCambio={(id, v) => setCantidades((previas) => ({ ...previas, [id]: v }))}
+            disabled={enviando}
+          />
+        </CamposCompactos>
       </div>
 
       {/* Pegado abajo (sobre la navegación del teléfono) para ver el total mientras se cuenta */}

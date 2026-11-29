@@ -178,7 +178,7 @@ export function DialogoCobrar({ cuentaId, nombreMesa, onCerrar, onCobrado, alDev
           </>
         }
       >
-        <form id={ID_FORMULARIO} noValidate onSubmit={(e) => void confirmar(e)} className="flex flex-col gap-4">
+        <form id={ID_FORMULARIO} noValidate onSubmit={(e) => void confirmar(e)} className="flex flex-col gap-3">
           {!detalle ? (
             cuenta.isError ? (
               <div className="flex flex-col items-start gap-2" role="alert">
@@ -198,10 +198,10 @@ export function DialogoCobrar({ cuentaId, nombreMesa, onCerrar, onCobrado, alDev
                 </p>
               ) : null}
 
-              <div className="flex flex-col gap-5 lg:flex-row lg:gap-0">
-                <div className="flex min-w-0 flex-1 flex-col gap-3 lg:border-r lg:border-[var(--lin)] lg:pr-7">
+              <div className="flex flex-col gap-4 lg:flex-row lg:gap-0">
+                <div className="flex min-w-0 flex-1 flex-col gap-2.5 lg:border-r lg:border-[var(--lin)] lg:pr-5">
                   <span className="etiqueta text-[var(--sec)]">Resumen</span>
-                  <ul className="flex max-h-[38dvh] flex-col gap-1 overflow-y-auto text-sm">
+                  <ul className="flex max-h-[28dvh] flex-col gap-1 overflow-y-auto text-sm">
                     {detalle.partidas.map((p) =>
                       p.monto > 0 ? (
                         <li key={p.sesionId} className="flex justify-between gap-2">
@@ -222,32 +222,52 @@ export function DialogoCobrar({ cuentaId, nombreMesa, onCerrar, onCobrado, alDev
                       ))}
                   </ul>
 
-                  {puede('cuentas.descuento') && abierta && total > 0 ? (
-                    <Boton className="self-start" disabled={bloqueado} onClick={() => setInterno({ tipo: 'descuento', item: null })}>
-                      Descuento a la cuenta
-                    </Boton>
-                  ) : null}
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
+                    <div className="sm:col-span-5">
+                      <CampoTexto etiqueta="NIT / CI (opcional)" valor={nit} onCambio={setNit} autoComplete="off" disabled={bloqueado} />
+                    </div>
+                    <div className="sm:col-span-7">
+                      <CampoTexto etiqueta="Razón social" valor={razonSocial} onCambio={setRazonSocial} autoComplete="off" disabled={bloqueado} />
+                    </div>
+                  </div>
 
-                  <CampoTexto etiqueta="NIT / CI (opcional)" valor={nit} onCambio={setNit} autoComplete="off" disabled={bloqueado} />
-                  <CampoTexto etiqueta="Razón social" valor={razonSocial} onCambio={setRazonSocial} autoComplete="off" disabled={bloqueado} />
-                  <label className="flex min-h-11 cursor-pointer items-start gap-3 text-sm">
+                  <label className="flex min-h-[36px] cursor-pointer items-center gap-2 text-xs [@media(pointer:coarse)]:min-h-[44px]">
                     <input
                       type="checkbox"
-                      className="mt-1 h-5 w-5"
+                      className="h-4 w-4 shrink-0"
                       checked={marcarSiat}
                       disabled={bloqueado}
                       onChange={(e) => setMarcarSiat(e.target.checked)}
                     />
                     <span>Marcar para SIAT (no es factura)</span>
                   </label>
-                  {puedeAnular ? (
-                    <Boton variante="fantasma" className="self-start" disabled={bloqueado} onClick={() => setInterno({ tipo: 'anular' })}>
-                      Anular cuenta
-                    </Boton>
+
+                  {(puede('cuentas.descuento') && abierta && total > 0) || puedeAnular ? (
+                    <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                      {puede('cuentas.descuento') && abierta && total > 0 ? (
+                        <Boton
+                          className="!min-h-[38px] !px-3 text-xs [@media(pointer:coarse)]:!min-h-[44px]"
+                          disabled={bloqueado}
+                          onClick={() => setInterno({ tipo: 'descuento', item: null })}
+                        >
+                          Descuento a la cuenta
+                        </Boton>
+                      ) : null}
+                      {puedeAnular ? (
+                        <Boton
+                          variante="fantasma"
+                          className="!min-h-[38px] !px-2.5 text-xs [@media(pointer:coarse)]:!min-h-[44px]"
+                          disabled={bloqueado}
+                          onClick={() => setInterno({ tipo: 'anular' })}
+                        >
+                          Anular cuenta
+                        </Boton>
+                      ) : null}
+                    </div>
                   ) : null}
                 </div>
 
-                <div className="flex min-w-0 flex-1 flex-col gap-4 lg:pl-7">
+                <div className="flex min-w-0 flex-1 flex-col gap-2.5 lg:pl-5">
                   {total === 0 ? (
                     <p className="text-sm text-[var(--sec)]">No hay nada que cobrar: al confirmar se cierra la cuenta.</p>
                   ) : metodos.isError && !metodos.data ? (
@@ -257,21 +277,23 @@ export function DialogoCobrar({ cuentaId, nombreMesa, onCerrar, onCobrado, alDev
                     </div>
                   ) : (
                     <>
-                      <span className="etiqueta text-[var(--sec)]">Método de pago</span>
-                      {puede('cuentas.fiar') ? (
-                        <button
-                          type="button"
-                          aria-pressed={fiar}
-                          disabled={bloqueado}
-                          onClick={alternarFiado}
-                          className={[
-                            'min-h-11 border border-[var(--linf)] px-3 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50',
-                            fiar ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
-                          ].join(' ')}
-                        >
-                          Fiar a un cliente
-                        </button>
-                      ) : null}
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="etiqueta text-[var(--sec)]">Método de pago</span>
+                        {puede('cuentas.fiar') ? (
+                          <button
+                            type="button"
+                            aria-pressed={fiar}
+                            disabled={bloqueado}
+                            onClick={alternarFiado}
+                            className={[
+                              'min-h-[36px] border border-[var(--linf)] px-3 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 [@media(pointer:coarse)]:min-h-[44px]',
+                              fiar ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
+                            ].join(' ')}
+                          >
+                            Fiar a un cliente
+                          </button>
+                        ) : null}
+                      </div>
                       {fiar ? <BuscadorCliente elegido={cliente} onElegir={setCliente} disabled={bloqueado} /> : null}
 
                       {calculo.filas.map((fila, n) => (
@@ -294,25 +316,24 @@ export function DialogoCobrar({ cuentaId, nombreMesa, onCerrar, onCobrado, alDev
                       ))}
 
                       {puedeAgregar ? (
-                        <Boton className="self-start" disabled={bloqueado} onClick={agregarPago}>
+                        <Boton
+                          className="self-start !min-h-[36px] !px-3 text-xs [@media(pointer:coarse)]:!min-h-[44px]"
+                          disabled={bloqueado}
+                          onClick={agregarPago}
+                        >
                           {fiar ? 'Agregar un pago a cuenta' : 'Agregar otro método (mixto)'}
                         </Boton>
                       ) : null}
 
-                      <div className="flex flex-col gap-1">
-                        <span className="etiqueta text-[var(--sec)]">Total a cobrar</span>
-                        <p className="cifras-xl texto-acento">{formatoBs(total)}</p>
-                      </div>
-
                       {calculo.filas[0]?.efectivo && !fiar ? (
-                        <div className="flex flex-col gap-2">
+                        <div className="flex flex-col gap-1.5">
                           <CampoMonto
                             etiqueta="Recibido"
                             valor={pagos[0]?.monto ?? null}
                             onCambio={(monto) => cambiarPago(pagos[0]!.id, { monto })}
                             disabled={bloqueado}
                           />
-                          <div className="flex flex-wrap gap-2">
+                          <div className="flex flex-wrap gap-1.5">
                             <AtajoMonto texto="Exacto" disabled={bloqueado} onClick={() => cambiarPago(pagos[0]!.id, { monto: total })} />
                             {montosRedondos(total).map((m) => (
                               <AtajoMonto key={m} texto={formatoBs(m)} disabled={bloqueado} onClick={() => cambiarPago(pagos[0]!.id, { monto: m })} />
@@ -321,21 +342,24 @@ export function DialogoCobrar({ cuentaId, nombreMesa, onCerrar, onCobrado, alDev
                         </div>
                       ) : null}
 
-                      <div
-                        className="flex flex-col gap-1 border border-[var(--libre)] bg-[rgba(0,227,90,0.08)] px-4 py-3"
-                        aria-live="polite"
-                      >
-                        <span className="text-sm font-semibold text-[var(--libre)]">
-                          {fiar ? 'Se fía' : calculo.falta > 0 ? 'Falta' : 'Cambio'}
-                        </span>
-                        <span className={`cifras-xl ${!fiar && calculo.cambio > 0 ? 'text-[var(--libre)]' : ''}`}>
-                          {formatoBs(fiar || calculo.falta > 0 ? calculo.falta : calculo.cambio)}
-                        </span>
-                        {calculo.problema ? <p className="text-sm text-[var(--ocupada)]">{calculo.problema}</p> : null}
-                        {sinCredito ? (
-                          <p className="text-sm text-[var(--ocupada)]">Supera el crédito disponible de {cliente!.nombre}.</p>
-                        ) : null}
+                      <div className="grid grid-cols-2 gap-2" aria-live="polite">
+                        <div className="flex flex-col justify-center border border-[var(--lin)] bg-[var(--bg)] px-3 py-2">
+                          <span className="etiqueta text-[var(--sec)]">Total a cobrar</span>
+                          <p className="cifras-lg texto-acento mt-0.5">{formatoBs(total)}</p>
+                        </div>
+                        <div className="flex flex-col justify-center border border-[var(--libre)] bg-[rgba(0,227,90,0.08)] px-3 py-2">
+                          <span className="etiqueta text-[var(--libre)]">
+                            {fiar ? 'Se fía' : calculo.falta > 0 ? 'Falta' : 'Cambio'}
+                          </span>
+                          <span className={`cifras-lg mt-0.5 ${!fiar && calculo.cambio > 0 ? 'text-[var(--libre)]' : ''}`}>
+                            {formatoBs(fiar || calculo.falta > 0 ? calculo.falta : calculo.cambio)}
+                          </span>
+                        </div>
                       </div>
+                      {calculo.problema ? <p className="text-xs text-[var(--ocupada)]">{calculo.problema}</p> : null}
+                      {sinCredito ? (
+                        <p className="text-xs text-[var(--ocupada)]">Supera el crédito disponible de {cliente!.nombre}.</p>
+                      ) : null}
                     </>
                   )}
                 </div>

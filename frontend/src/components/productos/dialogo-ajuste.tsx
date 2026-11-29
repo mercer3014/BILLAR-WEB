@@ -3,11 +3,12 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { CLASES_AJUSTE, ajusteInventarioSchema, type ClaseAjuste, type FichaProducto } from '@taco/shared';
 import { Boton } from '@/components/ui/boton';
+import { CLASE_CONTROL_COMPACTO } from '@/components/ui/campo';
 import { CampoEntero, CampoTexto } from '@/components/ui/campos';
 import { Dialogo, avisar, confirmar } from '@/components/ui/dialogo';
 import { useInvalidarInventario } from '@/hooks/use-inventario';
 import { ajustarStock } from '@/services/inventario.service';
-import { CLASE_SELECT, ETIQUETA_AJUSTE, erroresZod, mensajeDe } from './apoyo';
+import { ETIQUETA_AJUSTE, erroresZod, mensajeDe } from './apoyo';
 
 const ID_FORMULARIO = 'formulario-ajuste';
 
@@ -80,10 +81,10 @@ export function DialogoAjuste({ producto, onCerrar }: Props) {
         </>
       }
     >
-      <form id={ID_FORMULARIO} noValidate className="flex flex-col gap-4" onSubmit={(e) => void enviar(e)}>
-        <label className="flex flex-col gap-1.5">
-          <span className="etiqueta texto-secundario">Motivo</span>
-          <select className={CLASE_SELECT} value={clase} onChange={(e) => setClase(e.target.value as ClaseAjuste)}>
+      <form id={ID_FORMULARIO} noValidate className="grid grid-cols-1 gap-2.5 sm:grid-cols-12" onSubmit={(e) => void enviar(e)}>
+        <label className="flex flex-col gap-0.5 sm:col-span-8">
+          <span className="etiqueta texto-secundario text-[10px] leading-tight">Motivo</span>
+          <select className={CLASE_CONTROL_COMPACTO} value={clase} onChange={(e) => setClase(e.target.value as ClaseAjuste)}>
             {CLASES_AJUSTE.map((c) => (
               <option key={c} value={c}>
                 {ETIQUETA_AJUSTE[c]}
@@ -91,14 +92,18 @@ export function DialogoAjuste({ producto, onCerrar }: Props) {
             ))}
           </select>
         </label>
-        <CampoEntero etiqueta="Cantidad" valor={cantidad} onCambio={setCantidad} mensajeError={errores.cantidad} />
-        <CampoTexto
-          etiqueta="Detalle"
-          valor={motivo}
-          onCambio={setMotivo}
-          variante="textoLibre"
-          mensajeError={errores.motivo}
-        />
+        <div className="sm:col-span-4">
+          <CampoEntero etiqueta="Cantidad" valor={cantidad} onCambio={setCantidad} mensajeError={errores.cantidad} />
+        </div>
+        <div className="sm:col-span-12">
+          <CampoTexto
+            etiqueta="Detalle"
+            valor={motivo}
+            onCambio={setMotivo}
+            variante="textoLibre"
+            mensajeError={errores.motivo}
+          />
+        </div>
       </form>
     </Dialogo>
   );

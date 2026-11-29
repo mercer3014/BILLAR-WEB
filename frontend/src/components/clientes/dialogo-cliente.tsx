@@ -8,6 +8,7 @@ import {
   type TipoDocumentoClienteApi,
 } from '@taco/shared';
 import { Boton } from '@/components/ui/boton';
+import { CLASE_CONTROL_COMPACTO } from '@/components/ui/campo';
 import {
   CampoCorreo,
   CampoDocumento,
@@ -135,142 +136,138 @@ export function DialogoCliente({ cliente, onCerrar, onGuardado }: Props) {
         </>
       }
     >
-      <form id={ID_FORMULARIO} noValidate onSubmit={(e) => void enviar(e)} className="flex flex-col gap-3">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
-          <div className="flex flex-col gap-1.5 sm:col-span-5">
-            <span className="etiqueta texto-secundario">Tipo</span>
-            <div className="grid grid-cols-3 border border-[var(--linf)] bg-[var(--bg)]" role="group" aria-label="Tipo de cliente">
-              {TIPOS_CLIENTE.map((opcion) => {
-                const activo = tipo === opcion.valor;
-                return (
-                  <button
-                    key={opcion.valor}
-                    type="button"
-                    aria-pressed={activo}
-                    disabled={enviando}
-                    onClick={() => setTipo(opcion.valor)}
-                    className={[
-                      'min-h-[44px] border-l border-[var(--linf)] px-1.5 text-xs font-semibold first:border-l-0',
-                      activo ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
-                    ].join(' ')}
-                  >
-                    {opcion.etiqueta}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="sm:col-span-7">
-            <CampoTexto
-              etiqueta="Nombre o grupo"
-              valor={nombre}
-              onCambio={setNombre}
-              mensajeError={errores.nombre}
-              disabled={enviando}
-            />
+      <form id={ID_FORMULARIO} noValidate onSubmit={(e) => void enviar(e)} className="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
+        <div className="flex flex-col gap-0.5 sm:col-span-4">
+          <span className="etiqueta texto-secundario text-[10px] leading-tight">Tipo</span>
+          <div className="grid grid-cols-3 border border-[var(--linf)] bg-[var(--bg)]" role="group" aria-label="Tipo de cliente">
+            {TIPOS_CLIENTE.map((opcion) => {
+              const activo = tipo === opcion.valor;
+              return (
+                <button
+                  key={opcion.valor}
+                  type="button"
+                  aria-pressed={activo}
+                  disabled={enviando}
+                  onClick={() => setTipo(opcion.valor)}
+                  className={[
+                    'min-h-[40px] border-l border-[var(--linf)] px-1.5 text-xs font-semibold first:border-l-0 [@media(pointer:coarse)]:min-h-[44px]',
+                    activo ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
+                  ].join(' ')}
+                >
+                  {opcion.etiqueta}
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
-          <div className="sm:col-span-4">
-            <CampoTelefono
-              etiqueta="Teléfono"
-              valor={telefono}
-              onCambio={setTelefono}
-              mensajeError={errores.telefono}
-              disabled={enviando}
-            />
-          </div>
-          <div className="sm:col-span-8">
-            <CampoCorreo
-              etiqueta="Correo (opcional)"
-              valor={correo}
-              onCambio={setCorreo}
-              mensajeError={errores.correo}
-              disabled={enviando}
-            />
-          </div>
+        <div className="sm:col-span-5">
+          <CampoTexto
+            etiqueta="Nombre o grupo"
+            valor={nombre}
+            onCambio={setNombre}
+            mensajeError={errores.nombre}
+            disabled={enviando}
+          />
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
-          <div className="flex flex-col gap-1.5 sm:col-span-4">
-            <label htmlFor={idTipoDoc} className="etiqueta texto-secundario">
-              Tipo doc.
-            </label>
-            <select
-              id={idTipoDoc}
-              value={tipoDocumento}
-              disabled={enviando}
-              onChange={(e) => setTipoDocumento(e.target.value as TipoDocumentoClienteApi | '')}
-              aria-invalid={Boolean(errores.tipoDocumento)}
-              className={[
-                'min-h-[44px] w-full border bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)]',
-                errores.tipoDocumento ? 'border-[var(--ocupada)]' : 'border-[var(--linf)]',
-              ].join(' ')}
-            >
-              <option value="">Sin documento</option>
-              {TIPOS_DOCUMENTO.map((t) => (
-                <option key={t.valor} value={t.valor}>
-                  {t.etiqueta}
-                </option>
-              ))}
-            </select>
-            {errores.tipoDocumento ? (
-              <p className="text-sm text-[var(--ocupada)]" role="alert">
-                {errores.tipoDocumento}
-              </p>
-            ) : null}
-          </div>
-
-          <div className="sm:col-span-8">
-            <CampoDocumento
-              etiqueta="Número de documento"
-              documento={numeroDocumento}
-              alfanumerico={tipoDocumento === 'PASAPORTE' || tipoDocumento === 'CEX' || tipoDocumento === 'OTRO'}
-              onCambioDocumento={(v) => {
-                setNumeroDocumento(v);
-                if (v && !tipoDocumento) setTipoDocumento('CI');
-              }}
-              complemento={complemento}
-              onCambioComplemento={setComplemento}
-              mensajeErrorDocumento={errores.numeroDocumento}
-              mensajeErrorComplemento={errores.complemento}
-              disabled={enviando}
-            />
-          </div>
+        <div className="sm:col-span-3">
+          <CampoTelefono
+            etiqueta="Teléfono"
+            valor={telefono}
+            onCambio={setTelefono}
+            mensajeError={errores.telefono}
+            disabled={enviando}
+          />
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
-          <div className="sm:col-span-7">
-            <CampoTexto
-              etiqueta="Razón social (opcional)"
-              variante="textoLibre"
-              valor={razonSocial}
-              onCambio={setRazonSocial}
-              mensajeError={errores.razonSocial}
-              disabled={enviando}
-            />
-          </div>
-          <div className="sm:col-span-5">
-            <CampoMonto
-              etiqueta="Límite crédito (Bs)"
-              valor={limiteCredito}
-              onCambio={setLimiteCredito}
-              mensajeError={errores.limiteCredito}
-              disabled={enviando}
-            />
-          </div>
+        <div className="flex flex-col gap-0.5 sm:col-span-3">
+          <label htmlFor={idTipoDoc} className="etiqueta texto-secundario text-[10px] leading-tight">
+            Tipo doc.
+          </label>
+          <select
+            id={idTipoDoc}
+            value={tipoDocumento}
+            disabled={enviando}
+            onChange={(e) => setTipoDocumento(e.target.value as TipoDocumentoClienteApi | '')}
+            aria-invalid={Boolean(errores.tipoDocumento)}
+            className={[
+              CLASE_CONTROL_COMPACTO,
+              errores.tipoDocumento ? 'border-[var(--ocupada)]' : '',
+            ].join(' ')}
+          >
+            <option value="">Sin documento</option>
+            {TIPOS_DOCUMENTO.map((t) => (
+              <option key={t.valor} value={t.valor}>
+                {t.etiqueta}
+              </option>
+            ))}
+          </select>
+          {errores.tipoDocumento ? (
+            <p className="text-xs leading-tight text-[var(--ocupada)]" role="alert">
+              {errores.tipoDocumento}
+            </p>
+          ) : null}
         </div>
 
-        <CampoTexto
-          etiqueta="Notas (opcional)"
-          variante="textoLibre"
-          valor={notas}
-          onCambio={setNotas}
-          mensajeError={errores.notas}
-          disabled={enviando}
-        />
+        <div className="sm:col-span-5">
+          <CampoDocumento
+            etiqueta="Número de documento"
+            documento={numeroDocumento}
+            alfanumerico={tipoDocumento === 'PASAPORTE' || tipoDocumento === 'CEX' || tipoDocumento === 'OTRO'}
+            onCambioDocumento={(v) => {
+              setNumeroDocumento(v);
+              if (v && !tipoDocumento) setTipoDocumento('CI');
+            }}
+            complemento={complemento}
+            onCambioComplemento={setComplemento}
+            mensajeErrorDocumento={errores.numeroDocumento}
+            mensajeErrorComplemento={errores.complemento}
+            disabled={enviando}
+          />
+        </div>
+
+        <div className="sm:col-span-4">
+          <CampoCorreo
+            etiqueta="Correo (opcional)"
+            valor={correo}
+            onCambio={setCorreo}
+            mensajeError={errores.correo}
+            disabled={enviando}
+          />
+        </div>
+
+        <div className="sm:col-span-5">
+          <CampoTexto
+            etiqueta="Razón social (opcional)"
+            variante="textoLibre"
+            valor={razonSocial}
+            onCambio={setRazonSocial}
+            mensajeError={errores.razonSocial}
+            disabled={enviando}
+          />
+        </div>
+
+        <div className="sm:col-span-3">
+          <CampoMonto
+            etiqueta="Límite crédito (Bs)"
+            valor={limiteCredito}
+            onCambio={setLimiteCredito}
+            mensajeError={errores.limiteCredito}
+            disabled={enviando}
+          />
+        </div>
+
+        <div className="sm:col-span-4">
+          <CampoTexto
+            etiqueta="Notas (opcional)"
+            variante="textoLibre"
+            valor={notas}
+            onCambio={setNotas}
+            mensajeError={errores.notas}
+            disabled={enviando}
+          />
+        </div>
       </form>
     </Dialogo>
   );

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { nombreCosaSchema } from '@taco/shared';
 import { Boton } from '@/components/ui/boton';
+import { CLASE_CONTROL_COMPACTO } from '@/components/ui/campo';
 import { CampoTexto } from '@/components/ui/campos';
 import { Dialogo, avisar, confirmar } from '@/components/ui/dialogo';
 import { CLAVE_DISPOSITIVOS, useDispositivosAdmin, useInvalidarAjustes } from '@/hooks/use-ajustes';
@@ -146,7 +147,7 @@ export function SeccionDispositivos() {
           </>
         }
       >
-        <form id={ID_REGISTRO} className="grid grid-cols-1 gap-3 sm:grid-cols-12" onSubmit={(e) => void registrar(e)}>
+        <form id={ID_REGISTRO} className="grid grid-cols-1 gap-2.5 sm:grid-cols-12" onSubmit={(e) => void registrar(e)}>
           <div className="sm:col-span-7">
             <CampoTexto
               etiqueta="Nombre"
@@ -163,10 +164,10 @@ export function SeccionDispositivos() {
               disabled={enviando}
             />
           </div>
-          <label className="flex min-h-[44px] flex-col gap-1.5 text-sm sm:col-span-5">
-            <span className="etiqueta texto-secundario">Tipo</span>
+          <label className="flex flex-col gap-0.5 text-sm sm:col-span-5">
+            <span className="etiqueta texto-secundario text-[10px] leading-tight">Tipo</span>
             <select
-              className="min-h-[44px] border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)]"
+              className={CLASE_CONTROL_COMPACTO}
               value={tipo}
               onChange={(e) => setTipo(e.target.value as TipoDispositivoApi)}
             >

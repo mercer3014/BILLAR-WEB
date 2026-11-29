@@ -88,56 +88,66 @@ export function DialogoDescuento({ cuentaId, item, base, limite, onCerrar }: Pro
         </>
       }
     >
-      <form id={ID_FORMULARIO} noValidate onSubmit={(e) => void enviar(e)} className="flex flex-col gap-4">
-        <div className="grid grid-cols-2 gap-2" role="group" aria-label="Tipo de descuento">
-          {(
-            [
-              ['PORCENTAJE', 'Porcentaje'],
-              ['MONTO', 'Monto en Bs'],
-            ] as const
-          ).map(([id, texto]) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={tipo === id}
-              disabled={enviando}
-              onClick={() => {
-                setTipo(id);
-                setErrores({});
-              }}
-              className={[
-                'min-h-11 border border-[var(--linf)] px-2 text-sm font-semibold',
-                tipo === id ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
-              ].join(' ')}
-            >
-              {texto}
-            </button>
-          ))}
+      <form id={ID_FORMULARIO} noValidate onSubmit={(e) => void enviar(e)} className="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
+        <div className="flex flex-col gap-0.5 sm:col-span-7">
+          <span className="etiqueta texto-secundario text-[10px] leading-tight">Tipo</span>
+          <div className="grid grid-cols-2 border border-[var(--linf)] bg-[var(--bg)]" role="group" aria-label="Tipo de descuento">
+            {(
+              [
+                ['PORCENTAJE', 'Porcentaje'],
+                ['MONTO', 'Monto en Bs'],
+              ] as const
+            ).map(([id, texto]) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={tipo === id}
+                disabled={enviando}
+                onClick={() => {
+                  setTipo(id);
+                  setErrores({});
+                }}
+                className={[
+                  'min-h-[40px] border-l border-[var(--linf)] px-2 text-xs font-semibold first:border-l-0 [@media(pointer:coarse)]:min-h-[44px]',
+                  tipo === id ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
+                ].join(' ')}
+              >
+                {texto}
+              </button>
+            ))}
+          </div>
         </div>
-        <CampoMonto
-          etiqueta={tipo === 'PORCENTAJE' ? 'Porcentaje (%)' : 'Monto (Bs)'}
-          valor={valor}
-          onCambio={(v) => {
-            setValor(v);
-            setErrores({});
-          }}
-          mensajeError={errores.valor}
-          disabled={enviando}
-        />
-        <CampoTexto
-          etiqueta="Motivo del descuento"
-          variante="textoLibre"
-          valor={motivo}
-          maxLength={MAX_MOTIVO}
-          onCambio={(v) => {
-            setMotivo(v.slice(0, MAX_MOTIVO));
-            setErrores({});
-          }}
-          mensajeError={errores.motivo}
-          autoComplete="off"
-          disabled={enviando}
-        />
-        <p className="flex items-baseline justify-between gap-3 text-sm font-semibold" aria-live="polite">
+        <div className="sm:col-span-5">
+          <CampoMonto
+            etiqueta={tipo === 'PORCENTAJE' ? 'Porcentaje (%)' : 'Monto (Bs)'}
+            valor={valor}
+            onCambio={(v) => {
+              setValor(v);
+              setErrores({});
+            }}
+            mensajeError={errores.valor}
+            disabled={enviando}
+          />
+        </div>
+        <div className="sm:col-span-12">
+          <CampoTexto
+            etiqueta="Motivo del descuento"
+            variante="textoLibre"
+            valor={motivo}
+            maxLength={MAX_MOTIVO}
+            onCambio={(v) => {
+              setMotivo(v.slice(0, MAX_MOTIVO));
+              setErrores({});
+            }}
+            mensajeError={errores.motivo}
+            autoComplete="off"
+            disabled={enviando}
+          />
+        </div>
+        <p
+          className="flex items-baseline justify-between gap-3 border border-[var(--lin)] bg-[var(--bg)] px-3 py-2 text-sm font-semibold sm:col-span-12"
+          aria-live="polite"
+        >
           <span>Descuenta</span>
           <span className="cifras-lg">{formatoBs(monto)}</span>
         </p>

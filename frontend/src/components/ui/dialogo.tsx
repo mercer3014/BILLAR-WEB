@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from 'react';
 import { Boton } from '@/components/ui/boton';
+import { CamposCompactos } from '@/components/ui/campo';
 
 export type OpcionesDialogo = {
   titulo: string;
@@ -24,17 +25,17 @@ type Solicitud = OpcionesDialogo & {
   resolve: (v: boolean) => void;
 };
 
-/** Caja centrada; si el contenido no cabe (teléfono apaisado, zoom) se desplaza dentro del diálogo. */
+/** Caja centrada; encabezado y pie fijos, solo el cuerpo se desplaza si la ventana es muy baja. */
 const CLASES_CAJA = [
   'fixed left-1/2 top-1/2 z-50 flex -translate-x-1/2 -translate-y-1/2',
-  'max-h-[calc(100dvh-2rem)] flex-col overflow-x-hidden overflow-y-auto overscroll-contain',
+  'max-h-[calc(100dvh-2rem)] flex-col overflow-hidden',
   'rounded-[var(--radio-dialogo)] border border-[var(--linf)] bg-[var(--sup)] shadow-[var(--sombra-dialogo)]',
 ].join(' ');
-const CLASES_CONTENIDO = `${CLASES_CAJA} w-[min(100%-2rem,28rem)]`;
-/** Para listas (productos, detalle de cobro) */
-const CLASES_CONTENIDO_AMPLIO = `${CLASES_CAJA} w-[min(100%-2rem,36rem)]`;
-/** Cobro en dos columnas (prototipo s6) */
-const CLASES_CONTENIDO_EXTRA = `${CLASES_CAJA} w-[min(100%-2rem,52rem)]`;
+const CLASES_CONTENIDO = `${CLASES_CAJA} w-[min(100%-2rem,30rem)]`;
+/** Para formularios con grillas de 2–3 columnas */
+const CLASES_CONTENIDO_AMPLIO = `${CLASES_CAJA} w-[min(100%-2rem,46rem)]`;
+/** Para formularios densos y cobro en dos columnas (~900 px) */
+const CLASES_CONTENIDO_EXTRA = `${CLASES_CAJA} w-[min(100%-2rem,56rem)]`;
 
 const ColaDialogo = createContext<{
   encolar: (s: Solicitud) => void;
@@ -117,11 +118,11 @@ function DialogoActivo({
             refCancelar.current?.focus();
           }}
         >
-          <header className="border-b border-[var(--lin)] px-7 py-5">
-            <Dialog.Title className="titulo-lg">{solicitud.titulo}</Dialog.Title>
-            <Dialog.Description className="mt-2 text-sm text-[var(--sec)]">{solicitud.mensaje}</Dialog.Description>
+          <header className="shrink-0 border-b border-[var(--lin)] px-5 py-3.5">
+            <Dialog.Title className="titulo-md leading-tight">{solicitud.titulo}</Dialog.Title>
+            <Dialog.Description className="mt-1 text-sm text-[var(--sec)]">{solicitud.mensaje}</Dialog.Description>
           </header>
-          <footer className="flex flex-wrap items-center justify-end gap-3 border-t border-[var(--lin)] bg-[var(--ele)] px-7 py-4">
+          <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2.5 border-t border-[var(--lin)] bg-[var(--ele)] px-5 py-3">
             {solicitud.tipo === 'confirmar' ? (
               <>
                 <Boton ref={refCancelar} variante="fantasma" onClick={() => onCerrar(false)}>
@@ -181,14 +182,18 @@ export function Dialogo({
             alDevolverFoco();
           }}
         >
-          <header className="border-b border-[var(--lin)] px-7 py-5">
-            <Dialog.Title className="titulo-lg">{titulo}</Dialog.Title>
-            <Dialog.Description className="mt-2 text-sm text-[var(--sec)]">{mensaje}</Dialog.Description>
+          <header className="shrink-0 border-b border-[var(--lin)] px-5 py-3">
+            <Dialog.Title className="titulo-md leading-tight">{titulo}</Dialog.Title>
+            <Dialog.Description className="mt-0.5 text-xs text-[var(--sec)]">{mensaje}</Dialog.Description>
           </header>
-          {children ? <div className="px-7 py-5">{children}</div> : null}
+          {children ? (
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-3.5">
+              <CamposCompactos>{children}</CamposCompactos>
+            </div>
+          ) : null}
           {/* flex-wrap: en 360 px dos botones largos no caben en una línea y el segundo baja */}
           {acciones ? (
-            <footer className="flex flex-wrap items-center justify-end gap-3 border-t border-[var(--lin)] bg-[var(--ele)] px-7 py-4">
+            <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2.5 border-t border-[var(--lin)] bg-[var(--ele)] px-5 py-3">
               {acciones}
             </footer>
           ) : null}

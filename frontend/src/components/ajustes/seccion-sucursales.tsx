@@ -341,22 +341,38 @@ function DialogoSucursal({
         </>
       }
     >
-      <form id={ID_FORMULARIO} noValidate className="grid grid-cols-1 gap-3 sm:grid-cols-[8.5rem_minmax(0,1fr)]" onSubmit={(e) => void guardar(e)}>
-        <CampoCodigoSucursal
-          id={`${tituloId}-codigo`}
-          valor={datos.codigo}
-          disabled={enviando}
-          mensajeError={errores.codigo}
-          onCambio={(v) => cambiar('codigo', v)}
-        />
-        <CampoTexto
-          etiqueta="Nombre"
-          valor={datos.nombre}
-          disabled={enviando}
-          mensajeError={errores.nombre}
-          onCambio={(v) => cambiar('nombre', v)}
-        />
+      <form id={ID_FORMULARIO} noValidate className="grid grid-cols-1 gap-2.5 sm:grid-cols-12" onSubmit={(e) => void guardar(e)}>
         <div className="sm:col-span-2">
+          <CampoCodigoSucursal
+            id={`${tituloId}-codigo`}
+            valor={datos.codigo}
+            disabled={enviando}
+            mensajeError={errores.codigo}
+            onCambio={(v) => cambiar('codigo', v)}
+          />
+        </div>
+        <div className="sm:col-span-6">
+          <CampoTexto
+            etiqueta="Nombre"
+            valor={datos.nombre}
+            disabled={enviando}
+            mensajeError={errores.nombre}
+            onCambio={(v) => cambiar('nombre', v)}
+          />
+        </div>
+        <div className="sm:col-span-4">
+          <Campo
+            etiqueta="Teléfono"
+            value={datos.telefono ?? ''}
+            disabled={enviando}
+            mensajeError={errores.telefono}
+            inputMode="tel"
+            autoComplete="tel"
+            maxLength={30}
+            onChange={(e) => cambiar('telefono', e.target.value.replace(/[^0-9 ()+-]/g, '').slice(0, 30))}
+          />
+        </div>
+        <div className="sm:col-span-8">
           <CampoTexto
             etiqueta="Dirección"
             variante="textoLibre"
@@ -367,23 +383,13 @@ function DialogoSucursal({
             onCambio={(v) => cambiar('direccion', v)}
           />
         </div>
-        <div className="sm:col-span-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="sm:col-span-4">
           <CampoTexto
             etiqueta="Ciudad"
             valor={datos.ciudad ?? ''}
             disabled={enviando}
             mensajeError={errores.ciudad}
             onCambio={(v) => cambiar('ciudad', v)}
-          />
-          <Campo
-            etiqueta="Teléfono"
-            value={datos.telefono ?? ''}
-            disabled={enviando}
-            mensajeError={errores.telefono}
-            inputMode="tel"
-            autoComplete="tel"
-            maxLength={30}
-            onChange={(e) => cambiar('telefono', e.target.value.replace(/[^0-9 ()+-]/g, '').slice(0, 30))}
           />
         </div>
       </form>
