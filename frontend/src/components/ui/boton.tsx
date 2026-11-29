@@ -9,10 +9,11 @@ type PropsBoton = ButtonHTMLAttributes<HTMLButtonElement> & {
 };
 
 const estilos: Record<VarianteBoton, string> = {
-  primario: 'bg-[var(--txt)] text-[var(--bg)] font-semibold',
+  // En botones sólidos el trazo de acento del ícono toma el color del texto (como .btn.prim .ic .a del prototipo)
+  primario: 'bg-[var(--txt)] text-[var(--bg)] font-semibold [&_svg_path]:stroke-current [&_svg_circle]:stroke-current',
   secundario: 'border border-[var(--linf)] text-[var(--txt)] font-semibold bg-transparent',
   fantasma: 'text-[var(--sec)] font-semibold bg-transparent',
-  acento: 'bg-[var(--neon)] text-[var(--bg)] font-semibold',
+  acento: 'bg-[var(--neon)] text-[var(--bg)] font-semibold [&_svg_path]:stroke-current [&_svg_circle]:stroke-current',
 };
 
 export const Boton = forwardRef<HTMLButtonElement, PropsBoton>(function Boton(

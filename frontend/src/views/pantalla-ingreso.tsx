@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Boton } from '@/components/ui/boton';
 import { Icono } from '@/components/ui/icono';
@@ -14,9 +15,27 @@ const usuarios = [
 ] as const;
 
 const sucursales = [
-  { id: 'centro', nombre: 'Sucursal Centro', detalle: '14 mesas · Av. Cañoto', color: '#2a3a4a' },
-  { id: 'equi', nombre: 'Sucursal Equipetrol', detalle: '10 mesas · 4.º anillo', color: '#3a4a2a' },
-  { id: 'p3000', nombre: 'Sucursal Plan 3000', detalle: '8 mesas · Av. Paurito', color: '#4a3a2a' },
+  {
+    id: 'centro',
+    nombre: 'Sucursal Centro',
+    detalle: '14 mesas · Av. Cañoto',
+    color: '#2a3a4a',
+    imagen: '/demo/sucursales/centro.webp',
+  },
+  {
+    id: 'equi',
+    nombre: 'Sucursal Equipetrol',
+    detalle: '10 mesas · 4.º anillo',
+    color: '#3a4a2a',
+    imagen: '/demo/sucursales/equipetrol.webp',
+  },
+  {
+    id: 'p3000',
+    nombre: 'Sucursal Plan 3000',
+    detalle: '8 mesas · Av. Paurito',
+    color: '#4a3a2a',
+    imagen: '/demo/sucursales/plan-3000.webp',
+  },
 ] as const;
 
 const MAX_PIN = 4;
@@ -65,23 +84,32 @@ export function PantallaIngreso() {
   return (
     <div className="relative flex min-h-dvh flex-col bg-[var(--bg)] lg:flex-row">
       <div
-        className="relative hidden flex-1 flex-col justify-between bg-cover bg-center p-10 lg:flex lg:p-14"
+        className="relative hidden flex-1 flex-col justify-between overflow-hidden p-10 lg:flex lg:p-14"
         style={{ backgroundColor: '#1a2838' }}
         aria-hidden
       >
-        <div className="flex items-center gap-3">
+        <Image
+          src="/demo/fondos/ingreso.webp"
+          alt=""
+          fill
+          priority
+          sizes="(max-width: 1024px) 0px, 55vw"
+          className="object-cover"
+        />
+        <div className="pointer-events-none absolute inset-0 bg-[rgba(0,0,0,0.58)]" aria-hidden />
+        <div className="relative z-[1] flex items-center gap-3">
           <Insignia numero="8" color="#0b0b0b" tamano="lg" />
-          <span className="titulo-lg">TACO</span>
-          <span className="texto-secundario text-lg">· El Junte</span>
+          <span className="titulo-lg text-white">TACO</span>
+          <span className="text-lg text-white/85">· El Junte</span>
         </div>
-        <div className="flex flex-col gap-4">
+        <div className="relative z-[1] flex flex-col gap-4">
           <span className="etiqueta texto-acento">3 sucursales</span>
-          <h1 className="titulo-xl">
+          <h1 className="titulo-xl text-white">
             Cada mesa.
             <br />
             Cada minuto.
           </h1>
-          <p className="text-lg opacity-85">El reloj no se detiene.</p>
+          <p className="text-lg text-white/85">El reloj no se detiene.</p>
         </div>
       </div>
 
@@ -134,10 +162,18 @@ export function PantallaIngreso() {
                   aria-pressed={activo}
                 >
                   <div
-                    className="hidden h-[72px] w-16 shrink-0 bg-cover bg-center sm:block"
+                    className="relative hidden h-[72px] w-16 shrink-0 sm:block"
                     style={{ backgroundColor: s.color }}
                     aria-hidden
-                  />
+                  >
+                    <Image
+                      src={s.imagen}
+                      alt=""
+                      fill
+                      sizes="64px"
+                      className="object-cover"
+                    />
+                  </div>
                   <div className="flex flex-col gap-0.5 px-2.5 py-2">
                     <b className="text-[13px]">{s.nombre}</b>
                     <span className="text-sm text-[var(--sec)]">{s.detalle}</span>

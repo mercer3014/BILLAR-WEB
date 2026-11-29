@@ -16,6 +16,7 @@ export type NombreIcono =
   | 'salir'
   | 'pool'
   | 'cartas'
+  | 'salas'
   | 'consumo'
   | 'mas'
   | 'cobrar'
@@ -161,12 +162,20 @@ export function Icono({
             <path d="M18 6h3v14h-9" />
           </>
         );
-      case 'consumo':
+      case 'salas':
         return (
           <>
             <path d="M4 11V7h16v4" />
             <path d="M2 11h4v6h12v-6h4v9H2z" />
             <path className={a || 'stroke-[var(--neon)]'} d="M12 11v6" />
+          </>
+        );
+      case 'consumo':
+        return (
+          <>
+            <path d="M3 11h18" />
+            <path d="M5 11v10M19 11v10" />
+            <path className={a || 'stroke-[var(--neon)]'} d="M9 3h6l-1 8h-4z" />
           </>
         );
       case 'mas':
@@ -195,7 +204,9 @@ export function Icono({
     <svg
       {...props}
       {...attrsTrazo}
-      className={['block shrink-0 text-[var(--txt)]', className].filter(Boolean).join(' ')}
+      // Sin color fijo: el ícono hereda el color del texto de su contenedor (currentColor).
+      // Fijarlo aquí chocaba con el color que se pasa por className.
+      className={['block shrink-0', className].filter(Boolean).join(' ')}
     >
       {contenido}
     </svg>

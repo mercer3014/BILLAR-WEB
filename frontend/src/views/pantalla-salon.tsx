@@ -2,11 +2,14 @@
 
 import { useMemo, useState } from 'react';
 import { Icono } from '@/components/ui/icono';
+import { TarjetaCompacta } from '@/components/salon/tarjeta-compacta';
 import { TarjetaMesa } from '@/components/salon/tarjeta-mesa';
 import { useRelojGrilla } from '@/hooks/use-reloj-grilla';
 import {
   conteosPorEstado,
   conteosPorTipo,
+  esMesaCompacta,
+  esMesaGrilla,
   iconoPorTipo,
   mesasEjemplo,
   zonasEjemplo,
@@ -21,18 +24,34 @@ export function PantallaSalon() {
   const conteosTipo = useMemo(() => conteosPorTipo(mesasEjemplo), []);
   const conteosEstado = useMemo(() => conteosPorEstado(mesasEjemplo), []);
 
-  const mesasFiltradas = useMemo(() => {
+  const mesasGrillaFiltradas = useMemo(() => {
     return mesasEjemplo.filter((m) => {
+      if (!esMesaGrilla(m)) return false;
       const tipoOk = tipoFiltro === 'todas' || m.tipo === tipoFiltro;
       const zonaOk = zonaFiltro === 'todas' || m.zona === zonaFiltro;
       return tipoOk && zonaOk;
     });
   }, [tipoFiltro, zonaFiltro]);
 
+  const mesasCompactasFiltradas = useMemo(() => {
+    return mesasEjemplo.filter((m) => {
+      if (!esMesaCompacta(m)) return false;
+      const tipoOk = tipoFiltro === 'todas' || m.tipo === tipoFiltro;
+      const zonaOk = zonaFiltro === 'todas' || m.zona === zonaFiltro;
+      return tipoOk && zonaOk;
+    });
+  }, [tipoFiltro, zonaFiltro]);
+
+  const mostrarGrilla =
+    tipoFiltro === 'todas' || tipoFiltro === 'pool' || tipoFiltro === 'cartas';
+  const mostrarCompactas =
+    tipoFiltro === 'todas' || tipoFiltro === 'salas' || tipoFiltro === 'consumo';
+
   const filtrosTipo: { id: TipoMesaFiltro; etiqueta: string; icono?: typeof iconoPorTipo.pool }[] = [
     { id: 'todas', etiqueta: 'Todas' },
     { id: 'pool', etiqueta: 'Pool', icono: 'pool' },
     { id: 'cartas', etiqueta: 'Cartas', icono: 'cartas' },
+    { id: 'salas', etiqueta: 'Salas', icono: 'salas' },
     { id: 'consumo', etiqueta: 'Consumo', icono: 'consumo' },
   ];
 
@@ -99,19 +118,41 @@ export function PantallaSalon() {
         </div>
       </div>
 
-      <div className="salon-grilla grid min-h-0 min-w-0 flex-1 gap-4 min-[1920px]:gap-5">
-        {mesasFiltradas.map((mesa, i) => (
-          <div key={mesa.id} className="min-w-0">
-          <TarjetaMesa
-            key={mesa.id}
-            mesa={mesa}
-            ahora={ahora}
-            montajeMs={montajeMs}
-            destacada={i === 0 && mesa.id === '1'}
-          />
+      {mostrarGrilla ? (
+        <div className="salon-grilla grid min-h-0 min-w-0 flex-1 gap-4 min-[1920px]:gap-5">
+          {mesasGrillaFiltradas.map((mesa, i) => (
+            <div key={mesa.id} className="min-w-0">
+              <TarjetaMesa
+                mesa={mesa}
+                ahora={ahora}
+                montajeMs={montajeMs}
+                destacada={i === 0 && mesa.id === '1'}
+              />
+            </div>
+          ))}
+        </div>
+      ) : null}
+
+      {mostrarCompactas && mesasCompactasFiltradas.length > 0 ? (
+        <section className="flex min-w-0 flex-col gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="etiqueta shrink-0 text-[var(--sec)]">Salas y mesas de consumo</span>
+            <div className="h-px min-w-0 flex-1 bg-[var(--lin)]" aria-hidden />
+            <span className="hidden text-sm text-[var(--sec)] sm:inline">Arrastra para reordenar</span>
           </div>
-        ))}
-      </div>
+          <div
+            className="flex min-w-0 flex-col gap-3 sm:flex-row sm:gap-4"
+            role="list"
+            aria-label="Salas y mesas de consumo"
+          >
+            {mesasCompactasFiltradas.map((mesa) => (
+              <div key={mesa.id} className="min-w-0 flex-1" role="listitem">
+                <TarjetaCompacta mesa={mesa} />
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 }

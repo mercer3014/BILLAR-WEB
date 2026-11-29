@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { calcularCobroTiempo } from '@taco/shared';
 import { Chip } from '@/components/ui/chip';
 import { Insignia } from '@/components/ui/insignia';
@@ -77,17 +78,22 @@ export function TarjetaMesa({ mesa, ahora, montajeMs, destacada }: PropsTarjetaM
     >
       <div className="franja-estado h-1.5 bg-[var(--c)]" />
       <div
-        className="relative h-[112px] bg-cover bg-center min-[1920px]:h-[140px]"
-        style={{
-          backgroundColor: mesa.fotoRespaldo,
-          backgroundImage: oscurecerFoto
-            ? `linear-gradient(rgba(0,0,0,0.35), rgba(0,0,0,0.35))`
-            : undefined,
-        }}
+        className="relative h-[112px] min-[1920px]:h-[140px]"
+        style={{ backgroundColor: mesa.fotoRespaldo }}
       >
+        <Image
+          src={mesa.imagen}
+          alt={`Mesa ${mesa.nombre}`}
+          fill
+          sizes="(max-width: 640px) 50vw, (max-width: 1280px) 25vw, (max-width: 1920px) 20vw, 280px"
+          className="object-cover"
+        />
+        {oscurecerFoto ? (
+          <div className="pointer-events-none absolute inset-0 bg-[rgba(0,0,0,0.35)]" aria-hidden />
+        ) : null}
         {mesa.enVivo ? (
           <div
-            className="absolute right-2.5 top-2.5 flex items-center gap-1.5 bg-[rgba(0,0,0,0.7)] px-1.5 py-0.5 text-[10px] font-bold tracking-[0.08em]"
+            className="absolute right-2.5 top-2.5 z-[1] flex items-center gap-1.5 bg-[rgba(0,0,0,0.7)] px-1.5 py-0.5 text-[10px] font-bold tracking-[0.08em]"
             style={{ color: 'var(--c)' }}
           >
             <i className="h-[7px] w-[7px] rounded-full bg-[var(--c)] not-italic" />
@@ -95,7 +101,7 @@ export function TarjetaMesa({ mesa, ahora, montajeMs, destacada }: PropsTarjetaM
           </div>
         ) : null}
         {mesa.estado === 'ocupada' && mesa.enVivo ? (
-          <div className="absolute inset-x-2 bottom-2 flex gap-1.5">
+          <div className="absolute inset-x-2 bottom-2 z-[1] flex gap-1.5">
             <button
               type="button"
               className="flex h-[34px] min-h-[34px] flex-1 items-center justify-center gap-1.5 bg-[var(--txt)] text-[13px] font-bold text-[var(--bg)]"

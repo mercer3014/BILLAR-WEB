@@ -89,6 +89,9 @@ body {
 /* Grilla del salón: una columna en teléfono; sin desborde horizontal */
 .salon-grilla {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  /* Filas a la altura de su contenido: la grilla no se estira para llenar la pantalla */
+  grid-auto-rows: max-content;
+  align-content: start;
 }
 
 @media (max-width: 480px) {

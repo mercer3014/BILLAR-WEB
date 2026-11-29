@@ -6,7 +6,7 @@ import type {
 import type { EstadoMesa } from '@/components/ui/chip';
 import type { NombreIcono } from '@/components/ui/icono';
 
-export type TipoMesaFiltro = 'todas' | 'pool' | 'cartas' | 'consumo';
+export type TipoMesaFiltro = 'todas' | 'pool' | 'cartas' | 'salas' | 'consumo';
 
 export type MesaEjemplo = {
   id: string;
@@ -18,7 +18,10 @@ export type MesaEjemplo = {
   zona: string;
   estado: EstadoMesa;
   descripcion: string;
+  imagen: string;
   fotoRespaldo: string;
+  /** Texto de monto en tarjetas compactas (salas / consumo). */
+  montoEtiqueta?: string;
   /** Segundos jugados al cargar la pantalla (el reloj sigue desde ahí). */
   duracionInicialSegundos?: number;
   modalidad?: ModalidadTiempo;
@@ -67,6 +70,7 @@ export const mesasEjemplo: MesaEjemplo[] = [
     zona: 'Zona A',
     estado: 'ocupada',
     descripcion: 'Pool 9 pies · Bs 20/h · Zona A',
+    imagen: '/demo/mesas/pool-1.webp',
     fotoRespaldo: '#2a3a4a',
     duracionInicialSegundos: 1 * 3600 + 47 * 60 + 22,
     modalidad: 'LIBRE',
@@ -81,6 +85,7 @@ export const mesasEjemplo: MesaEjemplo[] = [
     zona: 'Zona A',
     estado: 'libre',
     descripcion: 'Pool 9 pies · Bs 20/h · Zona A',
+    imagen: '/demo/mesas/pool-2.webp',
     fotoRespaldo: '#3d4e3d',
   },
   {
@@ -92,6 +97,7 @@ export const mesasEjemplo: MesaEjemplo[] = [
     zona: 'Zona A',
     estado: 'excedida',
     descripcion: 'Pool 9 pies · Bs 20/h · Zona A',
+    imagen: '/demo/mesas/pool-3.webp',
     fotoRespaldo: '#4a3535',
     duracionInicialSegundos: 1 * 3600 + 11 * 60 + 10,
     modalidad: 'FIJO',
@@ -109,6 +115,7 @@ export const mesasEjemplo: MesaEjemplo[] = [
     zona: 'Zona B',
     estado: 'ocupada',
     descripcion: 'Pool 9 pies · Bs 30/h · Zona B',
+    imagen: '/demo/mesas/vip.webp',
     fotoRespaldo: '#2e2a4a',
     duracionInicialSegundos: 38 * 60 + 40,
     modalidad: 'LIBRE',
@@ -123,6 +130,7 @@ export const mesasEjemplo: MesaEjemplo[] = [
     zona: 'Zona B',
     estado: 'pausada',
     descripcion: 'Pool 8 pies · Bs 20/h · Zona B',
+    imagen: '/demo/mesas/pool-5.webp',
     fotoRespaldo: '#3a3a2e',
     duracionInicialSegundos: 42 * 60 + 5,
     modalidad: 'LIBRE',
@@ -138,6 +146,7 @@ export const mesasEjemplo: MesaEjemplo[] = [
     zona: 'Zona B',
     estado: 'ocupada',
     descripcion: 'Pool 8 pies · Bs 20/h · Zona B',
+    imagen: '/demo/mesas/pool-6.webp',
     fotoRespaldo: '#2a4a35',
     duracionInicialSegundos: 12 * 60 + 30,
     modalidad: 'LIBRE',
@@ -153,6 +162,7 @@ export const mesasEjemplo: MesaEjemplo[] = [
     zona: 'Zona B',
     estado: 'reservada',
     descripcion: 'Pool 9 pies · Bs 20/h · Zona B',
+    imagen: '/demo/mesas/pool-7.webp',
     fotoRespaldo: '#4a2a2a',
     reservaHora: '21:30',
     reservaCliente: 'Carla M.',
@@ -167,6 +177,7 @@ export const mesasEjemplo: MesaEjemplo[] = [
     zona: 'Zona C',
     estado: 'libre',
     descripcion: 'Snooker 12 pies · Bs 25/h · Zona C',
+    imagen: '/demo/mesas/snooker.webp',
     fotoRespaldo: '#1a2a1a',
   },
   {
@@ -179,6 +190,7 @@ export const mesasEjemplo: MesaEjemplo[] = [
     zona: 'Zona C',
     estado: 'ocupada',
     descripcion: 'Mesa de cartas · Bs 10/h · Zona C',
+    imagen: '/demo/mesas/cartas-1.webp',
     fotoRespaldo: '#3a2e4a',
     duracionInicialSegundos: 2 * 3600 + 11 * 60,
     modalidad: 'LIBRE',
@@ -194,21 +206,93 @@ export const mesasEjemplo: MesaEjemplo[] = [
     zona: 'Zona C',
     estado: 'libre',
     descripcion: 'Mesa de cartas · Bs 10/h · Zona C',
+    imagen: '/demo/mesas/cartas-2.webp',
     fotoRespaldo: '#2e3a4a',
+  },
+  {
+    id: 's1',
+    nombre: 'Sala privada',
+    numero: 'S1',
+    colorBola: '#4a3a5a',
+    tipo: 'salas',
+    zona: 'Zona B',
+    estado: 'ocupada',
+    descripcion: 'Sala privada · paquete 3 h',
+    imagen: '/demo/mesas/sala-privada.webp',
+    fotoRespaldo: '#3a2e4a',
+    textoSecundario: 'Paquete 3 h · quedan 1:12',
+    montoEtiqueta: 'Bs 186,00',
+  },
+  {
+    id: 's2',
+    nombre: 'Karaoke',
+    numero: 'K1',
+    colorBola: '#6a2a6a',
+    tipo: 'salas',
+    zona: 'Zona B',
+    estado: 'reservada',
+    descripcion: 'Karaoke · reserva nocturna',
+    imagen: '/demo/mesas/karaoke.webp',
+    fotoRespaldo: '#4a2a4a',
+    reservaHora: '22:00',
+    textoSecundario: '22:00 · cumpleaños · 12 pers.',
+    montoEtiqueta: 'Seña Bs 50,00',
+  },
+  {
+    id: 'x1',
+    nombre: 'Consumo 1',
+    numero: 'X1',
+    colorBola: '#3a5a4a',
+    tipo: 'consumo',
+    zona: 'Zona A',
+    estado: 'ocupada',
+    descripcion: 'Mesa de consumo',
+    imagen: '/demo/mesas/consumo-1.webp',
+    fotoRespaldo: '#2e4a3a',
+    textoSecundario: 'Solo consumo · 4 pers.',
+    montoEtiqueta: 'Bs 54,00',
+  },
+  {
+    id: 'x2',
+    nombre: 'Consumo 2',
+    numero: 'X2',
+    colorBola: '#3a5a4a',
+    tipo: 'consumo',
+    zona: 'Zona A',
+    estado: 'libre',
+    descripcion: 'Mesa de consumo',
+    imagen: '/demo/mesas/consumo-2.webp',
+    fotoRespaldo: '#2e4a3a',
+    textoSecundario: 'Solo consumo',
+    montoEtiqueta: '—',
   },
 ];
 
 export const iconoPorTipo: Record<Exclude<TipoMesaFiltro, 'todas'>, NombreIcono> = {
   pool: 'pool',
   cartas: 'cartas',
+  salas: 'salas',
   consumo: 'consumo',
 };
+
+export const tiposGrilla: MesaEjemplo['tipo'][] = ['pool', 'cartas'];
+
+export const tiposCompacta: MesaEjemplo['tipo'][] = ['salas', 'consumo'];
+
+export function esMesaGrilla(mesa: MesaEjemplo): boolean {
+  return tiposGrilla.includes(mesa.tipo);
+}
+
+export function esMesaCompacta(mesa: MesaEjemplo): boolean {
+  return tiposCompacta.includes(mesa.tipo);
+}
 
 export function conteosPorTipo(mesas: MesaEjemplo[]) {
   const pool = mesas.filter((m) => m.tipo === 'pool').length;
   const cartas = mesas.filter((m) => m.tipo === 'cartas').length;
+  const salas = mesas.filter((m) => m.tipo === 'salas').length;
   const consumo = mesas.filter((m) => m.tipo === 'consumo').length;
-  return { todas: mesas.length, pool, cartas, consumo };
+  return { todas: mesas.length, pool, cartas, salas, consumo };
 }
 
 export function conteosPorEstado(mesas: MesaEjemplo[]) {
