@@ -1,9 +1,8 @@
 import type { Metadata } from 'next';
-import { modulosPendientes } from '@/constants/modulos-pendientes';
-import { PantallaModuloPendiente } from '@/views/pantalla-modulo-pendiente';
+import { PantallaReportes } from '@/views/pantalla-reportes';
 
 export const metadata: Metadata = { title: 'Reportes' };
 
 export default function PaginaReportes() {
-  return <PantallaModuloPendiente {...modulosPendientes.reportes} />;
+  return <PantallaReportes />;
 }

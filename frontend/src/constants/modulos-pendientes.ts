@@ -18,16 +18,6 @@ export const modulosPendientes = {
     icono: 'clientes',
     funciones: ['Fichas', 'Crédito con límite', 'Historial de consumo', 'Reservas'],
   },
-  reportes: {
-    titulo: 'Reportes',
-    icono: 'reportes',
-    funciones: [
-      'Ventas por jornada',
-      'Uso de mesas por hora',
-      'Cierres de turno',
-      'Productos más vendidos',
-    ],
-  },
   ajustes: {
     titulo: 'Ajustes',
     icono: 'ajustes',

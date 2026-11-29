@@ -13,3 +13,5 @@ export * from './schemas/caja.schema.js';
 export * from './rules/descuento.rule.js';
 export * from './schemas/clientes.schema.js';
 export * from './schemas/comprobantes.schema.js';
+export * from './schemas/reportes.schema.js';
+export * from './rules/reportes.rule.js';
