@@ -1,6 +1,6 @@
 import type { ErrorApi } from '@taco/shared';
 
-const baseUrl =
+export const baseUrl =
   (typeof process !== 'undefined' && process.env.NEXT_PUBLIC_API_URL) ||
   'http://localhost:3020/api/v1';
 

@@ -10,3 +10,5 @@ export * from './rules/cobro.rule.js';
 export * from './schemas/cuentas.schema.js';
 export * from './rules/caja.rule.js';
 export * from './schemas/caja.schema.js';
+export * from './schemas/reportes.schema.js';
+export * from './rules/reportes.rule.js';
