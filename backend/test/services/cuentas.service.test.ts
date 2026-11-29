@@ -42,6 +42,25 @@ describe('Abrir mesa', () => {
     expect(bitacora.registrar).toHaveBeenCalledWith(CTX, expect.objectContaining({ accion: 'abrir_mesa' }));
   });
 
+  it('extiende minutos contratados en partida FIJO', async () => {
+    const { sesiones, base, tiempoReal, bitacora } = crearEntorno();
+    const { sesionId } = await sesiones.abrir(CTX, MESA_ID, { modalidad: 'FIJO', minutosContratados: 60 }, INICIO);
+
+    const r = await sesiones.extenderTiempo(CTX, sesionId, { minutos: 30 }, INICIO);
+    expect(r).toMatchObject({ sesionId, minutosContratados: 90 });
+    expect(base.sesiones[0].minutos_contratados).toBe(90);
+    expect(tiempoReal.emitir).toHaveBeenCalledWith(SUC_ID, 'salon:mesa', { mesaId: MESA_ID });
+    expect(bitacora.registrar).toHaveBeenCalledWith(CTX, expect.objectContaining({ accion: 'extender_tiempo' }));
+  });
+
+  it('no extiende tiempo en partida LIBRE', async () => {
+    const { sesiones } = crearEntorno();
+    const { sesionId } = await sesiones.abrir(CTX, MESA_ID, { modalidad: 'LIBRE' }, INICIO);
+    await expect(sesiones.extenderTiempo(CTX, sesionId, { minutos: 30 }, INICIO)).rejects.toMatchObject({
+      codigo: 'MODALIDAD_TIEMPO',
+    });
+  });
+
   it('sin turno abierto da 409 con un mensaje claro', async () => {
     const { sesiones, base } = crearEntorno();
     base.turno = null;

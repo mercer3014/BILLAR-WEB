@@ -12,13 +12,17 @@ export const CLAVE_METODOS_PAGO = ['metodos-pago'] as const;
 export const CLAVE_COBROS = ['caja', 'cobros'] as const;
 
 /** Detalle de una cuenta. El tiempo lo calcula el servidor en cada pedido. */
-export function useCuenta(cuentaId: string, { refetchInterval = false as number | false } = {}) {
+export function useCuenta(
+  cuentaId: string,
+  { refetchInterval = false as number | false, enabled = true } = {},
+) {
   return useQuery({
     queryKey: [...CLAVE_CUENTA, cuentaId],
     queryFn: () => obtenerCuenta(cuentaId),
     staleTime: 0,
     refetchOnMount: 'always',
     refetchInterval,
+    enabled: enabled && cuentaId.length > 0,
   });
 }
 

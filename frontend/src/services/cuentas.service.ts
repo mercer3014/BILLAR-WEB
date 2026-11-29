@@ -17,6 +17,7 @@ import type {
   ResultadoCuentaAnulada,
   ResultadoCuentaCreada,
   ResultadoSesionMesa,
+  ExtenderTiempo,
   ResultadoTraspaso,
   ResultadoVerificacionPago,
   TicketCobro,
@@ -76,6 +77,10 @@ export function anularCuenta(cuentaId: string, datos: AnularCuenta): Promise<Res
 
 export function traspasarSesion(sesionId: string, datos: TraspasarSesion): Promise<ResultadoTraspaso> {
   return api<ResultadoTraspaso>(`/sesiones-mesa/${sesionId}/traspasar`, { method: 'POST', body: datos });
+}
+
+export function extenderTiempoSesion(sesionId: string, datos: ExtenderTiempo): Promise<ResultadoSesionMesa> {
+  return api<ResultadoSesionMesa>(`/sesiones-mesa/${sesionId}/extender-tiempo`, { method: 'POST', body: datos });
 }
 
 export function obtenerPorCobrar(): Promise<CuentaPorCobrar[]> {

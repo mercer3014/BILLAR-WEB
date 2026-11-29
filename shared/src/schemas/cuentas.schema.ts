@@ -68,6 +68,11 @@ export const traspasarSesionSchema = z.strictObject({
   motivo: textoLibreSchema.pipe(z.string().max(MAX_MOTIVO)).optional(),
 });
 
+/** Suma minutos al tiempo contratado (solo partida FIJO en curso). */
+export const extenderTiempoSchema = z.strictObject({
+  minutos: z.number().int().min(1).max(MAX_MINUTOS_CONTRATADOS),
+});
+
 export const rechazarPagoSchema = z.strictObject({ motivo: motivoSchema });
 
 export const claveIdempotenciaSchema = z
@@ -103,6 +108,7 @@ export const buscarProductosSchema = z.object({
 export type AnularCuenta = z.infer<typeof anularCuentaSchema>;
 export type CrearDescuento = z.infer<typeof descuentoSchema>;
 export type TraspasarSesion = z.infer<typeof traspasarSesionSchema>;
+export type ExtenderTiempo = z.infer<typeof extenderTiempoSchema>;
 export type RechazarPago = z.infer<typeof rechazarPagoSchema>;
 export type AbrirMesa = z.infer<typeof abrirMesaSchema>;
 export type CrearCuenta = z.infer<typeof crearCuentaSchema>;
@@ -227,6 +233,8 @@ export interface ResultadoSesionMesa {
   sesionId: string;
   mesaId: string;
   estado: EstadoSesionMesaApi;
+  /** Presente al extender tiempo contratado */
+  minutosContratados?: number;
 }
 
 export interface ResultadoCobro {
