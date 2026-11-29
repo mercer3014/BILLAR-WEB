@@ -244,18 +244,6 @@ function operaciones(base: Base): OperacionesCuenta {
       base.items.push(item);
       return { id: item.id };
     },
-    moverItemACuenta: async (itemId: string, cuentaId: string) => {
-      const item = base.items.find((i) => i.id === itemId && i.estado === 'ACTIVO');
-      if (!item) return false;
-      item.cuenta_id = cuentaId;
-      return true;
-    },
-    actualizarItem: async (itemId: string, datos: Fila) => {
-      const item = base.items.find((i) => i.id === itemId && i.estado === 'ACTIVO');
-      if (!item) return false;
-      Object.assign(item, { cantidad: dec(datos.cantidad), subtotal: dec(datos.subtotal) });
-      return true;
-    },
     anularItem: async (itemId: string, d: Fila) => {
       const item = base.items.find((i) => i.id === itemId && i.estado === 'ACTIVO');
       if (!item) return false;

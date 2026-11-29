@@ -535,30 +535,7 @@ export class CuentasService {
           HttpStatus.BAD_REQUEST,
         );
       }
-
-      if (mover.equals(item.cantidad)) {
-        const ok = await op.moverItemACuenta(item.id, nueva.id);
-        if (!ok) throw new NoEncontrado('El ítem activo');
-      } else {
-        const { nuevo, restante } = subtotalesDivision(item, mover);
-        const ok = await op.actualizarItem(item.id, {
-          cantidad: item.cantidad.minus(mover),
-          subtotal: restante,
-        });
-        if (!ok) throw new NoEncontrado('El ítem activo');
-        await op.crearItem({
-          cuenta_id: nueva.id,
-          tipo: item.tipo,
-          producto_id: item.producto_id,
-          descripcion: item.descripcion,
-          cantidad: mover,
-          precio_unitario: item.precio_unitario,
-          costo_unitario: item.costo_unitario,
-          subtotal: nuevo,
-          agregado_por_id: item.agregado_por_id,
-          agregado_en: ahora,
-        });
-      }
+      await partirItem(op, ctx, item, cuentaId, nueva.id, nueva.numero, mover, ahora);
     }
 
     const original = await recalcularTotales(op, cuentaId);
@@ -795,6 +772,76 @@ async function recalcularTotales(op: OperacionesCuenta, cuentaId: string): Promi
   const saldo = Prisma.Decimal.max(cero, total.minus(cuenta.total_pagado));
   await op.actualizarCuenta(cuentaId, { subtotal, descuento_total: descuentoTotal, total, saldo });
   return { ...cuenta, subtotal, descuento_total: descuentoTotal, total, saldo };
+}
+
+type ItemPartible = CuentaFila['items'][number];
+
+/**
+ * Parte un ítem al dividir la cuenta. La base no deja editar ítems (se anulan y se agregan
+ * otros), así que el original se anula devolviendo su stock y se vuelve a vender en dos
+ * ítems nuevos: lo que se mueve (cuenta nueva) y lo que queda (cuenta original). Cada ítem
+ * nuevo lleva sus propias salidas del kardex, para que anularlo después devuelva lo justo.
+ * El stock neto no cambia.
+ */
+async function partirItem(
+  op: OperacionesCuenta,
+  ctx: ContextoSolicitud,
+  item: ItemPartible,
+  cuentaOrigenId: string,
+  cuentaNuevaId: string,
+  numeroNueva: number,
+  mover: Prisma.Decimal,
+  ahora: Date,
+): Promise<void> {
+  const salidas = await op.salidasDeItem(item.id);
+  await retirarItem(op, ctx, item.id, `División: pasa a la cuenta N.º ${numeroNueva}`, ahora);
+
+  const queda = item.cantidad.minus(mover);
+  const { nuevo, restante } = subtotalesDivision(item, mover);
+  const partes = [
+    { cuentaId: cuentaNuevaId, cantidad: mover, subtotal: nuevo },
+    { cuentaId: cuentaOrigenId, cantidad: queda, subtotal: restante },
+  ].filter((p) => p.cantidad.gt(0));
+
+  // Reparte cada salida en proporción; la última parte se lleva el resto para no perder milésimas.
+  const pendientes = salidas.map((s) => s.cantidad.neg());
+  for (const [i, parte] of partes.entries()) {
+    const creado = await op.crearItem({
+      cuenta_id: parte.cuentaId,
+      tipo: item.tipo,
+      producto_id: item.producto_id,
+      descripcion: item.descripcion,
+      cantidad: parte.cantidad,
+      precio_unitario: item.precio_unitario,
+      costo_unitario: item.costo_unitario,
+      subtotal: parte.subtotal,
+      agregado_por_id: item.agregado_por_id,
+      agregado_en: item.agregado_en,
+    });
+    const ultima = i === partes.length - 1;
+    for (const [j, salida] of salidas.entries()) {
+      const total = salida.cantidad.neg();
+      const cantidad = ultima
+        ? pendientes[j]!
+        : total.mul(parte.cantidad).div(item.cantidad).toDecimalPlaces(3);
+      pendientes[j] = pendientes[j]!.minus(cantidad);
+      if (cantidad.lte(0)) continue;
+      const saldo = await op.descontarStock(salida.producto_id, cantidad);
+      if (!saldo) throw new ErrorNegocio('SIN_STOCK', 'El stock cambió durante la división. Intenta de nuevo.', HttpStatus.CONFLICT);
+      await op.crearMovimientoInventario({
+        producto_id: salida.producto_id,
+        tipo: 'VENTA',
+        cantidad: cantidad.neg(),
+        costo_unitario: salida.costo_unitario,
+        saldo_resultante: saldo,
+        referencia_tipo: 'item_cuenta',
+        referencia_id: creado.id,
+        motivo: 'División de cuenta',
+        usuario_id: ctx.usuarioId,
+        fecha: ahora,
+      });
+    }
+  }
 }
 
 /** Anula un ítem activo y devuelve al stock lo que salió. */

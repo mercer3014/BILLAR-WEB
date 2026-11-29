@@ -124,9 +124,6 @@ export function PanelEstadoMesa({
             onClick={onExtender}
           />
         </div>
-        <p className="text-center text-xs text-[var(--sec)]">
-          Dividir cuenta: próximamente.
-        </p>
       </div>
     </section>
   );

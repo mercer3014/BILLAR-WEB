@@ -137,6 +137,7 @@ export function DialogoDividirCuenta({ cuentaId, nombreMesa, detalle, onCerrar, 
                 <input
                   type="checkbox"
                   className="h-4 w-4 shrink-0"
+                  aria-label={`Cobrar aparte ${linea.item.descripcion}`}
                   checked={linea.activo}
                   disabled={enviando}
                   onChange={(e) => alternar(linea.item.id, e.target.checked)}

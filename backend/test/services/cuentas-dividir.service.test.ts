@@ -42,7 +42,14 @@ describe('Dividir cuenta', () => {
     expect(r.nueva.origen).toBe('MOSTRADOR');
     expect(base.items.filter((i) => i.estado === 'ACTIVO')).toHaveLength(2);
     expect(base.cuentas).toHaveLength(2);
-    expect(base.movimientos).toHaveLength(1);
+    // El original se anula (la base no deja editar ítems) y se rehace en dos: movido + restante
+    const original = base.items.find((i) => i.id === itemId)!;
+    expect(original.estado).toBe('ANULADO');
+    expect(original.cuenta_id).toBe(cuentaId);
+    const restante = base.items.find((i) => i.estado === 'ACTIVO' && i.cuenta_id === cuentaId && i.tipo === 'PRODUCTO')!;
+    expect(restante.cantidad.toNumber()).toBe(3);
+    // Kardex: venta original + devolución + una salida por cada ítem nuevo; stock neto igual
+    expect(base.movimientos).toHaveLength(4);
   });
 
   it('mueve un ítem completo sin tocar inventario ni el tiempo', async () => {
@@ -60,8 +67,25 @@ describe('Dividir cuenta', () => {
     expect(base.items.filter((i) => i.estado === 'ACTIVO' && i.cuenta_id === r.nueva.id)).toHaveLength(1);
     expect(r.original.totales.tiempo).toBeGreaterThan(0);
     expect(r.nueva.totales.tiempo).toBe(0);
-    expect(base.movimientos).toHaveLength(1);
+    expect(base.movimientos).toHaveLength(3);
     expect(base.productos[0]!.stock_actual.toNumber()).toBe(2);
+  });
+
+  it('el ítem movido devuelve su stock si luego se anula', async () => {
+    const { cuentas, base, cuentaId } = await mesaConCerveza();
+    const itemId = base.items.find((i) => i.cuenta_id === cuentaId && i.estado === 'ACTIVO')!.id as string;
+    const r = await cuentas.dividir(CON_COBRAR, cuentaId, { items: [{ itemId, cantidad: 1 }] }, undefined, luego(30));
+    const movido = base.items.find((i) => i.estado === 'ACTIVO' && i.cuenta_id === r.nueva.id)!;
+
+    await cuentas.anularItem(
+      { ...CTX, permisos: { 'cuentas.anular_item': 'true' } },
+      r.nueva.id,
+      movido.id as string,
+      { motivo: 'Se equivocó de cerveza' },
+      luego(31),
+    );
+
+    expect(base.productos[0]!.stock_actual.toNumber()).toBe(3);
   });
 
   it('rechaza pagos y descuentos', async () => {
