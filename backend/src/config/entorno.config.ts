@@ -11,7 +11,8 @@ const esquemaEntorno = z.object({
   /** Duración de la sesión por inactividad, en minutos */
   MINUTOS_SESION: z.coerce.number().int().default(720),
   /** Carpeta de subidas (fuera del código fuente). */
-  DIRECTORIO_SUBIDAS: z.string().default('backend/subidas'),
+  // Relativo a la carpeta desde donde corre la API (backend/): queda en backend/subidas
+  DIRECTORIO_SUBIDAS: z.string().default('subidas'),
 });
 
 export type Entorno = z.infer<typeof esquemaEntorno>;
