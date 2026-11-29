@@ -20,6 +20,8 @@ import { formatoBs } from '@/utils/formato';
 type Props = {
   puedeEditar: boolean;
   puedeCobrar: boolean;
+  buscarSincronizado?: string;
+  onBuscarSincronizado?: (valor: string) => void;
 };
 
 type DialogoActivo =
@@ -48,9 +50,11 @@ function colorAvatar(clave: string): string {
   return COLORES_AVATAR[hash % COLORES_AVATAR.length]!;
 }
 
-export function PanelClientes({ puedeEditar, puedeCobrar }: Props) {
+export function PanelClientes({ puedeEditar, puedeCobrar, buscarSincronizado, onBuscarSincronizado }: Props) {
   const invalidar = useInvalidarClientesYReservas();
-  const [busqueda, setBusqueda] = useState('');
+  const [busquedaLocal, setBusquedaLocal] = useState('');
+  const busqueda = buscarSincronizado ?? busquedaLocal;
+  const setBusqueda = onBuscarSincronizado ?? setBusquedaLocal;
   const [filtroSaldo, setFiltroSaldo] = useState<'todos' | 'conSaldo'>('todos');
   const buscar = useDeferredValue(busqueda.trim());
   const [seleccionadoId, setSeleccionadoId] = useState<string | null>(null);
