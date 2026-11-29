@@ -1,0 +1,57 @@
+import { z } from 'zod';
+import { nombreCosaSchema } from './campos.schema.js';
+import { idSchema } from './comunes.schema.js';
+import { ENTERO_MAXIMO } from './mesas.schema.js';
+
+/** Zonas del salón y los datos que necesita la pantalla de ajustes de mesas. */
+
+const nombreZona = nombreCosaSchema.pipe(z.string().max(60, 'Máximo 60 caracteres'));
+
+export const crearZonaSchema = z.strictObject({ nombre: nombreZona });
+
+export const actualizarZonaSchema = z
+  .strictObject({ nombre: nombreZona.optional(), estado: z.enum(['ACTIVO', 'INACTIVO']).optional() })
+  .refine((d) => d.nombre !== undefined || d.estado !== undefined, 'No hay cambios');
+
+export const ordenarZonasSchema = z.strictObject({
+  orden: z
+    .array(z.strictObject({ id: idSchema, orden: z.number().int().min(0).max(ENTERO_MAXIMO) }))
+    .min(1)
+    .max(100),
+});
+
+export type CrearZona = z.infer<typeof crearZonaSchema>;
+export type ActualizarZona = z.infer<typeof actualizarZonaSchema>;
+export type OrdenarZonas = z.infer<typeof ordenarZonasSchema>;
+
+export interface ZonaDetalle {
+  id: string;
+  nombre: string;
+  orden: number;
+  estado: 'ACTIVO' | 'INACTIVO';
+  /** Mesas (activas o no) que están en la zona */
+  mesas: number;
+}
+
+export interface TipoMesaOpcion {
+  id: string;
+  codigo: string;
+  nombre: string;
+  cobraTiempo: boolean;
+}
+
+/** Fila de `GET /mesas` (mismos nombres que devuelve la API desde el nivel 1). */
+export interface MesaAdministrada {
+  id: string;
+  codigo: string;
+  nombre: string;
+  descripcion: string | null;
+  capacidad: number | null;
+  color_insignia: string;
+  orden: number;
+  estado_fisico: 'ACTIVA' | 'MANTENIMIENTO' | 'INACTIVA';
+  version: number;
+  zona: { id: string; nombre: string } | null;
+  tipo_mesa: { id: string; codigo: string; nombre: string; cobra_tiempo: boolean };
+  tarifa: { id: string; nombre: string } | null;
+}

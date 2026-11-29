@@ -1,0 +1,101 @@
+'use client';
+
+import { useQuery } from '@tanstack/react-query';
+import { useDeferredValue, useState } from 'react';
+import type { ClienteCredito } from '@taco/shared';
+import { Boton } from '@/components/ui/boton';
+import { CampoTexto } from '@/components/ui/campos';
+import { buscarClientes } from '@/services/clientes.service';
+import { formatoBs } from '@/utils/formato';
+
+type Props = {
+  elegido: ClienteCredito | null;
+  onElegir: (cliente: ClienteCredito | null) => void;
+  disabled?: boolean;
+};
+
+/** Busca al cliente a quien fiar y muestra lo que ya debe y lo que se le puede fiar. */
+export function BuscadorCliente({ elegido, onElegir, disabled }: Props) {
+  const [texto, setTexto] = useState('');
+  const buscar = useDeferredValue(texto.trim());
+  const consulta = useQuery({
+    queryKey: ['clientes', buscar],
+    queryFn: () => buscarClientes(buscar),
+    enabled: !elegido,
+    staleTime: 0,
+  });
+
+  if (elegido) {
+    return (
+      <div className="flex flex-col gap-2 border border-[var(--linf)] bg-[var(--ele)] p-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-sm font-semibold">{elegido.nombre}</span>
+          <Boton variante="fantasma" className="!px-2" onClick={() => onElegir(null)} disabled={disabled}>
+            Cambiar cliente
+          </Boton>
+        </div>
+        <CifrasCredito cliente={elegido} />
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <CampoTexto etiqueta="Buscar cliente" valor={texto} onCambio={setTexto} autoComplete="off" disabled={disabled} />
+      {consulta.isError ? (
+        <div className="flex flex-col items-start gap-2" role="alert">
+          <p className="text-sm text-[var(--sec)]">{consulta.error.message}</p>
+          <Boton onClick={() => void consulta.refetch()}>Reintentar</Boton>
+        </div>
+      ) : consulta.isPending ? (
+        <p className="text-sm text-[var(--sec)]" aria-busy="true">
+          Buscando…
+        </p>
+      ) : consulta.data.length === 0 ? (
+        <p className="text-sm text-[var(--sec)]">Ningún cliente coincide.</p>
+      ) : (
+        <ul className="max-h-[28dvh] min-h-[88px] overflow-y-auto border border-[var(--lin)]" aria-label="Clientes">
+          {consulta.data.map((c) => (
+            <li key={c.id} className="border-b border-[var(--lin)] last:border-b-0">
+              <button
+                type="button"
+                disabled={disabled}
+                onClick={() => onElegir(c)}
+                className="flex min-h-11 w-full flex-col gap-0.5 px-3 py-2 text-left"
+              >
+                <span className="text-sm font-semibold">
+                  {c.nombre}
+                  {c.telefono ? <span className="font-normal text-[var(--sec)]"> · {c.telefono}</span> : null}
+                </span>
+                <span className="text-xs text-[var(--sec)]">
+                  {c.limiteCredito > 0
+                    ? `Debe ${formatoBs(c.saldoPendiente)} · disponible ${formatoBs(c.disponible)}`
+                    : 'Sin crédito habilitado'}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function CifrasCredito({ cliente }: { cliente: ClienteCredito }) {
+  return (
+    <dl className="grid grid-cols-3 gap-2 text-xs">
+      {(
+        [
+          ['Límite', cliente.limiteCredito],
+          ['Debe', cliente.saldoPendiente],
+          ['Disponible', cliente.disponible],
+        ] as const
+      ).map(([titulo, monto]) => (
+        <div key={titulo} className="flex min-w-0 flex-col">
+          <dt className="text-[var(--sec)]">{titulo}</dt>
+          <dd className="cifras-md break-words">{formatoBs(monto)}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}

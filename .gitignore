@@ -1,0 +1,32 @@
+node_modules/
+dist/
+build/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+.turbo/
+
+# Entorno: nunca subir secretos
+.env
+.env.*
+!.env.example
+
+# Prisma
+backend/src/generated/
+
+# Sistema / editores
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.log
+
+# Archivos subidos en desarrollo
+backend/almacenamiento/
+
+# Salidas de las pruebas de QA: solo se versionan los informes
+qa/**
+!qa/*/
+!qa/*/informe.md

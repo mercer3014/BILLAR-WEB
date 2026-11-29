@@ -1,0 +1,724 @@
+import { HttpStatus, Injectable } from '@nestjs/common';
+import {
+  calcularCobroTiempo,
+  EVENTOS_CAJA,
+  EVENTOS_RESERVAS,
+  EVENTOS_SALON,
+  limiteDescuento,
+  montoDescuento,
+  normalizarTarifaAplicada,
+  topeDescuento,
+  type AgregarItem,
+  type AnularCuenta,
+  type AnularItem,
+  type CrearCuenta,
+  type CrearDescuento,
+  type CuentaPorCobrar,
+  type DetalleCuenta,
+  type PagoCuentaDetalle,
+  type ResultadoCalculoTiempo,
+  type ResultadoCuentaAnulada,
+  type ResultadoCuentaCreada,
+} from '@taco/shared';
+import { ErrorNegocio, NoEncontrado } from '../errors/error-negocio.js';
+import { EventosGateway } from '../gateways/eventos.gateway.js';
+import { Prisma } from '../generated/prisma/client.js';
+import {
+  CuentasModel,
+  type CuentaFila,
+  type OperacionesCuenta,
+  type ProductoVentaFila,
+  type ReservaParaAbrirFila,
+} from '../models/cuentas.model.js';
+import type { ContextoSolicitud } from '../types/contexto-solicitud.js';
+import { BitacoraService } from './bitacora.service.js';
+
+type SesionFila = CuentaFila['sesiones_mesa'][number];
+
+export interface PartidaCalculada {
+  sesion: SesionFila;
+  calculo: ResultadoCalculoTiempo;
+  monto: Prisma.Decimal;
+}
+
+export interface CuentaCalculada {
+  /** Partidas que siguen corriendo, con el tiempo calculado en `ahora` */
+  enCurso: PartidaCalculada[];
+  tiempo: Prisma.Decimal;
+  consumo: Prisma.Decimal;
+  descuento: Prisma.Decimal;
+  subtotal: Prisma.Decimal;
+  total: Prisma.Decimal;
+  pagado: Prisma.Decimal;
+  saldo: Prisma.Decimal;
+}
+
+/**
+ * CAPA SERVICE: cuentas y consumo. Los precios y montos salen siempre de la base, nunca del cliente.
+ */
+@Injectable()
+export class CuentasService {
+  constructor(
+    private readonly cuentas: CuentasModel,
+    private readonly bitacora: BitacoraService,
+    private readonly tiempoReal: EventosGateway,
+  ) {}
+
+  async obtener(ctx: ContextoSolicitud, id: string, ahora: Date = new Date()): Promise<DetalleCuenta> {
+    const cuenta = await this.cuentas.buscarPorId(ctx.sucursalId, id);
+    if (!cuenta) throw new NoEncontrado('La cuenta');
+    return aDetalleCuenta(cuenta, ahora);
+  }
+
+  /** Cuenta de consumo para una mesa que no cobra tiempo (barra, karaoke de consumo). */
+  async crearConsumo(ctx: ContextoSolicitud, d: CrearCuenta, ahora: Date = new Date()): Promise<ResultadoCuentaCreada> {
+    let creada: ResultadoCuentaCreada;
+    try {
+      creada = await this.cuentas.transaccion(ctx.sucursalId, async (op) => {
+        const mesa = await op.bloquearMesa(d.mesaId);
+        if (!mesa) throw new NoEncontrado('La mesa');
+        exigirMesaActiva(mesa);
+        await exigirMesaLibre(op, mesa);
+        if (mesa.tipo_mesa.cobra_tiempo) {
+          throw new ErrorNegocio('MESA_COBRA_TIEMPO', 'Esta mesa cobra tiempo: ábrela desde el salón.');
+        }
+        const turno = await exigirTurnoAbierto(op, ctx.usuarioId);
+        const reserva = await resolverReservaParaAbrir(op, mesa.id, d.reservaId, ahora);
+        const cuenta = await op.crearCuenta({
+          turno_id: turno.id,
+          jornada_id: turno.jornada_id,
+          numero: await op.siguienteNumeroCuenta(),
+          origen: 'MESA',
+          mesa_id: mesa.id,
+          cliente_id: reserva?.cliente_id ?? null,
+          reserva_id: reserva?.id ?? null,
+          abierta_por_id: ctx.usuarioId,
+          abierta_en: ahora,
+        });
+        if (reserva) {
+          await op.marcarReservaCumplida(reserva.id);
+        }
+        return { cuentaId: cuenta.id, mesaId: mesa.id, numero: cuenta.numero, reservaId: reserva?.id ?? null };
+      });
+    } catch (error) {
+      if (esDuplicado(error)) throw errorMesaOcupada();
+      throw error;
+    }
+
+    await this.bitacora.registrar(ctx, {
+      modulo: 'cuentas', accion: 'crear', entidad: 'cuenta', entidad_id: creada.cuentaId,
+      descripcion: `Cuenta de consumo N.º ${creada.numero}`, datos_despues: { ...creada },
+    });
+    this.avisarSalon(ctx, creada.mesaId);
+    if (creada.reservaId) {
+      this.tiempoReal.emitir(ctx.sucursalId, EVENTOS_RESERVAS.cambio, { reservaId: creada.reservaId });
+    }
+    return creada;
+  }
+
+  async agregarItem(
+    ctx: ContextoSolicitud,
+    cuentaId: string,
+    d: AgregarItem,
+    ahora: Date = new Date(),
+  ): Promise<DetalleCuenta> {
+    const r = await this.cuentas.transaccion(ctx.sucursalId, async (op) => {
+      exigirCuentaAbierta(await op.bloquearCuenta(cuentaId));
+      const producto = await op.buscarProducto(d.productoId);
+      if (!producto) throw new NoEncontrado('El producto');
+
+      const cantidad = new Prisma.Decimal(d.cantidad);
+      // Un combo o preparado no descuenta su propia ficha: salen los componentes.
+      const lineas = agruparLineas(await lineasDeSalida(op, producto, cantidad, new Set()));
+      const descontadas: { linea: LineaSalida; saldo: Prisma.Decimal }[] = [];
+      for (const linea of lineas) {
+        const saldo = await op.descontarStock(linea.productoId, linea.cantidad);
+        if (!saldo) {
+          throw new ErrorNegocio(
+            'SIN_STOCK',
+            `No hay stock suficiente de ${linea.nombre}. Quedan ${Number(linea.stockVisible)}.`,
+            HttpStatus.CONFLICT,
+          );
+        }
+        descontadas.push({ linea, saldo });
+      }
+
+      const compuesto = producto.tipo === 'COMBO' || producto.tipo === 'PREPARADO';
+      const costoUnitario = compuesto ? costoDeLineas(descontadas, cantidad) : producto.costo_promedio;
+      const subtotal = producto.precio_venta.mul(cantidad).toDecimalPlaces(2);
+      const item = await op.crearItem({
+        cuenta_id: cuentaId,
+        tipo: 'PRODUCTO',
+        producto_id: producto.id,
+        descripcion: producto.nombre,
+        cantidad,
+        precio_unitario: producto.precio_venta,
+        costo_unitario: costoUnitario,
+        subtotal,
+        agregado_por_id: ctx.usuarioId,
+        agregado_en: ahora,
+      });
+      for (const { linea, saldo } of descontadas) {
+        await op.crearMovimientoInventario({
+          producto_id: linea.productoId,
+          tipo: 'VENTA',
+          cantidad: linea.cantidad.neg(),
+          costo_unitario: linea.costo,
+          saldo_resultante: saldo,
+          referencia_tipo: 'item_cuenta',
+          referencia_id: item.id,
+          usuario_id: ctx.usuarioId,
+          fecha: ahora,
+        });
+      }
+
+      const cuenta = await recalcularTotales(op, cuentaId);
+      return { cuenta, itemId: item.id, producto: producto.nombre, subtotal };
+    });
+
+    await this.bitacora.registrar(ctx, {
+      modulo: 'cuentas', accion: 'agregar_item', entidad: 'item_cuenta', entidad_id: r.itemId,
+      descripcion: `${d.cantidad} × ${r.producto}`,
+      datos_despues: { cuentaId, productoId: d.productoId, cantidad: d.cantidad, subtotal: r.subtotal.toFixed(2) },
+    });
+    this.avisarSalon(ctx, r.cuenta.mesa_id);
+    return aDetalleCuenta(r.cuenta, ahora);
+  }
+
+  /** Cuentas con saldo que no están en ninguna mesa. */
+  async porCobrar(ctx: ContextoSolicitud): Promise<CuentaPorCobrar[]> {
+    const filas = await this.cuentas.porCobrar(ctx.sucursalId);
+    return filas.map((c) => ({
+      id: c.id,
+      numero: c.numero,
+      mesa: c.sesiones_mesa[0]?.mesa.nombre ?? null,
+      saldo: Number(c.saldo),
+      abiertaEn: c.abierta_en.toISOString(),
+      nota: c.observacion,
+    }));
+  }
+
+  /**
+   * Descuento sobre un ítem o sobre la cuenta. El porcentaje se calcula sobre lo que hay en este
+   * momento. El límite del permiso cuenta todo lo ya descontado: no se puede sumar de a poco.
+   */
+  async descontar(
+    ctx: ContextoSolicitud,
+    cuentaId: string,
+    d: CrearDescuento,
+    ahora: Date = new Date(),
+  ): Promise<DetalleCuenta> {
+    const limite = ctx.esPropietario ? null : limiteDescuento(ctx.permisos['cuentas.descuento']);
+    const r = await this.cuentas.transaccion(ctx.sucursalId, async (op) => {
+      const cuenta = exigirCuentaAbierta(await op.bloquearCuenta(cuentaId));
+      const c = calcularCuenta(cuenta, ahora);
+      const item = d.itemId ? cuenta.items.find((i) => i.id === d.itemId) : null;
+      if (item === undefined) throw new NoEncontrado('El ítem activo');
+
+      const base = item ? item.subtotal : c.total;
+      const monto = new Prisma.Decimal(montoDescuento(Number(base), d.tipo, d.valor).toFixed(2));
+      const disponible = item ? Prisma.Decimal.min(item.subtotal.minus(item.descuento), c.total) : c.total;
+      if (monto.lte(0)) {
+        throw new ErrorNegocio('DESCUENTO_INVALIDO', 'El descuento queda en Bs 0,00.', HttpStatus.BAD_REQUEST);
+      }
+      if (monto.gt(disponible)) {
+        throw new ErrorNegocio(
+          'DESCUENTO_INVALIDO',
+          `El descuento supera lo que queda por cobrar (${textoMonto(disponible)}).`,
+          HttpStatus.BAD_REQUEST,
+        );
+      }
+      if (c.total.minus(monto).lt(c.pagado)) {
+        throw new ErrorNegocio(
+          'DESCUENTO_BAJO_LO_PAGADO',
+          `El total no puede quedar por debajo de lo ya pagado (${textoMonto(c.pagado)}).`,
+          HttpStatus.CONFLICT,
+        );
+      }
+      if (limite !== null) {
+        const tope = (bruto: Prisma.Decimal) => new Prisma.Decimal(topeDescuento(Number(bruto), limite).toFixed(2));
+        const seExcede =
+          c.descuento.plus(monto).gt(tope(c.subtotal)) ||
+          (item !== null && item.descuento.plus(monto).gt(tope(item.subtotal)));
+        if (seExcede) {
+          throw new ErrorNegocio(
+            'LIMITE_DESCUENTO',
+            `Tu límite de descuento es ${limite} % contando lo ya descontado. Pide a un encargado.`,
+            HttpStatus.FORBIDDEN,
+          );
+        }
+      }
+
+      await op.crearDescuento({
+        cuenta_id: cuentaId,
+        item_id: item?.id ?? null,
+        tipo: d.tipo,
+        valor: new Prisma.Decimal(d.valor.toFixed(2)),
+        monto,
+        motivo: d.motivo,
+        solicitado_por_id: ctx.usuarioId,
+        fecha: ahora,
+      });
+      if (item) await op.descontarItem(item.id, monto);
+      return {
+        cuenta: await recalcularTotales(op, cuentaId),
+        monto,
+        sobre: item?.descripcion ?? 'la cuenta',
+        descontadoAntes: c.descuento,
+      };
+    });
+
+    await this.bitacora.registrar(ctx, {
+      modulo: 'cuentas', accion: 'descuento', entidad: 'cuenta', entidad_id: cuentaId,
+      descripcion: `${textoMonto(r.monto)} sobre ${r.sobre} · ${d.motivo}`.slice(0, 500),
+      datos_antes: { descuentoTotal: r.descontadoAntes.toFixed(2) },
+      datos_despues: {
+        itemId: d.itemId ?? null,
+        tipo: d.tipo,
+        valor: d.valor,
+        monto: r.monto.toFixed(2),
+        motivo: d.motivo,
+        descuentoTotal: r.cuenta.descuento_total.toFixed(2),
+      },
+    });
+    this.avisarSalon(ctx, r.cuenta.mesa_id);
+    return aDetalleCuenta(r.cuenta, ahora);
+  }
+
+  /**
+   * Cierra una cuenta sin cobrarla: el consumo vuelve al stock, la partida queda anulada y la mesa
+   * libre. Con dinero ya registrado (o por verificar) no se puede.
+   */
+  async anular(
+    ctx: ContextoSolicitud,
+    cuentaId: string,
+    d: AnularCuenta,
+    ahora: Date = new Date(),
+  ): Promise<ResultadoCuentaAnulada> {
+    const r = await this.cuentas.transaccion(ctx.sucursalId, async (op) => {
+      const cuenta = await op.bloquearCuenta(cuentaId);
+      if (!cuenta) throw new NoEncontrado('La cuenta');
+      if (cuenta.pagos.some((p) => p.estado === 'CONFIRMADO')) {
+        throw new ErrorNegocio(
+          'CUENTA_CON_PAGOS',
+          'La cuenta ya tiene pagos confirmados: no se puede anular.',
+          HttpStatus.CONFLICT,
+        );
+      }
+      if (cuenta.pagos.some((p) => p.estado === 'PENDIENTE')) {
+        throw new ErrorNegocio(
+          'CUENTA_CON_PAGOS',
+          'La cuenta tiene un pago por verificar. Confírmalo o recházalo en Caja antes de anular.',
+          HttpStatus.CONFLICT,
+        );
+      }
+      exigirCuentaAbierta(cuenta);
+      const antes = calcularCuenta(cuenta, ahora);
+
+      for (const item of cuenta.items) {
+        await retirarItem(op, ctx, item.id, d.motivo, ahora);
+      }
+      for (const { sesion, calculo } of antes.enCurso) {
+        await op.cerrarPausas(sesion.id, ahora);
+        await op.actualizarSesion(sesion.id, {
+          estado: 'ANULADA',
+          termina_en: ahora,
+          minutos_jugados: calculo.minutosJugados,
+          minutos_cobrados: 0,
+          monto_tiempo: 0,
+        });
+      }
+      await op.actualizarCuenta(cuentaId, {
+        estado: 'ANULADA',
+        cerrada_en: ahora,
+        anulada_por_id: ctx.usuarioId,
+        motivo_anulacion: d.motivo,
+        saldo: 0,
+      });
+      return { cuenta, antes };
+    });
+
+    await this.bitacora.registrar(ctx, {
+      modulo: 'cuentas', accion: 'anular', entidad: 'cuenta', entidad_id: cuentaId,
+      descripcion: `Cuenta N.º ${r.cuenta.numero} anulada · ${d.motivo}`.slice(0, 500),
+      datos_antes: {
+        estado: r.cuenta.estado,
+        total: r.antes.total.toFixed(2),
+        tiempo: r.antes.tiempo.toFixed(2),
+        items: r.cuenta.items.map((i) => ({
+          descripcion: i.descripcion,
+          cantidad: Number(i.cantidad),
+          subtotal: i.subtotal.toFixed(2),
+        })),
+      },
+      datos_despues: { estado: 'ANULADA', motivo: d.motivo },
+    });
+    this.avisarSalon(ctx, r.cuenta.mesa_id);
+    this.tiempoReal.emitir(ctx.sucursalId, EVENTOS_CAJA.cambio, {});
+    return { cuentaId, numero: r.cuenta.numero, mesaId: r.cuenta.mesa_id };
+  }
+
+  /** El ítem no se borra: queda anulado con motivo y el stock vuelve con su movimiento. */
+  async anularItem(
+    ctx: ContextoSolicitud,
+    cuentaId: string,
+    itemId: string,
+    d: AnularItem,
+    ahora: Date = new Date(),
+  ): Promise<DetalleCuenta> {
+    const r = await this.cuentas.transaccion(ctx.sucursalId, async (op) => {
+      const antes = exigirCuentaAbierta(await op.bloquearCuenta(cuentaId));
+      const item = antes.items.find((i) => i.id === itemId);
+      if (!item) throw new NoEncontrado('El ítem activo');
+      if (item.tipo === 'TIEMPO') {
+        throw new ErrorNegocio('ITEM_NO_ANULABLE', 'El tiempo de mesa no se anula como un producto.');
+      }
+      await retirarItem(op, ctx, itemId, d.motivo, ahora);
+      return { cuenta: await recalcularTotales(op, cuentaId), item };
+    });
+
+    await this.bitacora.registrar(ctx, {
+      modulo: 'cuentas', accion: 'anular_item', entidad: 'item_cuenta', entidad_id: itemId,
+      descripcion: `${Number(r.item.cantidad)} × ${r.item.descripcion} · ${d.motivo}`.slice(0, 500),
+      datos_antes: { cuentaId, cantidad: Number(r.item.cantidad), subtotal: r.item.subtotal.toFixed(2), estado: 'ACTIVO' },
+      datos_despues: { estado: 'ANULADO', motivo: d.motivo },
+    });
+    this.avisarSalon(ctx, r.cuenta.mesa_id);
+    return aDetalleCuenta(r.cuenta, ahora);
+  }
+
+  private avisarSalon(ctx: ContextoSolicitud, mesaId: string | null): void {
+    if (mesaId) this.tiempoReal.emitir(ctx.sucursalId, EVENTOS_SALON.cambioMesa, { mesaId });
+    else this.tiempoReal.emitir(ctx.sucursalId, EVENTOS_SALON.cambioGeneral, {});
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Stock de la venta: el simple sale de sí mismo; el combo y el preparado, de la receta
+// ---------------------------------------------------------------------------
+
+interface LineaSalida {
+  productoId: string;
+  nombre: string;
+  cantidad: Prisma.Decimal;
+  costo: Prisma.Decimal;
+  /** Saldo leído al armar la línea, para el mensaje si no alcanza */
+  stockVisible: Prisma.Decimal;
+}
+
+async function lineasDeSalida(
+  op: OperacionesCuenta,
+  producto: ProductoVentaFila,
+  cantidad: Prisma.Decimal,
+  visitados: Set<string>,
+): Promise<LineaSalida[]> {
+  if (visitados.has(producto.id)) {
+    throw new ErrorNegocio('RECETA_CICLICA', 'La receta del producto se referencia a sí misma.', HttpStatus.CONFLICT);
+  }
+  if (producto.tipo === 'COMBO' || producto.tipo === 'PREPARADO') {
+    const siguientes = new Set(visitados);
+    siguientes.add(producto.id);
+    const lineas: LineaSalida[] = [];
+    for (const fila of producto.componentes) {
+      const cant = cantidad.mul(fila.cantidad);
+      const hijo = fila.componente;
+      if (hijo.tipo === 'COMBO' || hijo.tipo === 'PREPARADO') {
+        const completo = await op.buscarProducto(hijo.id);
+        if (!completo) throw new NoEncontrado('El componente');
+        lineas.push(...(await lineasDeSalida(op, completo, cant, siguientes)));
+      } else if (hijo.controla_stock) {
+        lineas.push({
+          productoId: hijo.id,
+          nombre: hijo.nombre,
+          cantidad: cant,
+          costo: hijo.costo_promedio,
+          stockVisible: hijo.stock_actual,
+        });
+      }
+    }
+    return lineas;
+  }
+  if (!producto.controla_stock) return [];
+  return [
+    {
+      productoId: producto.id,
+      nombre: producto.nombre,
+      cantidad,
+      costo: producto.costo_promedio,
+      stockVisible: producto.stock_actual,
+    },
+  ];
+}
+
+/** Une el mismo insumo si la receta lo pide por dos caminos, para descontarlo de una sola vez. */
+function agruparLineas(lineas: LineaSalida[]): LineaSalida[] {
+  const mapa = new Map<string, LineaSalida>();
+  for (const linea of lineas) {
+    const previa = mapa.get(linea.productoId);
+    if (!previa) {
+      mapa.set(linea.productoId, { ...linea });
+      continue;
+    }
+    previa.cantidad = previa.cantidad.plus(linea.cantidad);
+  }
+  return [...mapa.values()];
+}
+
+function costoDeLineas(lineas: { linea: LineaSalida }[], cantidad: Prisma.Decimal): Prisma.Decimal {
+  const total = lineas.reduce((suma, d) => suma.plus(d.linea.costo.mul(d.linea.cantidad)), new Prisma.Decimal(0));
+  return total.div(cantidad).toDecimalPlaces(4);
+}
+
+// ---------------------------------------------------------------------------
+// Reglas comunes del flujo de mesa (las usan también las partidas y los cobros)
+// ---------------------------------------------------------------------------
+
+/** Totales de la cuenta en este instante: ítems activos más el tiempo que sigue corriendo. */
+export function calcularCuenta(cuenta: CuentaFila, ahora: Date): CuentaCalculada {
+  const cero = new Prisma.Decimal(0);
+  const conItemTiempo = new Set(cuenta.items.filter((i) => i.tipo === 'TIEMPO').map((i) => i.sesion_mesa_id));
+
+  const enCurso = cuenta.sesiones_mesa
+    .filter((s) => (s.estado === 'EN_JUEGO' || s.estado === 'PAUSADA') && !conItemTiempo.has(s.id))
+    .map((sesion): PartidaCalculada => {
+      const calculo = calcularCobroTiempo({
+        inicio: sesion.inicia_en,
+        fin: ahora,
+        pausas: sesion.pausas.map((p) => ({ inicio: p.inicia_en, fin: p.termina_en })),
+        modalidad: sesion.modalidad,
+        minutosContratados: sesion.minutos_contratados,
+        tarifa: normalizarTarifaAplicada(sesion.tarifa_aplicada, cuenta.sucursal.zona_horaria),
+      });
+      return { sesion, calculo, monto: new Prisma.Decimal(calculo.monto.toFixed(2)) };
+    });
+
+  let tiempo = enCurso.reduce((suma, p) => suma.plus(p.monto), cero);
+  let consumo = cero;
+  for (const item of cuenta.items) {
+    if (item.tipo === 'TIEMPO') tiempo = tiempo.plus(item.subtotal);
+    else consumo = consumo.plus(item.subtotal);
+  }
+
+  const subtotal = tiempo.plus(consumo);
+  const total = Prisma.Decimal.max(cero, subtotal.minus(cuenta.descuento_total));
+  const pagado = cuenta.total_pagado;
+  return {
+    enCurso,
+    tiempo,
+    consumo,
+    descuento: cuenta.descuento_total,
+    subtotal,
+    total,
+    pagado,
+    saldo: Prisma.Decimal.max(cero, total.minus(pagado)),
+  };
+}
+
+export function aPagoDetalle(p: CuentaFila['pagos'][number]): PagoCuentaDetalle {
+  return {
+    id: p.id,
+    metodo: { codigo: p.metodo_pago.codigo, nombre: p.metodo_pago.nombre },
+    monto: Number(p.monto),
+    montoRecibido: p.monto_recibido == null ? null : Number(p.monto_recibido),
+    cambio: Number(p.cambio),
+    estado: p.estado,
+    referencia: p.referencia,
+    fecha: p.fecha.toISOString(),
+  };
+}
+
+export function aDetalleCuenta(cuenta: CuentaFila, ahora: Date): DetalleCuenta {
+  const c = calcularCuenta(cuenta, ahora);
+  const calculos = new Map(c.enCurso.map((p) => [p.sesion.id, p]));
+
+  return {
+    id: cuenta.id,
+    numero: cuenta.numero,
+    estado: cuenta.estado,
+    origen: cuenta.origen,
+    mesa: cuenta.mesa,
+    abiertaEn: cuenta.abierta_en.toISOString(),
+    cerradaEn: cuenta.cerrada_en?.toISOString() ?? null,
+    ahoraServidor: ahora.toISOString(),
+    items: cuenta.items.map((i) => ({
+      id: i.id,
+      tipo: i.tipo,
+      productoId: i.producto_id,
+      descripcion: i.descripcion,
+      cantidad: Number(i.cantidad),
+      precioUnitario: Number(i.precio_unitario),
+      subtotal: Number(i.subtotal),
+      descuento: Number(i.descuento),
+      agregadoEn: i.agregado_en.toISOString(),
+    })),
+    partidas: cuenta.sesiones_mesa.map((s) => {
+      const enCurso = calculos.get(s.id);
+      const jugados = enCurso?.calculo.minutosJugados ?? s.minutos_jugados ?? 0;
+      return {
+        sesionId: s.id,
+        estado: s.estado,
+        modalidad: s.modalidad,
+        minutosContratados: s.minutos_contratados,
+        jugadores: s.jugadores,
+        iniciaEn: s.inicia_en.toISOString(),
+        minutosJugados: jugados,
+        minutosCobrados: enCurso?.calculo.minutosCobrados ?? s.minutos_cobrados ?? 0,
+        monto: enCurso?.calculo.monto ?? Number(s.monto_tiempo ?? 0),
+        minutosExcedidos:
+          enCurso?.calculo.minutosExcedidos ??
+          (s.minutos_contratados ? Math.max(0, jugados - s.minutos_contratados) : 0),
+      };
+    }),
+    pagos: cuenta.pagos.map(aPagoDetalle),
+    descuentos: descuentosVigentes(cuenta).map((d) => ({
+      id: d.id,
+      itemId: d.item_id,
+      tipo: d.tipo,
+      valor: Number(d.valor),
+      monto: Number(d.monto),
+      motivo: d.motivo,
+      fecha: d.fecha.toISOString(),
+    })),
+    cliente: cuenta.cliente,
+    totales: {
+      tiempo: Number(c.tiempo),
+      consumo: Number(c.consumo),
+      descuento: Number(c.descuento),
+      total: Number(c.total),
+      pagado: Number(c.pagado),
+      saldo: Number(c.saldo),
+    },
+  };
+}
+
+/** Descuentos que siguen contando: los de la cuenta y los de ítems que no se anularon. */
+export function descuentosVigentes(cuenta: CuentaFila): CuentaFila['descuentos'] {
+  const activos = new Set(cuenta.items.map((i) => i.id));
+  return cuenta.descuentos.filter((d) => d.item_id === null || activos.has(d.item_id));
+}
+
+/** Guarda en la cuenta los totales de sus ítems activos (el tiempo en curso se suma al cobrar). */
+async function recalcularTotales(op: OperacionesCuenta, cuentaId: string): Promise<CuentaFila> {
+  const cuenta = await op.leerCuenta(cuentaId);
+  if (!cuenta) throw new NoEncontrado('La cuenta');
+  const cero = new Prisma.Decimal(0);
+  const subtotal = cuenta.items.reduce((suma, i) => suma.plus(i.subtotal), cero);
+  // Lo descontado a los ítems vive en cada ítem; lo de la cuenta, en sus registros de descuento
+  const descuentoTotal = cuenta.descuentos
+    .filter((d) => d.item_id === null)
+    .reduce((suma, d) => suma.plus(d.monto), cuenta.items.reduce((suma, i) => suma.plus(i.descuento), cero));
+  const total = Prisma.Decimal.max(cero, subtotal.minus(descuentoTotal));
+  const saldo = Prisma.Decimal.max(cero, total.minus(cuenta.total_pagado));
+  await op.actualizarCuenta(cuentaId, { subtotal, descuento_total: descuentoTotal, total, saldo });
+  return { ...cuenta, subtotal, descuento_total: descuentoTotal, total, saldo };
+}
+
+/** Anula un ítem activo y devuelve al stock lo que salió. */
+async function retirarItem(
+  op: OperacionesCuenta,
+  ctx: ContextoSolicitud,
+  itemId: string,
+  motivo: string,
+  ahora: Date,
+): Promise<void> {
+  const anulado = await op.anularItem(itemId, { usuarioId: ctx.usuarioId, fecha: ahora, motivo });
+  if (!anulado) throw new NoEncontrado('El ítem activo');
+
+  // Se devuelve lo que salió, según el kardex: un combo pudo mover varios componentes
+  // y la configuración del producto pudo cambiar desde la venta.
+  const salidas = await op.salidasDeItem(itemId);
+  for (const salida of salidas) {
+    const cantidad = salida.cantidad.neg();
+    const saldo = await op.devolverStock(salida.producto_id, cantidad);
+    await op.crearMovimientoInventario({
+      producto_id: salida.producto_id,
+      tipo: 'ANULACION_VENTA',
+      cantidad,
+      costo_unitario: salida.costo_unitario,
+      saldo_resultante: saldo,
+      referencia_tipo: 'item_cuenta',
+      referencia_id: itemId,
+      motivo: motivo.slice(0, 200),
+      usuario_id: ctx.usuarioId,
+      fecha: ahora,
+    });
+  }
+}
+
+export function textoMonto(monto: number | Prisma.Decimal): string {
+  return `Bs ${Number(monto).toFixed(2).replace('.', ',')}`;
+}
+
+export function exigirCuentaAbierta(cuenta: CuentaFila | null): CuentaFila {
+  if (!cuenta) throw new NoEncontrado('La cuenta');
+  if (cuenta.estado !== 'ABIERTA') {
+    throw new ErrorNegocio('CUENTA_CERRADA', 'La cuenta ya fue cobrada o anulada.', HttpStatus.CONFLICT);
+  }
+  return cuenta;
+}
+
+export function exigirMesaActiva(mesa: { estado_fisico: string }): void {
+  if (mesa.estado_fisico !== 'ACTIVA') {
+    throw new ErrorNegocio('MESA_FUERA_DE_SERVICIO', 'Esta mesa está fuera de servicio.', HttpStatus.CONFLICT);
+  }
+}
+
+export async function exigirMesaLibre(op: OperacionesCuenta, mesa: { id: string }): Promise<void> {
+  const ocupacion = await op.ocupacionMesa(mesa.id);
+  if (ocupacion.cuentaAbierta || ocupacion.partidaEnCurso) throw errorMesaOcupada();
+}
+
+/**
+ * Resuelve la reserva a cumplir al abrir una mesa: si se pasó `reservaId`, exige que pertenezca
+ * a esa mesa y esté vigente; si no, toma la reserva vigente dentro de la ventana de 60 minutos.
+ */
+export async function resolverReservaParaAbrir(
+  op: OperacionesCuenta,
+  mesaId: string,
+  reservaId: string | null | undefined,
+  ahora: Date,
+): Promise<ReservaParaAbrirFila | null> {
+  const reserva = await op.buscarReservaParaAbrir(mesaId, reservaId, ahora);
+  if (reservaId) {
+    if (!reserva) throw new NoEncontrado('La reserva');
+    if (reserva.estado !== 'PENDIENTE' && reserva.estado !== 'CONFIRMADA') {
+      throw new ErrorNegocio(
+        'RESERVA_NO_VIGENTE',
+        'La reserva ya fue cumplida, cancelada o marcada como no asistió.',
+        HttpStatus.CONFLICT,
+      );
+    }
+    return reserva;
+  }
+  if (!reserva || (reserva.estado !== 'PENDIENTE' && reserva.estado !== 'CONFIRMADA')) return null;
+  return reserva;
+}
+
+export async function exigirTurnoAbierto(
+  op: OperacionesCuenta,
+  usuarioId: string,
+): Promise<{ id: string; jornada_id: string }> {
+  const turno = await op.turnoAbierto(usuarioId);
+  if (turno) return turno;
+  if (!(await op.hayJornadaAbierta())) {
+    throw new ErrorNegocio(
+      'SIN_JORNADA',
+      'No hay una jornada abierta en esta sucursal. Ábrela en Caja antes de continuar.',
+      HttpStatus.CONFLICT,
+    );
+  }
+  throw new ErrorNegocio(
+    'SIN_TURNO',
+    'No hay un turno de caja abierto. Abre un turno en Caja antes de continuar.',
+    HttpStatus.CONFLICT,
+  );
+}
+
+export function errorMesaOcupada(): ErrorNegocio {
+  return new ErrorNegocio('MESA_OCUPADA', 'La mesa ya está ocupada.', HttpStatus.CONFLICT);
+}
+
+/** Violación de un índice único (otro dispositivo llegó primero). */
+export function esDuplicado(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && (error as { code?: unknown }).code === 'P2002';
+}

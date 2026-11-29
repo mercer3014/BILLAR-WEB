@@ -1,0 +1,421 @@
+'use client';
+
+import { useQueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { io } from 'socket.io-client';
+import { EVENTOS_SALON, tienePermiso, type CodigoPermiso, type MesaSalon, type ResultadoCobro } from '@taco/shared';
+import { useSesion } from '@/components/providers/contexto-sesion';
+import { Boton } from '@/components/ui/boton';
+import { avisar } from '@/components/ui/dialogo';
+import { Icono } from '@/components/ui/icono';
+import { cuentaDeMesa, type AlAccionarMesa, type PermisosMesa } from '@/components/salon/acciones-mesa';
+import { DialogoAbrirMesa } from '@/components/salon/dialogo-abrir-mesa';
+import { DialogoCobrado } from '@/components/salon/dialogo-cobrado';
+import { DialogoCobrar } from '@/components/salon/dialogo-cobrar';
+import { DialogoConsumo } from '@/components/salon/dialogo-consumo';
+import { DialogoTraspaso } from '@/components/salon/dialogo-traspaso';
+import { TarjetaCompacta } from '@/components/salon/tarjeta-compacta';
+import { TarjetaMesaViva } from '@/components/salon/tarjeta-mesa-viva';
+import { invalidarOperacion } from '@/hooks/use-cuenta';
+import { CLAVE_SALON, useResumenSalon } from '@/hooks/use-resumen-salon';
+import { origenServidor } from '@/services/api';
+import { pausarSesion, reanudarSesion } from '@/services/cuentas.service';
+import {
+  conteosPorEstadoApi,
+  conteosPorTipoApi,
+  esMesaCompactaApi,
+  esMesaGrillaApi,
+  iconoPorTipoFiltro,
+  offsetServidorMs,
+  tipoFiltroDesdeMesa,
+  zonasDesdeMesas,
+  type TipoMesaFiltro,
+} from '@/utils/salon-vista';
+
+type DialogoSalon =
+  | { tipo: 'abrir'; mesa: MesaSalon }
+  | { tipo: 'traspaso'; mesa: MesaSalon }
+  | { tipo: 'consumo' | 'cobrar'; cuentaId: string; nombreMesa: string }
+  | { tipo: 'cobrado'; nombreMesa: string; resultado: ResultadoCobro };
+
+export function PantallaSalon() {
+  const queryClient = useQueryClient();
+  const { usuario } = useSesion();
+  const sucursalId = usuario.sucursal?.id;
+  const [dialogo, setDialogo] = useState<DialogoSalon | null>(null);
+  const [pausando, setPausando] = useState<ReadonlySet<string>>(() => new Set());
+  const [tipoFiltro, setTipoFiltro] = useState<TipoMesaFiltro>('todas');
+  const [zonaFiltro, setZonaFiltro] = useState<string>('todas');
+  const [sinConexionVivo, setSinConexionVivo] = useState(false);
+
+  const consulta = useResumenSalon({
+    // Las barras comparten la caché: al entrar se pide de nuevo para no perder cambios previos al socket
+    refetchOnMount: 'always',
+    refetchInterval: sinConexionVivo ? 30_000 : false,
+  });
+
+  // Con la hora de llegada de la respuesta, una copia en caché no atrasa los cronómetros
+  const desfaseMs = consulta.data
+    ? offsetServidorMs(consulta.data.ahoraServidor, consulta.dataUpdatedAt)
+    : 0;
+
+  // Depende de la sucursal: al cambiarla el servidor corta el socket y hay que abrir otro
+  useEffect(() => {
+    const socket = io(`${origenServidor()}/tiempo-real`, { withCredentials: true, autoConnect: true });
+
+    const invalidar = () => invalidarOperacion(queryClient);
+
+    socket.on('connect', () => {
+      setSinConexionVivo(false);
+      // Lo que cambió mientras no había conexión
+      invalidar();
+    });
+    socket.on('disconnect', () => setSinConexionVivo(true));
+    socket.on(EVENTOS_SALON.cambioMesa, invalidar);
+    socket.on(EVENTOS_SALON.cambioGeneral, invalidar);
+
+    return () => {
+      socket.off();
+      socket.disconnect();
+    };
+  }, [queryClient, sucursalId]);
+
+  const puede = useCallback(
+    (codigo: CodigoPermiso) => usuario.usuario.esPropietario || tienePermiso(usuario.permisos, codigo),
+    [usuario],
+  );
+  const permisos = useMemo<PermisosMesa>(
+    () => ({
+      abrir: puede('mesas.abrir'),
+      agregar: puede('cuentas.agregar_item'),
+      cobrar: puede('cuentas.cobrar'),
+    }),
+    [puede],
+  );
+
+  // Al cerrar un diálogo el foco vuelve a quien lo abrió o, si ya no existe, a la misma mesa
+  const origenFoco = useRef<{ mesaId: string; elemento: Element | null } | null>(null);
+  const hayDialogo = useRef(false);
+  useEffect(() => {
+    hayDialogo.current = dialogo !== null;
+  }, [dialogo]);
+
+  const devolverFoco = useCallback(() => {
+    const origen = origenFoco.current;
+    if (!origen || hayDialogo.current) return;
+    const { elemento, mesaId } = origen;
+    if (elemento instanceof HTMLElement && elemento !== document.body && elemento.isConnected) elemento.focus();
+    else document.querySelector<HTMLElement>(`[data-mesa="${mesaId}"] button`)?.focus();
+  }, []);
+
+  const cerrarDialogo = useCallback(() => setDialogo(null), []);
+
+  const enPausa = useRef(new Set<string>());
+  const pausarOReanudar = useCallback(
+    async (accion: 'pausar' | 'reanudar', mesa: MesaSalon) => {
+      if (!mesa.partida || enPausa.current.has(mesa.id)) return;
+      enPausa.current.add(mesa.id);
+      setPausando(new Set(enPausa.current));
+      try {
+        await (accion === 'pausar' ? pausarSesion : reanudarSesion)(mesa.partida.sesionId);
+        // El botón sigue desactivado hasta que la tarjeta muestre el estado nuevo
+        await queryClient.invalidateQueries({ queryKey: CLAVE_SALON });
+      } catch (err) {
+        invalidarOperacion(queryClient);
+        await avisar({
+          titulo: `No se pudo ${accion} ${mesa.nombre}`,
+          mensaje: err instanceof Error ? err.message : 'Intenta de nuevo.',
+        });
+      } finally {
+        enPausa.current.delete(mesa.id);
+        setPausando(new Set(enPausa.current));
+      }
+    },
+    [queryClient],
+  );
+
+  const alAccionar = useCallback<AlAccionarMesa>(
+    (accion, mesa) => {
+      if (accion === 'pausar' || accion === 'reanudar') {
+        void pausarOReanudar(accion, mesa);
+        return;
+      }
+      origenFoco.current = { mesaId: mesa.id, elemento: document.activeElement };
+      if (accion === 'abrir') {
+        setDialogo({ tipo: 'abrir', mesa });
+        return;
+      }
+      if (accion === 'traspasar') {
+        setDialogo({ tipo: 'traspaso', mesa });
+        return;
+      }
+      const cuentaId = cuentaDeMesa(mesa);
+      if (cuentaId) {
+        setDialogo({ tipo: accion === 'agregar' ? 'consumo' : 'cobrar', cuentaId, nombreMesa: mesa.nombre });
+      }
+    },
+    [pausarOReanudar],
+  );
+
+  const mesas = useMemo(() => consulta.data?.mesas ?? [], [consulta.data?.mesas]);
+  const zonas = useMemo(() => ['todas', ...zonasDesdeMesas(mesas)], [mesas]);
+  const conteosTipo = useMemo(() => conteosPorTipoApi(mesas), [mesas]);
+  const conteosEstado = useMemo(() => conteosPorEstadoApi(mesas), [mesas]);
+
+  const mesasGrillaFiltradas = useMemo(() => {
+    return mesas.filter((m) => {
+      if (!esMesaGrillaApi(m)) return false;
+      const tipo = tipoFiltroDesdeMesa(m);
+      const tipoOk = tipoFiltro === 'todas' || tipo === tipoFiltro;
+      const zonaOk = zonaFiltro === 'todas' || m.zona?.nombre === zonaFiltro;
+      return tipoOk && zonaOk;
+    });
+  }, [mesas, tipoFiltro, zonaFiltro]);
+
+  const mesasCompactasFiltradas = useMemo(() => {
+    return mesas.filter((m) => {
+      if (!esMesaCompactaApi(m)) return false;
+      const tipo = tipoFiltroDesdeMesa(m);
+      const tipoOk = tipoFiltro === 'todas' || tipo === tipoFiltro;
+      const zonaOk = zonaFiltro === 'todas' || m.zona?.nombre === zonaFiltro;
+      return tipoOk && zonaOk;
+    });
+  }, [mesas, tipoFiltro, zonaFiltro]);
+
+  const mostrarGrilla = tipoFiltro === 'todas' || tipoFiltro === 'pool' || tipoFiltro === 'cartas';
+  const mostrarCompactas = tipoFiltro === 'todas' || tipoFiltro === 'salas' || tipoFiltro === 'consumo';
+
+  const filtrosTipo: {
+    id: TipoMesaFiltro;
+    etiqueta: string;
+    icono?: ReturnType<typeof iconoPorTipoFiltro>;
+  }[] = [
+    { id: 'todas', etiqueta: 'Todas' },
+    { id: 'pool', etiqueta: 'Pool', icono: iconoPorTipoFiltro('pool') },
+    { id: 'cartas', etiqueta: 'Cartas', icono: iconoPorTipoFiltro('cartas') },
+    { id: 'salas', etiqueta: 'Salas', icono: iconoPorTipoFiltro('salas') },
+    { id: 'consumo', etiqueta: 'Consumo', icono: iconoPorTipoFiltro('consumo') },
+  ];
+
+  if (consulta.isPending) {
+    return <EsqueletoSalon />;
+  }
+
+  // Fuera del contenido: si falla una recarga del salón, un cobro a medias no se pierde
+  const dialogos =
+    dialogo === null ? null : dialogo.tipo === 'abrir' ? (
+      <DialogoAbrirMesa
+        mesa={dialogo.mesa}
+        onCerrar={cerrarDialogo}
+        onCuentaCreada={(cuentaId) => setDialogo({ tipo: 'consumo', cuentaId, nombreMesa: dialogo.mesa.nombre })}
+        alDevolverFoco={devolverFoco}
+      />
+    ) : dialogo.tipo === 'traspaso' ? (
+      <DialogoTraspaso
+        // La partida puede cambiar mientras se elige (otro equipo la pausa o la mueve)
+        mesa={mesas.find((m) => m.id === dialogo.mesa.id) ?? dialogo.mesa}
+        mesas={mesas}
+        onCerrar={cerrarDialogo}
+        alDevolverFoco={devolverFoco}
+      />
+    ) : dialogo.tipo === 'cobrado' ? (
+      <DialogoCobrado
+        titulo={`${dialogo.nombreMesa} ${dialogo.resultado.fiado ? 'fiada' : 'cobrada'}`}
+        resultado={dialogo.resultado}
+        onCerrar={cerrarDialogo}
+        alDevolverFoco={devolverFoco}
+      />
+    ) : dialogo.tipo === 'consumo' ? (
+      <DialogoConsumo
+        key={dialogo.cuentaId}
+        cuentaId={dialogo.cuentaId}
+        nombreMesa={dialogo.nombreMesa}
+        puedeAnular={puede('cuentas.anular_item')}
+        onCerrar={cerrarDialogo}
+        alDevolverFoco={devolverFoco}
+      />
+    ) : (
+      <DialogoCobrar
+        key={dialogo.cuentaId}
+        cuentaId={dialogo.cuentaId}
+        nombreMesa={dialogo.nombreMesa}
+        onCerrar={cerrarDialogo}
+        onCobrado={(resultado) => setDialogo({ tipo: 'cobrado', nombreMesa: dialogo.nombreMesa, resultado })}
+        alDevolverFoco={devolverFoco}
+      />
+    );
+
+  const conDialogos = (contenido: ReactNode) => (
+    <>
+      {contenido}
+      {dialogos}
+    </>
+  );
+
+  if (consulta.isError) {
+    return conDialogos(
+      <EstadoErrorSalon
+        mensaje={consulta.error instanceof Error ? consulta.error.message : 'No se pudo cargar el salón'}
+        onReintentar={() => void consulta.refetch()}
+      />,
+    );
+  }
+
+  return conDialogos(
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-x-clip px-4 py-4 lg:px-6 lg:py-[18px]">
+      {sinConexionVivo ? (
+        <p className="text-center text-xs text-[var(--sec)]" role="status">
+          Sin conexión en vivo
+        </p>
+      ) : null}
+
+      <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center lg:gap-3">
+        <div
+          className="min-w-0 max-w-full overflow-x-auto overscroll-x-contain [-webkit-overflow-scrolling:touch]"
+          role="region"
+          aria-label="Filtros por tipo"
+        >
+          <div
+            className="flex w-max min-w-full flex-nowrap border border-[var(--linf)] bg-[var(--sup)] sm:w-auto sm:min-w-0 sm:flex-wrap"
+            role="group"
+            aria-label="Filtrar por tipo"
+          >
+            {filtrosTipo.map((f) => {
+              const activo = tipoFiltro === f.id;
+              const count = conteosTipo[f.id];
+              return (
+                <button
+                  key={f.id}
+                  type="button"
+                  className={[
+                    'flex min-h-[44px] items-center gap-2 border-l border-[var(--linf)] px-2.5 text-sm font-semibold first:border-l-0',
+                    activo ? 'bg-[var(--txt)] text-[var(--bg)]' : '',
+                  ].join(' ')}
+                  onClick={() => setTipoFiltro(f.id)}
+                  aria-pressed={activo}
+                >
+                  {f.icono ? (
+                    <Icono nombre={f.icono} tamano={18} className={activo ? 'text-[var(--bg)]' : undefined} />
+                  ) : null}
+                  {f.etiqueta}
+                  <span className={`cifras-sm ${activo ? 'text-[var(--bg)]' : 'text-[var(--sec)]'}`}>{count}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <button
+          type="button"
+          className="flex min-h-[44px] items-center gap-2 border border-[var(--linf)] px-3 text-sm font-semibold"
+          aria-label={`Zona: ${zonaFiltro === 'todas' ? 'todas' : zonaFiltro}`}
+          onClick={() => {
+            const idx = zonas.indexOf(zonaFiltro);
+            const siguiente = zonas[(idx + 1) % zonas.length] ?? 'todas';
+            setZonaFiltro(siguiente);
+          }}
+        >
+          Zona: {zonaFiltro === 'todas' ? 'todas' : zonaFiltro}
+          <Icono nombre="chevron-abajo" tamano={16} />
+        </button>
+
+        <div className="flex flex-1 flex-wrap items-center gap-2 pl-0 text-xs lg:pl-1">
+          <Leyenda color="var(--libre)" cantidad={conteosEstado.libre} texto="libres" />
+          <Leyenda color="var(--ocupada)" cantidad={conteosEstado.ocupada} texto="ocupadas" />
+          <Leyenda color="var(--excedida)" cantidad={conteosEstado.excedida} texto="exced." />
+          <Leyenda color="var(--pausada)" cantidad={conteosEstado.pausada} texto="pausada" />
+          <Leyenda color="var(--reservada)" cantidad={conteosEstado.reservada} texto="reserv." />
+        </div>
+
+        <div className="flex h-11 w-full items-center gap-2 border border-[var(--linf)] bg-[var(--bg)] px-3 sm:w-[150px]">
+          <Icono nombre="buscar" tamano={18} className="text-[var(--sec)]" />
+          <span className="flex-1 text-[var(--sec)]">Buscar</span>
+          <kbd className="cifras-sm border border-[var(--linf)] px-1.5 py-0 text-[var(--sec)]">/</kbd>
+        </div>
+      </div>
+
+      {mesas.length === 0 ? (
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 py-16 text-center text-[var(--sec)]">
+          <p>No hay mesas activas en esta sucursal.</p>
+        </div>
+      ) : null}
+
+      {mostrarGrilla ? (
+        <div className="salon-grilla grid min-h-0 min-w-0 flex-1 gap-4 min-[1920px]:gap-5">
+          {mesasGrillaFiltradas.map((mesa) => (
+            <div key={mesa.id} className="min-w-0">
+              {/* Sin partida no hay reloj: así un nuevo desfase no redibuja las mesas libres */}
+              <TarjetaMesaViva
+                mesa={mesa}
+                desfaseMs={mesa.partida ? desfaseMs : 0}
+                permisos={permisos}
+                ocupado={pausando.has(mesa.id)}
+                onAccion={alAccionar}
+              />
+            </div>
+          ))}
+        </div>
+      ) : null}
+
+      {mostrarCompactas && mesasCompactasFiltradas.length > 0 ? (
+        <section className="flex min-w-0 flex-col gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <h2 className="etiqueta shrink-0 text-[var(--sec)]">Salas y mesas de consumo</h2>
+            <div className="h-px min-w-0 flex-1 bg-[var(--lin)]" aria-hidden />
+          </div>
+          <div
+            className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4"
+            role="list"
+            aria-label="Salas y consumo"
+          >
+            {mesasCompactasFiltradas.map((mesa) => (
+              <div key={mesa.id} className="flex min-w-0" role="listitem">
+                <TarjetaCompacta
+                  mesa={mesa}
+                  desfaseMs={mesa.partida ? desfaseMs : 0}
+                  permisos={permisos}
+                  ocupado={pausando.has(mesa.id)}
+                  onAccion={alAccionar}
+                />
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
+    </div>,
+  );
+}
+
+function Leyenda({ color, cantidad, texto }: { color: string; cantidad: number; texto: string }) {
+  return (
+    <span className="flex items-center gap-1.5">
+      <i className="inline-block h-2.5 w-2.5 not-italic" style={{ background: color }} aria-hidden />
+      <b className="cifras-sm">{cantidad}</b>
+      <span className="text-[var(--sec)]">{texto}</span>
+    </span>
+  );
+}
+
+function EsqueletoSalon() {
+  return (
+    <div className="flex flex-1 flex-col gap-4 px-4 py-4 lg:px-6 lg:py-[18px]" aria-busy="true" aria-label="Cargando salón">
+      <div className="h-11 max-w-xl animate-pulse bg-[var(--ele)]" />
+      <div className="salon-grilla grid flex-1 gap-4">
+        {Array.from({ length: 8 }, (_, i) => (
+          <div key={i} className="h-64 animate-pulse bg-[var(--ele)]" />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function EstadoErrorSalon({ mensaje, onReintentar }: { mensaje: string; onReintentar: () => void }) {
+  return (
+    <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 py-16 text-center">
+      <p className="text-[var(--sec)]">{mensaje}</p>
+      <Boton variante="primario" onClick={onReintentar}>
+        Reintentar
+      </Boton>
+    </div>
+  );
+}

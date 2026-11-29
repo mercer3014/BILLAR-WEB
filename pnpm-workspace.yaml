@@ -1,0 +1,22 @@
+packages:
+  - backend
+  - frontend
+  - shared
+
+# Seguridad de la cadena de suministro:
+# - no se ejecutan scripts de instalación salvo los aprobados abajo;
+# - no se instalan versiones publicadas hace menos de 3 días (minutos).
+minimumReleaseAge: 4320
+
+onlyBuiltDependencies:
+  - "@prisma/engines"
+  - prisma
+  - "@nestjs/core"
+  - esbuild
+  - sharp
+  - unrs-resolver
+
+# Parches de seguridad en dependencias transitivas (pnpm audit).
+overrides:
+  # GHSA-7589-6fvf-x4pw: ReDoS en effect <=3.22.0 (vía prisma > @prisma/config)
+  effect: ^3.22.5
