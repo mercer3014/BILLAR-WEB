@@ -1,5 +1,13 @@
 import { z } from 'zod';
-import { idSchema, pinSchema } from './comunes.schema.js';
+import { contrasenaSchema, idSchema, pinSchema } from './comunes.schema.js';
+
+/** POST /auth/cambiar-clave. Que la nueva sea distinta lo comprueba el servidor tras verificar la actual. */
+export const cambiarClaveSchema = z.strictObject({
+  claveActual: z.string().min(1, 'Ingresa tu contraseña actual').max(128, 'Contraseña demasiado larga'),
+  claveNueva: contrasenaSchema,
+});
+
+export type CambiarClave = z.infer<typeof cambiarClaveSchema>;
 
 /** Ingreso con correo y contraseña (encargados, dueño, administrador). */
 export const ingresarSchema = z.object({

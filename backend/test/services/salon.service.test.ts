@@ -267,6 +267,47 @@ describe('SalonService — estados, franja vigente y métricas', () => {
     });
   });
 
+  it('una cuenta reabierta sin mesa no ocupa su mesa antigua, pero sigue por cobrar', async () => {
+    const reabierta: CuentaAbiertaSalonFila = {
+      id: 'c-reabierta',
+      origen: 'MESA',
+      mesa_id: null,
+      abierta_en: new Date('2026-11-28T22:00:00Z'),
+      descuento_total: dec(5),
+      total_pagado: dec(8),
+      cliente: null,
+      reserva: null,
+      sesiones_mesa: [
+        {
+          id: 's-fin',
+          mesa_id: 'm-1',
+          modalidad: 'LIBRE',
+          minutos_contratados: null,
+          jugadores: 2,
+          inicia_en: new Date(AHORA_DIA.getTime() - 60 * 60_000),
+          tarifa_aplicada: TARIFA_POOL_APLICADA as unknown as CuentaAbiertaSalonFila['sesiones_mesa'][number]['tarifa_aplicada'],
+          estado: 'FINALIZADA',
+          pausas: [],
+        },
+      ],
+      items: [{ tipo: 'TIEMPO', subtotal: dec(43), sesion_mesa_id: 's-fin' }],
+    };
+    const salonModel = {
+      buscarSucursal: vi.fn().mockResolvedValue(crearSucursal()),
+      cargarOperacion: vi.fn().mockResolvedValue({
+        turno: null,
+        mesas: [crearMesa('m-1', '1')],
+        cuentasAbiertas: [reabierta],
+        reservas: [],
+      }),
+    };
+
+    const resumen = await new SalonService(salonModel as unknown as SalonModel).obtenerResumen(CTX, AHORA_DIA);
+
+    expect(resumen.mesas[0]).toMatchObject({ estado: 'LIBRE', cuentaAbierta: null, partida: null });
+    expect(resumen.metricas).toMatchObject({ porCobrar: 30, mesasEnUso: 0 });
+  });
+
   it('usa la zona horaria de la sucursal para precioHoraActual en franja de día', async () => {
     const salonModel = {
       buscarSucursal: vi.fn().mockResolvedValue(crearSucursal()),

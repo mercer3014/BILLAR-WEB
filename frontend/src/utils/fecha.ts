@@ -9,6 +9,19 @@ export function formatoHora(fecha: Date | string, zona: string = ZONA_LOCAL): st
   return new Date(fecha).toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: zona });
 }
 
+/** Con el año, para lo que se imprime: 28/11/2026, 14:05 */
+export function formatoFechaHora(fecha: Date | string, zona: string = ZONA_LOCAL): string {
+  return new Date(fecha).toLocaleString('es-BO', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+    timeZone: zona,
+  });
+}
+
 export function formatoFechaHoraCorta(fecha: Date | string, zona: string = ZONA_LOCAL): string {
   return new Date(fecha).toLocaleString('es-BO', {
     weekday: 'short',

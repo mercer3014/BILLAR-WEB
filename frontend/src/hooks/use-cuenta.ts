@@ -8,6 +8,8 @@ import { obtenerCuenta, obtenerMetodosPago, obtenerProductos } from '@/services/
 export const CLAVE_CUENTA = ['cuenta'] as const;
 export const CLAVE_PRODUCTOS = ['productos'] as const;
 export const CLAVE_METODOS_PAGO = ['metodos-pago'] as const;
+/** Pagos por verificar, cuentas por cobrar y tickets recientes (pantalla de caja) */
+export const CLAVE_COBROS = ['caja', 'cobros'] as const;
 
 /** Detalle de una cuenta. El tiempo lo calcula el servidor en cada pedido. */
 export function useCuenta(cuentaId: string, { refetchInterval = false as number | false } = {}) {
@@ -33,6 +35,7 @@ export function invalidarOperacion(cliente: QueryClient): void {
   void cliente.invalidateQueries({ queryKey: CLAVE_SALON });
   void cliente.invalidateQueries({ queryKey: CLAVE_CUENTA });
   void cliente.invalidateQueries({ queryKey: CLAVE_PRODUCTOS });
+  void cliente.invalidateQueries({ queryKey: CLAVE_COBROS });
 }
 
 export function useInvalidarOperacion(): () => void {

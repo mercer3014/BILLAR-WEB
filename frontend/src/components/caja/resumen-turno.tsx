@@ -14,6 +14,8 @@ type Props = {
   /** Su propio turno, o permiso para aprobar diferencias */
   puedeCerrar: boolean;
   cargandoReporte: boolean;
+  /** La lista de pagos por verificar se muestra en otra parte de la pantalla */
+  ocultarPendientes?: boolean;
   onMovimiento: (clase: ClaseMovimientoCaja) => void;
   onReporteX: () => void;
   onCerrar: () => void;
@@ -25,6 +27,7 @@ export function ResumenTurno({
   puedeVerReporte,
   puedeCerrar,
   cargandoReporte,
+  ocultarPendientes,
   onMovimiento,
   onReporteX,
   onCerrar,
@@ -113,7 +116,7 @@ export function ResumenTurno({
         </Seccion>
 
         <div className="flex min-w-0 flex-col gap-4">
-          {turno.pendientes.length > 0 ? (
+          {turno.pendientes.length > 0 && !ocultarPendientes ? (
             <Seccion titulo="Por verificar (QR, tarjeta, transferencia)">
               <ul className="divide-y divide-[var(--lin)]">
                 {turno.pendientes.map((p) => (

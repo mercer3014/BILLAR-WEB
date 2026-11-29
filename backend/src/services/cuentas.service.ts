@@ -1,14 +1,22 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
   calcularCobroTiempo,
+  EVENTOS_CAJA,
   EVENTOS_SALON,
+  limiteDescuento,
+  montoDescuento,
   normalizarTarifaAplicada,
+  topeDescuento,
   type AgregarItem,
+  type AnularCuenta,
   type AnularItem,
   type CrearCuenta,
+  type CrearDescuento,
+  type CuentaPorCobrar,
   type DetalleCuenta,
   type PagoCuentaDetalle,
   type ResultadoCalculoTiempo,
+  type ResultadoCuentaAnulada,
   type ResultadoCuentaCreada,
 } from '@taco/shared';
 import { ErrorNegocio, NoEncontrado } from '../errors/error-negocio.js';
@@ -156,6 +164,179 @@ export class CuentasService {
     return aDetalleCuenta(r.cuenta, ahora);
   }
 
+  /** Cuentas con saldo que no están en ninguna mesa. */
+  async porCobrar(ctx: ContextoSolicitud): Promise<CuentaPorCobrar[]> {
+    const filas = await this.cuentas.porCobrar(ctx.sucursalId);
+    return filas.map((c) => ({
+      id: c.id,
+      numero: c.numero,
+      mesa: c.sesiones_mesa[0]?.mesa.nombre ?? null,
+      saldo: Number(c.saldo),
+      abiertaEn: c.abierta_en.toISOString(),
+      nota: c.observacion,
+    }));
+  }
+
+  /**
+   * Descuento sobre un ítem o sobre la cuenta. El porcentaje se calcula sobre lo que hay en este
+   * momento. El límite del permiso cuenta todo lo ya descontado: no se puede sumar de a poco.
+   */
+  async descontar(
+    ctx: ContextoSolicitud,
+    cuentaId: string,
+    d: CrearDescuento,
+    ahora: Date = new Date(),
+  ): Promise<DetalleCuenta> {
+    const limite = ctx.esPropietario ? null : limiteDescuento(ctx.permisos['cuentas.descuento']);
+    const r = await this.cuentas.transaccion(ctx.sucursalId, async (op) => {
+      const cuenta = exigirCuentaAbierta(await op.bloquearCuenta(cuentaId));
+      const c = calcularCuenta(cuenta, ahora);
+      const item = d.itemId ? cuenta.items.find((i) => i.id === d.itemId) : null;
+      if (item === undefined) throw new NoEncontrado('El ítem activo');
+
+      const base = item ? item.subtotal : c.total;
+      const monto = new Prisma.Decimal(montoDescuento(Number(base), d.tipo, d.valor).toFixed(2));
+      const disponible = item ? Prisma.Decimal.min(item.subtotal.minus(item.descuento), c.total) : c.total;
+      if (monto.lte(0)) {
+        throw new ErrorNegocio('DESCUENTO_INVALIDO', 'El descuento queda en Bs 0,00.', HttpStatus.BAD_REQUEST);
+      }
+      if (monto.gt(disponible)) {
+        throw new ErrorNegocio(
+          'DESCUENTO_INVALIDO',
+          `El descuento supera lo que queda por cobrar (${textoMonto(disponible)}).`,
+          HttpStatus.BAD_REQUEST,
+        );
+      }
+      if (c.total.minus(monto).lt(c.pagado)) {
+        throw new ErrorNegocio(
+          'DESCUENTO_BAJO_LO_PAGADO',
+          `El total no puede quedar por debajo de lo ya pagado (${textoMonto(c.pagado)}).`,
+          HttpStatus.CONFLICT,
+        );
+      }
+      if (limite !== null) {
+        const tope = (bruto: Prisma.Decimal) => new Prisma.Decimal(topeDescuento(Number(bruto), limite).toFixed(2));
+        const seExcede =
+          c.descuento.plus(monto).gt(tope(c.subtotal)) ||
+          (item !== null && item.descuento.plus(monto).gt(tope(item.subtotal)));
+        if (seExcede) {
+          throw new ErrorNegocio(
+            'LIMITE_DESCUENTO',
+            `Tu límite de descuento es ${limite} % contando lo ya descontado. Pide a un encargado.`,
+            HttpStatus.FORBIDDEN,
+          );
+        }
+      }
+
+      await op.crearDescuento({
+        cuenta_id: cuentaId,
+        item_id: item?.id ?? null,
+        tipo: d.tipo,
+        valor: new Prisma.Decimal(d.valor.toFixed(2)),
+        monto,
+        motivo: d.motivo,
+        solicitado_por_id: ctx.usuarioId,
+        fecha: ahora,
+      });
+      if (item) await op.descontarItem(item.id, monto);
+      return {
+        cuenta: await recalcularTotales(op, cuentaId),
+        monto,
+        sobre: item?.descripcion ?? 'la cuenta',
+        descontadoAntes: c.descuento,
+      };
+    });
+
+    await this.bitacora.registrar(ctx, {
+      modulo: 'cuentas', accion: 'descuento', entidad: 'cuenta', entidad_id: cuentaId,
+      descripcion: `${textoMonto(r.monto)} sobre ${r.sobre} · ${d.motivo}`.slice(0, 500),
+      datos_antes: { descuentoTotal: r.descontadoAntes.toFixed(2) },
+      datos_despues: {
+        itemId: d.itemId ?? null,
+        tipo: d.tipo,
+        valor: d.valor,
+        monto: r.monto.toFixed(2),
+        motivo: d.motivo,
+        descuentoTotal: r.cuenta.descuento_total.toFixed(2),
+      },
+    });
+    this.avisarSalon(ctx, r.cuenta.mesa_id);
+    return aDetalleCuenta(r.cuenta, ahora);
+  }
+
+  /**
+   * Cierra una cuenta sin cobrarla: el consumo vuelve al stock, la partida queda anulada y la mesa
+   * libre. Con dinero ya registrado (o por verificar) no se puede.
+   */
+  async anular(
+    ctx: ContextoSolicitud,
+    cuentaId: string,
+    d: AnularCuenta,
+    ahora: Date = new Date(),
+  ): Promise<ResultadoCuentaAnulada> {
+    const r = await this.cuentas.transaccion(ctx.sucursalId, async (op) => {
+      const cuenta = await op.bloquearCuenta(cuentaId);
+      if (!cuenta) throw new NoEncontrado('La cuenta');
+      if (cuenta.pagos.some((p) => p.estado === 'CONFIRMADO')) {
+        throw new ErrorNegocio(
+          'CUENTA_CON_PAGOS',
+          'La cuenta ya tiene pagos confirmados: no se puede anular.',
+          HttpStatus.CONFLICT,
+        );
+      }
+      if (cuenta.pagos.some((p) => p.estado === 'PENDIENTE')) {
+        throw new ErrorNegocio(
+          'CUENTA_CON_PAGOS',
+          'La cuenta tiene un pago por verificar. Confírmalo o recházalo en Caja antes de anular.',
+          HttpStatus.CONFLICT,
+        );
+      }
+      exigirCuentaAbierta(cuenta);
+      const antes = calcularCuenta(cuenta, ahora);
+
+      for (const item of cuenta.items) {
+        await retirarItem(op, ctx, item.id, d.motivo, ahora);
+      }
+      for (const { sesion, calculo } of antes.enCurso) {
+        await op.cerrarPausas(sesion.id, ahora);
+        await op.actualizarSesion(sesion.id, {
+          estado: 'ANULADA',
+          termina_en: ahora,
+          minutos_jugados: calculo.minutosJugados,
+          minutos_cobrados: 0,
+          monto_tiempo: 0,
+        });
+      }
+      await op.actualizarCuenta(cuentaId, {
+        estado: 'ANULADA',
+        cerrada_en: ahora,
+        anulada_por_id: ctx.usuarioId,
+        motivo_anulacion: d.motivo,
+        saldo: 0,
+      });
+      return { cuenta, antes };
+    });
+
+    await this.bitacora.registrar(ctx, {
+      modulo: 'cuentas', accion: 'anular', entidad: 'cuenta', entidad_id: cuentaId,
+      descripcion: `Cuenta N.º ${r.cuenta.numero} anulada · ${d.motivo}`.slice(0, 500),
+      datos_antes: {
+        estado: r.cuenta.estado,
+        total: r.antes.total.toFixed(2),
+        tiempo: r.antes.tiempo.toFixed(2),
+        items: r.cuenta.items.map((i) => ({
+          descripcion: i.descripcion,
+          cantidad: Number(i.cantidad),
+          subtotal: i.subtotal.toFixed(2),
+        })),
+      },
+      datos_despues: { estado: 'ANULADA', motivo: d.motivo },
+    });
+    this.avisarSalon(ctx, r.cuenta.mesa_id);
+    this.tiempoReal.emitir(ctx.sucursalId, EVENTOS_CAJA.cambio, {});
+    return { cuentaId, numero: r.cuenta.numero, mesaId: r.cuenta.mesa_id };
+  }
+
   /** El ítem no se borra: queda anulado con motivo y el stock vuelve con su movimiento. */
   async anularItem(
     ctx: ContextoSolicitud,
@@ -171,28 +352,7 @@ export class CuentasService {
       if (item.tipo === 'TIEMPO') {
         throw new ErrorNegocio('ITEM_NO_ANULABLE', 'El tiempo de mesa no se anula como un producto.');
       }
-      const anulado = await op.anularItem(itemId, { usuarioId: ctx.usuarioId, fecha: ahora, motivo: d.motivo });
-      if (!anulado) throw new NoEncontrado('El ítem activo');
-
-      // Se devuelve lo que salió, según el kardex: la configuración del producto pudo cambiar
-      const salida = await op.salidaDeItem(itemId);
-      if (salida) {
-        const cantidad = salida.cantidad.neg();
-        const saldo = await op.devolverStock(salida.producto_id, cantidad);
-        await op.crearMovimientoInventario({
-          producto_id: salida.producto_id,
-          tipo: 'ANULACION_VENTA',
-          cantidad,
-          costo_unitario: salida.costo_unitario,
-          saldo_resultante: saldo,
-          referencia_tipo: 'item_cuenta',
-          referencia_id: itemId,
-          motivo: d.motivo.slice(0, 200),
-          usuario_id: ctx.usuarioId,
-          fecha: ahora,
-        });
-      }
-
+      await retirarItem(op, ctx, itemId, d.motivo, ahora);
       return { cuenta: await recalcularTotales(op, cuentaId), item };
     });
 
@@ -291,6 +451,7 @@ export function aDetalleCuenta(cuenta: CuentaFila, ahora: Date): DetalleCuenta {
       cantidad: Number(i.cantidad),
       precioUnitario: Number(i.precio_unitario),
       subtotal: Number(i.subtotal),
+      descuento: Number(i.descuento),
       agregadoEn: i.agregado_en.toISOString(),
     })),
     partidas: cuenta.sesiones_mesa.map((s) => {
@@ -312,6 +473,16 @@ export function aDetalleCuenta(cuenta: CuentaFila, ahora: Date): DetalleCuenta {
       };
     }),
     pagos: cuenta.pagos.map(aPagoDetalle),
+    descuentos: descuentosVigentes(cuenta).map((d) => ({
+      id: d.id,
+      itemId: d.item_id,
+      tipo: d.tipo,
+      valor: Number(d.valor),
+      monto: Number(d.monto),
+      motivo: d.motivo,
+      fecha: d.fecha.toISOString(),
+    })),
+    cliente: cuenta.cliente,
     totales: {
       tiempo: Number(c.tiempo),
       consumo: Number(c.consumo),
@@ -323,16 +494,60 @@ export function aDetalleCuenta(cuenta: CuentaFila, ahora: Date): DetalleCuenta {
   };
 }
 
+/** Descuentos que siguen contando: los de la cuenta y los de ítems que no se anularon. */
+export function descuentosVigentes(cuenta: CuentaFila): CuentaFila['descuentos'] {
+  const activos = new Set(cuenta.items.map((i) => i.id));
+  return cuenta.descuentos.filter((d) => d.item_id === null || activos.has(d.item_id));
+}
+
 /** Guarda en la cuenta los totales de sus ítems activos (el tiempo en curso se suma al cobrar). */
 async function recalcularTotales(op: OperacionesCuenta, cuentaId: string): Promise<CuentaFila> {
   const cuenta = await op.leerCuenta(cuentaId);
   if (!cuenta) throw new NoEncontrado('La cuenta');
   const cero = new Prisma.Decimal(0);
   const subtotal = cuenta.items.reduce((suma, i) => suma.plus(i.subtotal), cero);
-  const total = Prisma.Decimal.max(cero, subtotal.minus(cuenta.descuento_total));
+  // Lo descontado a los ítems vive en cada ítem; lo de la cuenta, en sus registros de descuento
+  const descuentoTotal = cuenta.descuentos
+    .filter((d) => d.item_id === null)
+    .reduce((suma, d) => suma.plus(d.monto), cuenta.items.reduce((suma, i) => suma.plus(i.descuento), cero));
+  const total = Prisma.Decimal.max(cero, subtotal.minus(descuentoTotal));
   const saldo = Prisma.Decimal.max(cero, total.minus(cuenta.total_pagado));
-  await op.actualizarCuenta(cuentaId, { subtotal, total, saldo });
-  return { ...cuenta, subtotal, total, saldo };
+  await op.actualizarCuenta(cuentaId, { subtotal, descuento_total: descuentoTotal, total, saldo });
+  return { ...cuenta, subtotal, descuento_total: descuentoTotal, total, saldo };
+}
+
+/** Anula un ítem activo y devuelve al stock lo que salió. */
+async function retirarItem(
+  op: OperacionesCuenta,
+  ctx: ContextoSolicitud,
+  itemId: string,
+  motivo: string,
+  ahora: Date,
+): Promise<void> {
+  const anulado = await op.anularItem(itemId, { usuarioId: ctx.usuarioId, fecha: ahora, motivo });
+  if (!anulado) throw new NoEncontrado('El ítem activo');
+
+  // Se devuelve lo que salió, según el kardex: la configuración del producto pudo cambiar
+  const salida = await op.salidaDeItem(itemId);
+  if (!salida) return;
+  const cantidad = salida.cantidad.neg();
+  const saldo = await op.devolverStock(salida.producto_id, cantidad);
+  await op.crearMovimientoInventario({
+    producto_id: salida.producto_id,
+    tipo: 'ANULACION_VENTA',
+    cantidad,
+    costo_unitario: salida.costo_unitario,
+    saldo_resultante: saldo,
+    referencia_tipo: 'item_cuenta',
+    referencia_id: itemId,
+    motivo: motivo.slice(0, 200),
+    usuario_id: ctx.usuarioId,
+    fecha: ahora,
+  });
+}
+
+export function textoMonto(monto: number | Prisma.Decimal): string {
+  return `Bs ${Number(monto).toFixed(2).replace('.', ',')}`;
 }
 
 export function exigirCuentaAbierta(cuenta: CuentaFila | null): CuentaFila {

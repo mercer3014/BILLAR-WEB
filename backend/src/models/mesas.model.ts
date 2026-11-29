@@ -125,7 +125,8 @@ export class MesasModel {
         where: {
           sucursal_id: sucursalId,
           estado: 'ABIERTA',
-          OR: [{ mesa_id: id }, { sesiones_mesa: { some: { mesa_id: id } } }],
+          // Una cuenta reabierta sin mesa conserva su partida terminada: esa ya no la ocupa
+          OR: [{ mesa_id: id }, { sesiones_mesa: { some: { mesa_id: id, estado: { in: ['EN_JUEGO', 'PAUSADA'] } } } }],
         },
       });
       const partidas = await tx.sesionMesa.count({

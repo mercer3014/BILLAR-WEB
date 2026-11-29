@@ -158,6 +158,17 @@
   line-height: 1.35;
 }
 
+/* Impresoras de 58 mm (configuracion_ticket.ancho_papel) */
+.ticket-58 {
+  width: 58mm;
+  padding: 2mm;
+  font-size: 10.5px;
+}
+
+.ticket-58 .ticket-menor {
+  font-size: 10px;
+}
+
 .ticket h4,
 .ticket p {
   margin: 0;

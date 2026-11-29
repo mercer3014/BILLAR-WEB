@@ -3,12 +3,16 @@ import { z } from 'zod';
 /** UUID (v7 generado en el dispositivo o en el servidor) */
 export const idSchema = z.uuid();
 
-/** Montos en bolivianos: hasta 2 decimales, no negativos */
+/** Mayor importe que se acepta de un cliente en una sola cifra (Bs). */
+export const MONTO_MAXIMO = 9_999_999.99;
+
+/** Montos en bolivianos: no negativos, con 2 decimales como máximo y hasta `MONTO_MAXIMO`. */
 export const montoSchema = z
   .number()
-  .nonnegative()
-  .max(9_999_999_999.99)
-  .refine((v) => Math.round(v * 100) === Number((v * 100).toFixed(0)), 'Máximo 2 decimales');
+  .nonnegative('No puede ser negativo')
+  .max(MONTO_MAXIMO, 'El monto es demasiado grande')
+  // Exacto, sin márgenes: el número tiene que ser el mismo que sale al escribirlo con 2 decimales
+  .refine((v) => Number(v.toFixed(2)) === v, 'Máximo 2 decimales');
 
 export const pinSchema = z.string().regex(/^\d{4,6}$/, 'El PIN debe tener de 4 a 6 dígitos');
 

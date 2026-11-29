@@ -176,6 +176,19 @@ export class UsuariosModel {
     });
   }
 
+  /**
+   * Guarda la contraseña nueva y sube la versión de sesión: las sesiones abiertas con la anterior
+   * dejan de valer. Devuelve la versión nueva.
+   */
+  async cambiarContrasena(usuarioId: string, hash: string): Promise<number> {
+    const usuario = await this.db.usuario.update({
+      where: { id: usuarioId },
+      data: { hash_contrasena: hash, debe_cambiar_clave: false, version_sesion: { increment: 1 } },
+      select: { version_sesion: true },
+    });
+    return usuario.version_sesion;
+  }
+
   listarSucursalesActivasOrganizacion(organizacionId: string): Promise<SucursalActivaFila[]> {
     return this.db.sucursal.findMany({
       where: { organizacion_id: organizacionId, estado: 'ACTIVO', eliminado_en: null },

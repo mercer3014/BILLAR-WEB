@@ -2,6 +2,7 @@
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
+import { CLAVE_COBROS } from '@/hooks/use-cuenta';
 import { CLAVE_SALON } from '@/hooks/use-resumen-salon';
 import { obtenerDenominaciones, obtenerMotivosCaja, obtenerTurnoActual } from '@/services/caja.service';
 
@@ -37,5 +38,6 @@ export function useInvalidarCaja(): () => void {
   return useCallback(() => {
     void cliente.invalidateQueries({ queryKey: CLAVE_TURNO_CAJA });
     void cliente.invalidateQueries({ queryKey: CLAVE_SALON });
+    void cliente.invalidateQueries({ queryKey: CLAVE_COBROS });
   }, [cliente]);
 }

@@ -13,8 +13,8 @@ const SECRETO = 'secreto-de-prueba-con-mas-de-treinta-y-dos-caracteres';
 const SUC_ID = '01950000-0000-7000-8000-000000000010';
 const ID = '01950000-0000-7000-8000-000000000600';
 
-/** Sesión de un cajero con los permisos reales del rol inicial. */
-function sesionCajero() {
+/** Sesión de un cajero con los permisos reales del rol inicial, menos los que se quiten. */
+function sesionCajero(sin: string[] = []) {
   const ahora = new Date();
   return {
     id: 'sesion-cajero',
@@ -43,7 +43,9 @@ function sesionCajero() {
           estado: 'ACTIVO',
           rol: {
             estado: 'ACTIVO',
-            permisos: Object.entries(ROLES_INICIALES.Cajero).map(([codigo, valor]) => ({ valor, permiso: { codigo } })),
+            permisos: Object.entries(ROLES_INICIALES.Cajero)
+              .filter(([codigo]) => !sin.includes(codigo))
+              .map(([codigo, valor]) => ({ valor, permiso: { codigo } })),
           },
         },
       ],
@@ -61,10 +63,14 @@ describe('Flujo de mesa por HTTP: permisos del cajero', () => {
   beforeAll(async () => {
     process.env.DATABASE_URL = 'postgresql://sin-uso@localhost:1/sin_uso';
     process.env.SECRETO_COOKIES = SECRETO;
-    const hash = createHash('sha256').update('cajero').digest('hex');
+    const sha = (t: string) => createHash('sha256').update(t).digest('hex');
+    const sesiones = new Map([
+      [sha('cajero'), () => sesionCajero()],
+      [sha('sin-descuento'), () => sesionCajero(['cuentas.descuento'])],
+    ]);
     const prisma = {
       sesion: {
-        findUnique: async ({ where }: { where: { hash_token: string } }) => (where.hash_token === hash ? sesionCajero() : null),
+        findUnique: async ({ where }: { where: { hash_token: string } }) => sesiones.get(where.hash_token)?.() ?? null,
         updateMany: vi.fn().mockResolvedValue({ count: 1 }),
       },
       $transaction: transaccion,
@@ -88,15 +94,37 @@ describe('Flujo de mesa por HTTP: permisos del cajero', () => {
     await app?.close();
   });
 
-  async function enviar(ruta: string, cuerpo: unknown) {
-    const firma = createHmac('sha256', SECRETO).update('cajero').digest('base64').replace(/=+$/, '');
+  async function enviar(ruta: string, cuerpo: unknown, token = 'cajero') {
+    const firma = createHmac('sha256', SECRETO).update(token).digest('base64').replace(/=+$/, '');
     const respuesta = await fetch(`${base}/api/v1${ruta}`, {
       method: 'POST',
-      headers: { Cookie: `taco_sesion=${encodeURIComponent(`s:cajero.${firma}`)}`, 'Content-Type': 'application/json' },
+      headers: { Cookie: `taco_sesion=${encodeURIComponent(`s:${token}.${firma}`)}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(cuerpo),
     });
     return { estado: respuesta.status, codigo: ((await respuesta.json()) as { codigo?: string }).codigo };
   }
+
+  it('sin cuentas.descuento no se puede descontar (403)', async () => {
+    const cuerpo = { tipo: 'MONTO', valor: 1, motivo: 'Cortesía de la casa' };
+    expect(await enviar(`/cuentas/${ID}/descuentos`, cuerpo, 'sin-descuento')).toEqual({
+      estado: 403,
+      codigo: 'SIN_PERMISO',
+    });
+    expect(transaccion).not.toHaveBeenCalled();
+  });
+
+  it('el cajero no anula cuentas, no fía, no verifica pagos ni reimprime (403)', async () => {
+    for (const [ruta, cuerpo] of [
+      [`/cuentas/${ID}/anular`, { motivo: 'Me equivoqué' }],
+      [`/cuentas/${ID}/cobrar`, { pagos: [], fiado: { clienteId: ID }, claveIdempotencia: 'abcdefgh' }],
+      [`/pagos/${ID}/confirmar`, {}],
+      [`/pagos/${ID}/rechazar`, { motivo: 'No llegó' }],
+      [`/cuentas/${ID}/ticket/reimprimir`, {}],
+    ] as const) {
+      expect(await enviar(ruta, cuerpo), ruta).toEqual({ estado: 403, codigo: 'SIN_PERMISO' });
+    }
+    expect(transaccion).not.toHaveBeenCalled();
+  });
 
   it('un cajero sin cuentas.anular_item recibe 403 y no se toca la base', async () => {
     expect(await enviar(`/cuentas/${ID}/items/${ID}/anular`, { motivo: 'Me equivoqué' })).toEqual({

@@ -26,6 +26,9 @@ const colorEstado: Record<MesaSalon['estado'], string> = {
   MANTENIMIENTO: 'var(--sec)',
 };
 
+const CLASES_BOTON_FOTO =
+  'flex h-11 min-w-11 items-center justify-center gap-1.5 border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-[13px] font-bold text-[var(--txt)] disabled:cursor-not-allowed disabled:opacity-50';
+
 type PropsTarjetaMesa = {
   mesa: MesaSalon;
   ahora: Date;
@@ -57,7 +60,7 @@ export function TarjetaMesa({ mesa, ahora, destacada, permisos, ocupado, onAccio
   } else if (mesa.partida) {
     const entrada = entradaCalculoDesdePartida(mesa.partida, ahora);
     const r = calcularCobroTiempo(entrada);
-    const total = r.monto + mesa.partida.consumo;
+    const total = Math.max(0, r.monto + mesa.partida.consumo - (mesa.partida.descuento ?? 0));
     const segundos = r.minutosJugados * 60;
     cronometro = formatoCronometro(segundos);
     montoTexto = formatoBs(total);
@@ -73,7 +76,7 @@ export function TarjetaMesa({ mesa, ahora, destacada, permisos, ocupado, onAccio
       pie = `Tiempo ${formatoBs(r.monto)} · consumo ${formatoBs(mesa.partida.consumo)}`;
     }
   } else if (mesa.cuentaAbierta) {
-    montoTexto = formatoBs(mesa.cuentaAbierta.consumo);
+    montoTexto = formatoBs(Math.max(0, mesa.cuentaAbierta.consumo - (mesa.cuentaAbierta.descuento ?? 0)));
     pie = 'Solo consumo';
   } else if (mesa.precioHoraActual != null) {
     montoTexto = `${formatoBs(mesa.precioHoraActual)}/h`;
@@ -124,16 +127,29 @@ export function TarjetaMesa({ mesa, ahora, destacada, permisos, ocupado, onAccio
           </div>
         ) : null}
         {mesa.partida && permisos.abrir ? (
-          <button
-            type="button"
-            className="absolute left-2 top-2 z-[1] flex h-11 min-w-11 items-center justify-center gap-1.5 border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-[13px] font-bold text-[var(--txt)] disabled:cursor-not-allowed disabled:opacity-50"
-            aria-label={`${pausada ? 'Reanudar' : 'Pausar'} ${mesa.nombre}`}
-            disabled={ocupado}
-            onClick={() => onAccion(pausada ? 'reanudar' : 'pausar', mesa)}
-          >
-            <Icono nombre={pausada ? 'reanudar' : 'pausa'} tamano={14} />
-            {pausada ? 'Reanudar' : 'Pausar'}
-          </button>
+          // En tarjetas angostas quedan solo los íconos, para no tapar «EN VIVO»
+          <div className="absolute left-2 top-2 z-[1] flex gap-1.5">
+            <button
+              type="button"
+              className={CLASES_BOTON_FOTO}
+              aria-label={`${pausada ? 'Reanudar' : 'Pausar'} ${mesa.nombre}`}
+              disabled={ocupado}
+              onClick={() => onAccion(pausada ? 'reanudar' : 'pausar', mesa)}
+            >
+              <Icono nombre={pausada ? 'reanudar' : 'pausa'} tamano={14} />
+              <span className="@max-[18rem]:sr-only">{pausada ? 'Reanudar' : 'Pausar'}</span>
+            </button>
+            <button
+              type="button"
+              className={CLASES_BOTON_FOTO}
+              aria-label={`Mover ${mesa.nombre} a otra mesa`}
+              title="Mover a otra mesa"
+              onClick={() => onAccion('traspasar', mesa)}
+            >
+              <Icono nombre="mover" tamano={16} />
+              <span className="@max-[18rem]:sr-only">Mover</span>
+            </button>
+          </div>
         ) : null}
         {conCuenta ? (
           <div className="absolute inset-x-2 bottom-2 z-[1] flex gap-1.5">

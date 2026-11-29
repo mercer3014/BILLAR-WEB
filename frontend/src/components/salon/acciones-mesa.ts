@@ -1,6 +1,6 @@
 import type { MesaSalon } from '@taco/shared';
 
-export type AccionMesa = 'abrir' | 'agregar' | 'cobrar' | 'pausar' | 'reanudar';
+export type AccionMesa = 'abrir' | 'agregar' | 'cobrar' | 'pausar' | 'reanudar' | 'traspasar';
 
 /** Qué permite la sesión en el salón. El servidor lo vuelve a comprobar. */
 export type PermisosMesa = {

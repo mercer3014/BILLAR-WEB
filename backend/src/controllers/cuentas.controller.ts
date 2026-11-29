@@ -1,14 +1,18 @@
 import { Body, Controller, Get, Headers, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post } from '@nestjs/common';
 import {
   agregarItemSchema,
+  anularCuentaSchema,
   anularItemSchema,
   claveIdempotenciaSchema,
   cobrarCuentaSchema,
   crearCuentaSchema,
+  descuentoSchema,
   type AgregarItem,
+  type AnularCuenta,
   type AnularItem,
   type CobrarCuenta,
   type CrearCuenta,
+  type CrearDescuento,
 } from '@taco/shared';
 import { Contexto } from '../decorators/contexto.decorator.js';
 import { Requiere } from '../decorators/requiere.decorator.js';
@@ -32,9 +36,37 @@ export class CuentasController {
     return this.cuentas.crearConsumo(ctx, d);
   }
 
+  /** Antes de `:id`, o «por-cobrar» se tomaría por un identificador */
+  @Requiere('cuentas.cobrar')
+  @Get('por-cobrar')
+  porCobrar(@Contexto() ctx: ContextoSolicitud) {
+    return this.cuentas.porCobrar(ctx);
+  }
+
   @Get(':id')
   obtener(@Contexto() ctx: ContextoSolicitud, @Param('id', ParseUUIDPipe) id: string) {
     return this.cuentas.obtener(ctx, id);
+  }
+
+  @Requiere('cuentas.descuento')
+  @Post(':id/descuentos')
+  descontar(
+    @Contexto() ctx: ContextoSolicitud,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ValidacionZod(descuentoSchema)) d: CrearDescuento,
+  ) {
+    return this.cuentas.descontar(ctx, id, d);
+  }
+
+  @Requiere('cuentas.anular')
+  @Post(':id/anular')
+  @HttpCode(200)
+  anular(
+    @Contexto() ctx: ContextoSolicitud,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ValidacionZod(anularCuentaSchema)) d: AnularCuenta,
+  ) {
+    return this.cuentas.anular(ctx, id, d);
   }
 
   @Requiere('cuentas.agregar_item')

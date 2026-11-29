@@ -57,7 +57,7 @@ export class SalonService {
     // Indexar partidas activas, cuentas abiertas por mesa y sumar saldo por cobrar
     const partidaPorMesa = new Map<string, PartidaActivaCalculada>();
     const mesasConCuentaAbierta = new Set<string>();
-    const cuentaPorMesa = new Map<string, { cuentaId: string; abiertaEn: string; consumo: number }>();
+    const cuentaPorMesa = new Map<string, { cuentaId: string; abiertaEn: string; consumo: number; descuento?: number }>();
     let porCobrarCentavos = 0;
 
     for (const cuenta of cuentasAbiertas) {
@@ -77,6 +77,9 @@ export class SalonService {
       }
 
       let tiempoCuentaCentavos = 0;
+      const descuentoCentavos = decimalACentavos(cuenta.descuento_total);
+      // Solo viaja cuando hay descuento
+      const descuento = descuentoCentavos > 0 ? { descuento: descuentoCentavos / 100 } : {};
 
       for (const sesion of cuenta.sesiones_mesa) {
         if (sesion.estado === 'EN_JUEGO' || sesion.estado === 'PAUSADA') {
@@ -101,7 +104,8 @@ export class SalonService {
             calculo,
             consumo: consumoProductosCentavos / 100,
           });
-        } else if (cuenta.origen === 'MESA') {
+        } else if (cuenta.origen === 'MESA' && cuenta.mesa_id) {
+          // Sin `mesa_id` la cuenta salió de la mesa (pago rechazado): la mesa está libre
           mesasConCuentaAbierta.add(sesion.mesa_id);
         }
       }
@@ -113,6 +117,7 @@ export class SalonService {
           cuentaId: cuenta.id,
           abiertaEn: cuenta.abierta_en.toISOString(),
           consumo: consumoProductosCentavos / 100,
+          ...descuento,
         });
       }
 
@@ -122,10 +127,7 @@ export class SalonService {
 
       const saldoCuentaCentavos = Math.max(
         0,
-        tiempoCuentaCentavos +
-          totalItemsActivosCentavos -
-          decimalACentavos(cuenta.descuento_total) -
-          decimalACentavos(cuenta.total_pagado),
+        tiempoCuentaCentavos + totalItemsActivosCentavos - descuentoCentavos - decimalACentavos(cuenta.total_pagado),
       );
       porCobrarCentavos += saldoCuentaCentavos;
     }
@@ -167,6 +169,9 @@ export class SalonService {
             })),
             tarifaAplicada: partidaInfo.tarifaAplicada,
             consumo: partidaInfo.consumo,
+            ...(Number(partidaInfo.cuenta.descuento_total) > 0
+              ? { descuento: Number(partidaInfo.cuenta.descuento_total) }
+              : {}),
             cliente: partidaInfo.cuenta.cliente?.nombre ?? null,
           }
         : null;

@@ -4,26 +4,45 @@ import {
   EVENTOS_SALON,
   METODOS_PAGO_NO_DISPONIBLES,
   repartirPagos,
+  repartirPagosParciales,
   type CobrarCuenta,
   type ErrorReparto,
+  type ErrorRepartoParcial,
+  type PagoAplicado,
+  type PagoEntrante,
   type ResultadoCobro,
 } from '@taco/shared';
-import { ErrorNegocio } from '../errors/error-negocio.js';
+import { ErrorNegocio, NoEncontrado } from '../errors/error-negocio.js';
 import { EventosGateway } from '../gateways/eventos.gateway.js';
 import { Prisma } from '../generated/prisma/client.js';
-import { CuentasModel, type MetodoPagoFila, type OperacionesCuenta } from '../models/cuentas.model.js';
+import {
+  CuentasModel,
+  type ClienteFiadoFila,
+  type MetodoPagoFila,
+  type OperacionesCuenta,
+} from '../models/cuentas.model.js';
 import type { ContextoSolicitud } from '../types/contexto-solicitud.js';
 import { BitacoraService } from './bitacora.service.js';
+import { puede } from './caja.service.js';
+import { armarTicket } from './comprobantes.service.js';
 import {
   aPagoDetalle,
   calcularCuenta,
   esDuplicado,
   exigirCuentaAbierta,
   exigirTurnoAbierto,
+  textoMonto,
   type PartidaCalculada,
 } from './cuentas.service.js';
 
-type DatosCobro = Pick<CobrarCuenta, 'pagos' | 'totalEsperado'>;
+type DatosCobro = Pick<CobrarCuenta, 'pagos' | 'totalEsperado' | 'fiado'>;
+
+interface Credito {
+  cliente: ClienteFiadoFila;
+  monto: Prisma.Decimal;
+  /** Lo que el cliente pasa a deber en total */
+  deudaTotal: Prisma.Decimal;
+}
 
 /**
  * CAPA SERVICE: cobro de una cuenta. Todo ocurre en una transacción: se cierra el tiempo,
@@ -45,6 +64,9 @@ export class CobrosService {
     clave: string,
     ahora: Date = new Date(),
   ): Promise<ResultadoCobro> {
+    if (d.fiado && !puede(ctx, 'cuentas.fiar')) {
+      throw new ErrorNegocio('SIN_PERMISO', 'No tienes permiso para fiar cuentas.', HttpStatus.FORBIDDEN);
+    }
     const hash = huellaSolicitud(cuentaId, d);
     const previa = await this.respuestaPrevia(ctx, clave, hash);
     if (previa) return previa;
@@ -73,9 +95,12 @@ export class CobrosService {
       throw error;
     }
 
+    const { fiado } = resultado;
     await this.bitacora.registrar(ctx, {
-      modulo: 'cuentas', accion: 'cobrar', entidad: 'cuenta', entidad_id: cuentaId,
-      descripcion: `Cuenta N.º ${resultado.numero} · ${textoBs(resultado.total)}`,
+      modulo: 'cuentas', accion: fiado ? 'fiar' : 'cobrar', entidad: 'cuenta', entidad_id: cuentaId,
+      descripcion: fiado
+        ? `Cuenta N.º ${resultado.numero} · ${textoMonto(fiado.monto)} fiado a ${fiado.cliente}`
+        : `Cuenta N.º ${resultado.numero} · ${textoMonto(resultado.total)}`,
       datos_despues: resultado as unknown as Prisma.InputJsonValue,
     });
     if (resultado.mesaId) {
@@ -116,29 +141,42 @@ export class CobrosService {
     if (d.totalEsperado !== undefined && !c.saldo.equals(new Prisma.Decimal(d.totalEsperado.toFixed(2)))) {
       throw new ErrorNegocio(
         'TOTAL_CAMBIO',
-        `El total cambió a ${textoBs(Number(c.saldo))}. Revisa y vuelve a confirmar.`,
+        `El total cambió a ${textoMonto(c.saldo)}. Revisa y vuelve a confirmar.`,
         HttpStatus.CONFLICT,
       );
     }
 
     const metodos = await this.validarMetodos(op, ctx, d);
-    const reparto = repartirPagos(
-      Number(c.saldo),
-      d.pagos.map((p, i) => ({
-        esEfectivo: metodos[i]!.afecta_efectivo,
-        monto: p.monto,
-        montoRecibido: p.montoRecibido,
-      })),
-    );
-    if (!reparto.ok) throw errorReparto(reparto.error, Number(c.saldo));
+    const entrantes = d.pagos.map((p, i) => ({
+      esEfectivo: metodos[i]!.afecta_efectivo,
+      monto: p.monto,
+      montoRecibido: p.montoRecibido,
+    }));
+    const { pagos, cambio, credito } = d.fiado
+      ? await this.repartirConFiado(op, d.fiado.clienteId, c.saldo, entrantes)
+      : repartirCompleto(c.saldo, entrantes);
 
     for (const partida of c.enCurso) {
       await this.cerrarPartida(op, ctx, cuentaId, partida, cuenta.mesa?.nombre, ahora);
     }
 
     // Los pagos exigen la cuenta todavía abierta y con su total definitivo
-    await op.actualizarCuenta(cuentaId, { subtotal: c.subtotal, total: c.total, total_pagado: c.total, saldo: 0 });
-    for (const [i, pago] of reparto.pagos.entries()) {
+    const pagadoAhora = pagos.reduce((suma, p) => suma.plus(p.monto.toFixed(2)), new Prisma.Decimal(0));
+    await op.actualizarCuenta(cuentaId, {
+      subtotal: c.subtotal,
+      total: c.total,
+      total_pagado: c.pagado.plus(pagadoAhora),
+      saldo: credito?.monto ?? 0,
+      ...(credito
+        ? {
+            cliente_id: credito.cliente.id,
+            documento_cliente: credito.cliente.numero_documento,
+            complemento_cliente: credito.cliente.complemento,
+            razon_social_cliente: credito.cliente.razon_social,
+          }
+        : {}),
+    });
+    for (const [i, pago] of pagos.entries()) {
       const efectivo = metodos[i]!.afecta_efectivo;
       await op.crearPago({
         cuenta_id: cuentaId,
@@ -159,18 +197,71 @@ export class CobrosService {
         fecha: ahora,
       });
     }
-    await op.actualizarCuenta(cuentaId, { estado: 'COBRADA', cerrada_en: ahora });
+    const estado = credito ? ('CREDITO' as const) : ('COBRADA' as const);
+    await op.actualizarCuenta(cuentaId, { estado, cerrada_en: ahora });
 
     const cerrada = await op.leerCuenta(cuentaId);
+    if (!cerrada) throw new NoEncontrado('La cuenta');
+    const fiado = credito
+      ? { cliente: credito.cliente.nombre, monto: Number(credito.monto), deudaTotal: Number(credito.deudaTotal) }
+      : null;
+    const ticket = await op.siguienteNumeroTicket();
+    const contenido = armarTicket(cerrada, await op.emisorTicket(ctx.usuarioId), {
+      numeroTicket: ticket,
+      fecha: ahora,
+      cambio,
+      fiado,
+    });
+    await op.crearComprobante({
+      cuenta_id: cuentaId,
+      tipo: 'TICKET',
+      numero: ticket,
+      total: c.total,
+      contenido: contenido as unknown as Prisma.InputJsonValue,
+      documento_cliente: credito?.cliente.numero_documento ?? null,
+      razon_social: credito?.cliente.razon_social ?? null,
+      emitido_en: ahora,
+    });
+
     return {
       cuentaId,
       numero: cuenta.numero,
       mesaId: cuenta.mesa_id,
       total: Number(c.total),
-      cambio: reparto.cambio,
-      pagos: (cerrada?.pagos ?? []).map(aPagoDetalle),
+      cambio,
+      pagos: cerrada.pagos.map(aPagoDetalle),
       cobradaEn: ahora.toISOString(),
+      estado,
+      fiado: fiado && credito ? { clienteId: credito.cliente.id, ...fiado } : null,
+      ticket,
     };
+  }
+
+  /** Lo que los pagos no cubren queda a cuenta del cliente, sin pasar de su límite. */
+  private async repartirConFiado(
+    op: OperacionesCuenta,
+    clienteId: string,
+    saldo: Prisma.Decimal,
+    entrantes: PagoEntrante[],
+  ): Promise<Reparto> {
+    const reparto = repartirPagosParciales(Number(saldo), entrantes);
+    if (!reparto.ok) throw errorRepartoParcial(reparto.error);
+
+    // Con la fila del cliente bloqueada: dos cobros a la vez no pasan juntos el límite
+    const cliente = await op.bloquearCliente(clienteId);
+    if (!cliente) throw new NoEncontrado('El cliente');
+    const monto = new Prisma.Decimal(reparto.credito.toFixed(2));
+    const deuda = await op.deudaCliente(cliente.id);
+    const deudaTotal = deuda.plus(monto);
+    if (deudaTotal.gt(cliente.limite_credito)) {
+      throw new ErrorNegocio(
+        'LIMITE_CREDITO',
+        `${cliente.nombre} no tiene crédito suficiente: su límite es ${textoMonto(cliente.limite_credito)}, ` +
+          `ya debe ${textoMonto(deuda)} y quieres fiar ${textoMonto(monto)}.`,
+        HttpStatus.CONFLICT,
+      );
+    }
+    return { pagos: reparto.pagos, cambio: 0, credito: { cliente, monto, deudaTotal } };
   }
 
   /** Un método por pago, en el mismo orden. */
@@ -239,20 +330,41 @@ function huellaSolicitud(cuentaId: string, d: DatosCobro): string {
     cuentaId,
     d.totalEsperado ?? null,
     d.pagos.map((p) => [p.metodoPagoId, p.monto ?? null, p.montoRecibido ?? null, p.referencia || null]),
+    d.fiado?.clienteId ?? null,
   ];
   return createHash('sha256').update(JSON.stringify(contenido)).digest('hex');
 }
 
-function textoBs(monto: number): string {
-  return `Bs ${monto.toFixed(2).replace('.', ',')}`;
+interface Reparto {
+  pagos: PagoAplicado[];
+  cambio: number;
+  credito: Credito | null;
 }
 
-function errorReparto(error: ErrorReparto, total: number): ErrorNegocio {
+/** Sin fiado, los pagos tienen que cubrir todo lo que falta. */
+function repartirCompleto(saldo: Prisma.Decimal, entrantes: PagoEntrante[]): Reparto {
+  const reparto = repartirPagos(Number(saldo), entrantes);
+  if (!reparto.ok) throw errorReparto(reparto.error, saldo);
+  return { pagos: reparto.pagos, cambio: reparto.cambio, credito: null };
+}
+
+function errorReparto(error: ErrorReparto, total: Prisma.Decimal): ErrorNegocio {
   const mensajes: Record<ErrorReparto, [string, string]> = {
-    INSUFICIENTE: ['PAGO_INSUFICIENTE', `Los pagos no cubren el total de ${textoBs(total)}.`],
-    EXCEDIDO: ['PAGO_EXCEDIDO', `El pago supera el total de ${textoBs(total)}. Solo el efectivo recibe cambio.`],
+    INSUFICIENTE: ['PAGO_INSUFICIENTE', `Los pagos no cubren el total de ${textoMonto(total)}.`],
+    EXCEDIDO: ['PAGO_EXCEDIDO', `El pago supera el total de ${textoMonto(total)}. Solo el efectivo recibe cambio.`],
     FALTA_MONTO: ['PAGO_SIN_MONTO', 'Indica el monto de cada pago.'],
     PAGO_SOBRANTE: ['PAGO_SOBRANTE', 'Hay pagos de más para esta cuenta.'],
+  };
+  const [codigo, mensaje] = mensajes[error];
+  return new ErrorNegocio(codigo, mensaje, HttpStatus.BAD_REQUEST);
+}
+
+function errorRepartoParcial(error: ErrorRepartoParcial): ErrorNegocio {
+  const mensajes: Record<ErrorRepartoParcial, [string, string]> = {
+    EXCEDIDO: ['PAGO_EXCEDIDO', 'Los pagos superan lo que falta cobrar.'],
+    FALTA_MONTO: ['PAGO_SIN_MONTO', 'Indica el monto de cada pago.'],
+    PAGO_SOBRANTE: ['PAGO_SOBRANTE', 'Usa un solo pago en efectivo.'],
+    SIN_SALDO: ['FIADO_SIN_SALDO', 'Los pagos cubren todo: no queda nada para fiar.'],
   };
   const [codigo, mensaje] = mensajes[error];
   return new ErrorNegocio(codigo, mensaje, HttpStatus.BAD_REQUEST);

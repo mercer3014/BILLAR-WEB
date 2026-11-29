@@ -46,7 +46,7 @@ type PropsTarjetaCompacta = {
 function MontoPartida({ partida, desfaseMs }: { partida: PartidaEnCurso; desfaseMs: number }) {
   const ahora = useAhoraServidor(partida, desfaseMs);
   const r = calcularCobroTiempo(entradaCalculoDesdePartida(partida, ahora));
-  return formatoBs(r.monto + partida.consumo);
+  return formatoBs(Math.max(0, r.monto + partida.consumo - (partida.descuento ?? 0)));
 }
 
 export const TarjetaCompacta = memo(function TarjetaCompacta({
@@ -68,7 +68,7 @@ export const TarjetaCompacta = memo(function TarjetaCompacta({
 
   if (!mesa.partida && mesa.cuentaAbierta) {
     // Mesa de solo consumo: no hay reloj, solo lo que van consumiendo
-    monto = formatoBs(mesa.cuentaAbierta.consumo);
+    monto = formatoBs(Math.max(0, mesa.cuentaAbierta.consumo - (mesa.cuentaAbierta.descuento ?? 0)));
   } else if (!mesa.partida && mesa.estado === 'RESERVADA' && mesa.reserva) {
     monto = mesa.reserva.contacto;
     const inicio = new Date(mesa.reserva.iniciaEn);
@@ -81,6 +81,7 @@ export const TarjetaCompacta = memo(function TarjetaCompacta({
   if (mesa.partida && permisos.abrir) {
     const texto = pausada ? 'Reanudar' : 'Pausar';
     acciones.push({ accion: pausada ? 'reanudar' : 'pausar', texto, etiqueta: `${texto} ${mesa.nombre}` });
+    acciones.push({ accion: 'traspasar', texto: 'Mover', etiqueta: `Mover ${mesa.nombre} a otra mesa` });
   }
   if (conCuenta && permisos.agregar) {
     acciones.push({ accion: 'agregar', texto: 'Agregar', etiqueta: `Agregar a ${mesa.nombre}` });

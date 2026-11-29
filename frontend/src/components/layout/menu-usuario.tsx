@@ -82,6 +82,12 @@ export function MenuUsuario() {
                 Registrar este equipo para PIN
               </DropdownMenu.Item>
             ) : null}
+            {/* Quien entra solo con PIN no tiene contraseña que cambiar */}
+            {usuario.usuario.correo ? (
+              <DropdownMenu.Item className={CLASES_ITEM_MENU} onSelect={() => router.push('/cambiar-clave')}>
+                Cambiar contraseña
+              </DropdownMenu.Item>
+            ) : null}
             <DropdownMenu.Separator className="h-px shrink-0 bg-[var(--lin)]" />
             <DropdownMenu.Item className={CLASES_ITEM_MENU} onSelect={() => void cerrarSesion()}>
               Salir

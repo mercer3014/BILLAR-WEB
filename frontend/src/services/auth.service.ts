@@ -1,4 +1,5 @@
 import type {
+  CambiarClave,
   CambiarSucursal,
   Ingresar,
   IngresarPin,
@@ -26,6 +27,10 @@ export function yo(): Promise<UsuarioActual> {
 export function salir(): Promise<void> {
   // El cuerpo vacío hace que se envíe Content-Type: application/json, que la API exige al salir
   return api<void>('/auth/salir', { method: 'POST', body: {} });
+}
+
+export function cambiarClave(datos: CambiarClave): Promise<UsuarioActual> {
+  return api<UsuarioActual>('/auth/cambiar-clave', { method: 'POST', body: datos });
 }
 
 export function cambiarSucursal(datos: CambiarSucursal): Promise<UsuarioActual> {

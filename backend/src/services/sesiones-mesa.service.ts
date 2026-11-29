@@ -4,7 +4,9 @@ import {
   type AbrirMesa,
   type ResultadoAbrirMesa,
   type ResultadoSesionMesa,
+  type ResultadoTraspaso,
   type TarifaAplicada,
+  type TraspasarSesion,
 } from '@taco/shared';
 import { ErrorNegocio, NoEncontrado } from '../errors/error-negocio.js';
 import { EventosGateway } from '../gateways/eventos.gateway.js';
@@ -15,12 +17,13 @@ import { BitacoraService } from './bitacora.service.js';
 import {
   errorMesaOcupada,
   esDuplicado,
+  exigirCuentaAbierta,
   exigirMesaActiva,
   exigirMesaLibre,
   exigirTurnoAbierto,
 } from './cuentas.service.js';
 
-/** CAPA SERVICE: partidas por tiempo (abrir, pausar y reanudar). */
+/** CAPA SERVICE: partidas por tiempo (abrir, traspasar, pausar y reanudar). */
 @Injectable()
 export class SesionesMesaService {
   constructor(
@@ -87,6 +90,78 @@ export class SesionesMesaService {
       },
     });
     this.tiempoReal.emitir(ctx.sucursalId, EVENTOS_SALON.cambioMesa, { mesaId: resultado.mesaId });
+    return resultado;
+  }
+
+  /**
+   * Mueve la partida a otra mesa libre. El tiempo no se corta y se sigue cobrando con la tarifa
+   * que se copió al abrir; la cuenta se va con la partida.
+   */
+  async traspasar(
+    ctx: ContextoSolicitud,
+    sesionId: string,
+    d: TraspasarSesion,
+    ahora: Date = new Date(),
+  ): Promise<ResultadoTraspaso> {
+    let hecho: ResultadoTraspaso & { origen: string; destino: string };
+    try {
+      hecho = await this.cuentas.transaccion(ctx.sucursalId, async (op) => {
+        const antes = await op.buscarSesion(sesionId);
+        if (!antes) throw new NoEncontrado('La partida');
+        if (antes.mesa_id === d.mesaDestinoId) {
+          throw new ErrorNegocio('MISMA_MESA', 'La partida ya está en esa mesa.', HttpStatus.BAD_REQUEST);
+        }
+        // Siempre en el mismo orden: dos traspasos cruzados no se bloquean entre sí
+        const mesas = new Map<string, MesaParaAbrirFila | null>();
+        for (const id of [antes.mesa_id, d.mesaDestinoId].sort()) mesas.set(id, await op.bloquearMesa(id));
+        const destino = mesas.get(d.mesaDestinoId);
+        if (!destino) throw new NoEncontrado('La mesa');
+
+        const cuenta = exigirCuentaAbierta(await op.bloquearCuenta(antes.cuenta_id));
+        const sesion = await op.buscarSesion(sesionId);
+        if (!sesion || sesion.mesa_id !== antes.mesa_id || (sesion.estado !== 'EN_JUEGO' && sesion.estado !== 'PAUSADA')) {
+          throw new ErrorNegocio('ESTADO_PARTIDA', 'La partida cambió. Revisa el salón.', HttpStatus.CONFLICT);
+        }
+        exigirMesaActiva(destino);
+        if (!destino.tipo_mesa.cobra_tiempo) {
+          throw new ErrorNegocio('MESA_SIN_TIEMPO', 'Esa mesa no cobra tiempo.', HttpStatus.CONFLICT);
+        }
+        await exigirMesaLibre(op, destino);
+
+        await op.actualizarSesion(sesionId, { mesa_id: destino.id });
+        await op.actualizarCuenta(cuenta.id, { mesa_id: destino.id });
+        await op.crearTraspaso({
+          sesion_id: sesionId,
+          mesa_origen_id: sesion.mesa_id,
+          mesa_destino_id: destino.id,
+          usuario_id: ctx.usuarioId,
+          motivo: d.motivo || null,
+          fecha: ahora,
+        });
+        return {
+          sesionId,
+          cuentaId: cuenta.id,
+          mesaOrigenId: sesion.mesa_id,
+          mesaId: destino.id,
+          origen: mesas.get(sesion.mesa_id)?.nombre ?? cuenta.mesa?.nombre ?? 'Mesa',
+          destino: destino.nombre,
+        };
+      });
+    } catch (error) {
+      if (esDuplicado(error)) throw errorMesaOcupada();
+      throw error;
+    }
+
+    const { origen, destino, ...resultado } = hecho;
+    await this.bitacora.registrar(ctx, {
+      modulo: 'salon', accion: 'traspasar', entidad: 'sesion_mesa', entidad_id: sesionId,
+      descripcion: `${origen} → ${destino}${d.motivo ? ` · ${d.motivo}` : ''}`,
+      datos_antes: { mesaId: resultado.mesaOrigenId },
+      datos_despues: { mesaId: resultado.mesaId, motivo: d.motivo || null },
+    });
+    for (const mesaId of [resultado.mesaOrigenId, resultado.mesaId]) {
+      this.tiempoReal.emitir(ctx.sucursalId, EVENTOS_SALON.cambioMesa, { mesaId });
+    }
     return resultado;
   }
 

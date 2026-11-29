@@ -15,6 +15,7 @@ import { AperturaCaja } from '@/components/caja/apertura-caja';
 import { DialogoCierre } from '@/components/caja/dialogo-cierre';
 import { DialogoMovimiento } from '@/components/caja/dialogo-movimiento';
 import { DialogoReporte } from '@/components/caja/dialogo-reporte';
+import { PanelCobros } from '@/components/caja/panel-cobros';
 import { ResumenTurno } from '@/components/caja/resumen-turno';
 import { useSesion } from '@/components/providers/contexto-sesion';
 import { Boton } from '@/components/ui/boton';
@@ -81,6 +82,8 @@ export function PantallaCaja() {
         puedeMover={puede('caja.movimientos')}
         puedeVerReporte={puede('caja.ver_esperado')}
         puedeCerrar={turno.cajero.id === usuario.usuario.id || puede('caja.aprobar_diferencia')}
+        // Quien verifica pagos los tiene abajo con sus botones
+        ocultarPendientes={puede('caja.confirmar_qr')}
         cargandoReporte={cargandoReporte}
         onMovimiento={(clase) => setDialogo({ tipo: 'movimiento', clase })}
         onReporteX={() => void verReporteX()}
@@ -121,6 +124,7 @@ export function PantallaCaja() {
         </p>
       ) : null}
       {contenido}
+      <PanelCobros />
 
       {dialogo?.tipo === 'movimiento' ? (
         <DialogoMovimiento

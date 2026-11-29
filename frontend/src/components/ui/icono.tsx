@@ -22,6 +22,7 @@ export type NombreIcono =
   | 'menos'
   | 'pausa'
   | 'reanudar'
+  | 'mover'
   | 'cobrar'
   | 'borrar-pin'
   | 'ojo'
@@ -193,6 +194,13 @@ export function Icono({
         return <path d="M8 4v16M16 4v16" />;
       case 'reanudar':
         return <path d="M7 4l12 8-12 8z" />;
+      case 'mover':
+        return (
+          <>
+            <path d="M4 8h15M15 4l4 4-4 4" />
+            <path className={a} d="M20 16H5M9 12l-4 4 4 4" />
+          </>
+        );
       case 'cobrar':
         return (
           <>

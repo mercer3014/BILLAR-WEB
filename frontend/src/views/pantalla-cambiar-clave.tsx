@@ -1,0 +1,150 @@
+'use client';
+
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRouter } from 'next/navigation';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { contrasenaSchema, type UsuarioActual } from '@taco/shared';
+import { InterruptorTema } from '@/components/theme/interruptor-tema';
+import { Boton } from '@/components/ui/boton';
+import { CampoClave } from '@/components/ui/campos';
+import { avisar } from '@/components/ui/dialogo';
+import { cambiarClave, salir, yo } from '@/services/auth.service';
+
+type Errores = { actual?: string; nueva?: string; repetida?: string };
+
+/** Cambio de contraseña: obligatorio en el primer ingreso o voluntario desde el menú. */
+export function PantallaCambiarClave() {
+  const router = useRouter();
+  const consulta = useQuery({ queryKey: ['auth', 'yo'], queryFn: yo, retry: false });
+
+  useEffect(() => {
+    if (consulta.isError) router.replace('/ingreso');
+  }, [consulta.isError, router]);
+
+  return (
+    <div className="flex min-h-dvh flex-col bg-[var(--bg)]">
+      <header className="flex items-center justify-between gap-4 border-b border-[var(--lin)] px-5 py-3">
+        <span className="titulo-md">TACO</span>
+        <InterruptorTema />
+      </header>
+      <main className="flex flex-1 items-start justify-center px-4 py-8 sm:items-center">
+        {consulta.data ? (
+          <Formulario sesion={consulta.data} />
+        ) : (
+          <p className="text-sm text-[var(--sec)]" aria-busy="true">
+            Cargando sesión…
+          </p>
+        )}
+      </main>
+    </div>
+  );
+}
+
+function Formulario({ sesion }: { sesion: UsuarioActual }) {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const obligatorio = sesion.usuario.debeCambiarClave;
+  const [actual, setActual] = useState('');
+  const [nueva, setNueva] = useState('');
+  const [repetida, setRepetida] = useState('');
+  const [errores, setErrores] = useState<Errores>({});
+  const [enviando, setEnviando] = useState(false);
+  const enCurso = useRef(false);
+
+  const cerrarSesion = async () => {
+    try {
+      await salir();
+      queryClient.removeQueries({ queryKey: ['auth'] });
+      router.replace('/ingreso');
+    } catch (err) {
+      await avisar({ titulo: 'No se pudo salir', mensaje: err instanceof Error ? err.message : 'Intenta de nuevo.' });
+    }
+  };
+
+  const enviar = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (enCurso.current) return;
+    const nuevos: Errores = {};
+    const regla = contrasenaSchema.safeParse(nueva);
+    if (!actual) nuevos.actual = 'Escribe tu contraseña actual.';
+    if (!regla.success) nuevos.nueva = regla.error.issues[0]?.message ?? 'Contraseña inválida.';
+    else if (nueva === actual) nuevos.nueva = 'Tiene que ser distinta de la actual.';
+    if (repetida !== nueva) nuevos.repetida = 'No coincide con la contraseña nueva.';
+    setErrores(nuevos);
+    if (nuevos.actual || nuevos.nueva || nuevos.repetida) return;
+
+    enCurso.current = true;
+    setEnviando(true);
+    try {
+      const usuario = await cambiarClave({ claveActual: actual, claveNueva: nueva });
+      await avisar({
+        titulo: 'Contraseña cambiada',
+        mensaje: 'Usa la nueva desde ahora. Las sesiones abiertas en otros equipos se cerraron.',
+      });
+      queryClient.setQueryData(['auth', 'yo'], usuario);
+      router.replace('/salon');
+    } catch (err) {
+      setActual('');
+      await avisar({ titulo: 'No se cambió', mensaje: err instanceof Error ? err.message : 'Intenta de nuevo.' });
+    } finally {
+      enCurso.current = false;
+      setEnviando(false);
+    }
+  };
+
+  return (
+    <div className="flex w-full max-w-[26rem] flex-col gap-5 border border-[var(--linf)] bg-[var(--sup)] p-5 sm:p-7">
+      <div className="flex flex-col gap-2">
+        <h1 className="titulo-lg">Cambiar contraseña</h1>
+        <p className="text-sm text-[var(--sec)]">
+          {obligatorio
+            ? 'Antes de continuar tienes que poner una contraseña propia.'
+            : 'Al cambiarla se cierran tus sesiones en otros equipos.'}{' '}
+          Mínimo 10 caracteres, con letras y números.
+        </p>
+      </div>
+
+      {/* Formulario real: Enter envía, y los gestores de contraseñas lo reconocen */}
+      <form noValidate onSubmit={(e) => void enviar(e)} className="flex flex-col gap-4" aria-label="Cambiar contraseña">
+        {/* Para que el gestor de contraseñas sepa de qué cuenta es */}
+        <input type="text" name="username" autoComplete="username" value={sesion.usuario.correo ?? ''} readOnly hidden />
+        <CampoClave
+          etiqueta="Contraseña actual"
+          valor={actual}
+          onCambio={setActual}
+          mensajeError={errores.actual}
+          disabled={enviando}
+        />
+        <CampoClave
+          etiqueta="Contraseña nueva"
+          autoComplete="new-password"
+          valor={nueva}
+          onCambio={setNueva}
+          mensajeError={errores.nueva}
+          disabled={enviando}
+        />
+        <CampoClave
+          etiqueta="Repite la contraseña nueva"
+          autoComplete="new-password"
+          valor={repetida}
+          onCambio={setRepetida}
+          mensajeError={errores.repetida}
+          disabled={enviando}
+        />
+        <Boton type="submit" variante="primario" altoExtra disabled={enviando} aria-busy={enviando}>
+          {enviando ? 'Guardando…' : 'Guardar contraseña'}
+        </Boton>
+      </form>
+
+      {obligatorio ? (
+        <Boton variante="fantasma" onClick={() => void cerrarSesion()} disabled={enviando}>
+          Salir
+        </Boton>
+      ) : (
+        <Boton variante="fantasma" onClick={() => router.back()} disabled={enviando}>
+          Volver
+        </Boton>
+      )}
+    </div>
+  );
+}

@@ -34,6 +34,44 @@ export type ResultadoReparto =
 
 const aCentavos = (bs: number) => Math.round(bs * 100);
 
+export type ErrorRepartoParcial =
+  /** Un pago llegó sin importe. */
+  | 'FALTA_MONTO'
+  /** Los pagos superan el total. */
+  | 'EXCEDIDO'
+  /** Dos pagos en efectivo. */
+  | 'PAGO_SOBRANTE'
+  /** Los pagos cubren todo: no queda nada para fiar. */
+  | 'SIN_SALDO';
+
+export type ResultadoRepartoParcial =
+  | { ok: true; pagos: PagoAplicado[]; credito: number }
+  | { ok: false; error: ErrorRepartoParcial };
+
+/**
+ * Pagos a cuenta cuando el resto se fía: cada uno se aplica por lo que entrega (el efectivo no da
+ * cambio, porque todavía se debe) y `credito` es lo que queda por pagar. Conserva el orden.
+ */
+export function repartirPagosParciales(total: number, pagos: PagoEntrante[]): ResultadoRepartoParcial {
+  const falla = (error: ErrorRepartoParcial): ResultadoRepartoParcial => ({ ok: false, error });
+  if (pagos.filter((p) => p.esEfectivo).length > 1) return falla('PAGO_SOBRANTE');
+
+  const totalCentavos = aCentavos(total);
+  let pagado = 0;
+  const aplicados: PagoAplicado[] = [];
+  for (const p of pagos) {
+    const importe = p.esEfectivo ? (p.montoRecibido ?? p.monto) : p.monto;
+    if (importe == null || aCentavos(importe) <= 0) return falla('FALTA_MONTO');
+    const centavos = aCentavos(importe);
+    pagado += centavos;
+    aplicados.push({ monto: centavos / 100, montoRecibido: p.esEfectivo ? centavos / 100 : null, cambio: 0 });
+  }
+
+  if (pagado > totalCentavos) return falla('EXCEDIDO');
+  if (pagado >= totalCentavos) return falla('SIN_SALDO');
+  return { ok: true, pagos: aplicados, credito: (totalCentavos - pagado) / 100 };
+}
+
 /**
  * Los pagos que no son en efectivo se aplican por su monto exacto; el efectivo cubre lo que falta
  * y devuelve la diferencia como cambio. El resultado conserva el orden de la entrada.

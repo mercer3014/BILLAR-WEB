@@ -6,7 +6,7 @@
  */
 import 'dotenv/config';
 import { PrismaPg } from '@prisma/adapter-pg';
-import { PERMISOS } from '@taco/shared';
+import { PERMISOS, ROLES_INICIALES, type CodigoPermiso } from '@taco/shared';
 import { PrismaClient } from '../src/generated/prisma/client.js';
 
 const db = new PrismaClient({
@@ -38,14 +38,46 @@ const UNIDADES = [
   { codigo: 'HR', nombre: 'Hora', abreviatura: 'h' },
 ];
 
+/**
+ * Catálogo de permisos. Un permiso que aparece por primera vez se da a los roles del sistema que
+ * ya existían, según `ROLES_INICIALES`. Solo esa vez: si luego alguien se lo quita a un rol,
+ * volver a sembrar no se lo devuelve.
+ */
+async function sembrarPermisos(): Promise<number> {
+  return db.$transaction(
+    async (tx) => {
+      const existentes = new Set((await tx.permiso.findMany({ select: { codigo: true } })).map((p) => p.codigo));
+      const nuevos: { id: string; codigo: CodigoPermiso }[] = [];
+      for (const [i, p] of PERMISOS.entries()) {
+        const datos = { modulo: p.modulo, descripcion: p.descripcion, tipo_valor: p.tipo, orden: i };
+        const { id } = await tx.permiso.upsert({
+          where: { codigo: p.codigo },
+          update: datos,
+          create: { codigo: p.codigo, ...datos },
+          select: { id: true },
+        });
+        if (!existentes.has(p.codigo)) nuevos.push({ id, codigo: p.codigo });
+      }
+
+      let asignados = 0;
+      for (const [nombre, valores] of Object.entries(ROLES_INICIALES)) {
+        const roles = await tx.rol.findMany({ where: { nombre, es_sistema: true }, select: { id: true } });
+        const filas = roles.flatMap((rol) =>
+          nuevos.flatMap((p) => {
+            const valor = valores[p.codigo];
+            return valor === undefined ? [] : [{ rol_id: rol.id, permiso_id: p.id, valor }];
+          }),
+        );
+        if (filas.length > 0) asignados += (await tx.rolPermiso.createMany({ data: filas, skipDuplicates: true })).count;
+      }
+      return asignados;
+    },
+    { timeout: 60_000 },
+  );
+}
+
 async function main(): Promise<void> {
-  for (const [i, p] of PERMISOS.entries()) {
-    await db.permiso.upsert({
-      where: { codigo: p.codigo },
-      update: { modulo: p.modulo, descripcion: p.descripcion, tipo_valor: p.tipo, orden: i },
-      create: { codigo: p.codigo, modulo: p.modulo, descripcion: p.descripcion, tipo_valor: p.tipo, orden: i },
-    });
-  }
+  const asignados = await sembrarPermisos();
   for (const [i, d] of DENOMINACIONES.entries()) {
     await db.denominacion.upsert({
       where: { moneda_valor_tipo: { moneda: 'BOB', valor: d.valor, tipo: d.tipo } },
@@ -56,7 +88,10 @@ async function main(): Promise<void> {
   for (const u of UNIDADES) {
     await db.unidadMedida.upsert({ where: { codigo: u.codigo }, update: u, create: u });
   }
-  console.log(`Semilla aplicada: ${PERMISOS.length} permisos, ${DENOMINACIONES.length} denominaciones, ${UNIDADES.length} unidades.`);
+  console.log(
+    `Semilla aplicada: ${PERMISOS.length} permisos (${asignados} asignaciones nuevas a roles), ` +
+      `${DENOMINACIONES.length} denominaciones, ${UNIDADES.length} unidades.`,
+  );
 }
 
 main()

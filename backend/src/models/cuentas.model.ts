@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../database/prisma.service.js';
-import type { EstadoSesionMesa, Prisma } from '../generated/prisma/client.js';
+import { Prisma, type EstadoSesionMesa } from '../generated/prisma/client.js';
 
 const seleccionCuenta = {
   id: true,
@@ -15,17 +15,20 @@ const seleccionCuenta = {
   total: true,
   total_pagado: true,
   saldo: true,
+  cliente: { select: { id: true, nombre: true } },
   sucursal: { select: { zona_horaria: true } },
   mesa: { select: { id: true, codigo: true, nombre: true } },
   sesiones_mesa: {
     select: {
       id: true,
       mesa_id: true,
+      mesa: { select: { nombre: true } },
       estado: true,
       modalidad: true,
       minutos_contratados: true,
       jugadores: true,
       inicia_en: true,
+      termina_en: true,
       tarifa_aplicada: true,
       minutos_jugados: true,
       minutos_cobrados: true,
@@ -44,10 +47,15 @@ const seleccionCuenta = {
       descripcion: true,
       cantidad: true,
       precio_unitario: true,
+      descuento: true,
       subtotal: true,
       agregado_en: true,
     },
     orderBy: { agregado_en: 'asc' },
+  },
+  descuentos: {
+    select: { id: true, item_id: true, tipo: true, valor: true, monto: true, motivo: true, fecha: true },
+    orderBy: { fecha: 'asc' },
   },
   pagos: {
     select: {
@@ -98,12 +106,48 @@ const seleccionProductoVenta = {
   stock_actual: true,
 } satisfies Prisma.ProductoSelect;
 
+const seleccionClienteFiado = {
+  id: true,
+  nombre: true,
+  limite_credito: true,
+  numero_documento: true,
+  complemento: true,
+  razon_social: true,
+} satisfies Prisma.ClienteSelect;
+
+const nombrePersona = { select: { persona: { select: { nombres: true, apellidos: true } } } } satisfies Prisma.UsuarioDefaultArgs;
+
+const seleccionPagoPendiente = {
+  id: true,
+  cuenta_id: true,
+  monto: true,
+  referencia: true,
+  fecha: true,
+  metodo_pago: { select: { nombre: true } },
+  cuenta: { select: { numero: true, mesa: { select: { nombre: true } } } },
+  turno: { select: { numero: true } },
+  registrado_por: nombrePersona,
+} satisfies Prisma.PagoSelect;
+
+const seleccionPorCobrar = {
+  id: true,
+  numero: true,
+  saldo: true,
+  abierta_en: true,
+  observacion: true,
+  sesiones_mesa: { select: { mesa: { select: { nombre: true } } }, orderBy: { inicia_en: 'desc' }, take: 1 },
+} satisfies Prisma.CuentaSelect;
+
 export type CuentaFila = Prisma.CuentaGetPayload<{ select: typeof seleccionCuenta }>;
 export type MesaParaAbrirFila = Prisma.MesaGetPayload<{ select: typeof seleccionMesaParaAbrir }>;
 export type ProductoVentaFila = Prisma.ProductoGetPayload<{ select: typeof seleccionProductoVenta }>;
+export type ClienteFiadoFila = Prisma.ClienteGetPayload<{ select: typeof seleccionClienteFiado }>;
+export type PagoPendienteFila = Prisma.PagoGetPayload<{ select: typeof seleccionPagoPendiente }>;
+export type PorCobrarFila = Prisma.CuentaGetPayload<{ select: typeof seleccionPorCobrar }>;
 
 export interface SesionResumen {
   id: string;
+  cuenta_id: string;
   mesa_id: string;
   estado: EstadoSesionMesa;
 }
@@ -114,6 +158,27 @@ export interface MetodoPagoFila {
   nombre: string;
   afecta_efectivo: boolean;
   requiere_referencia: boolean;
+}
+
+export interface PagoResumen {
+  id: string;
+  cuenta_id: string;
+  monto: Prisma.Decimal;
+  estado: string;
+  metodo_pago: { nombre: string };
+}
+
+/** Datos del local y de quien cobra que se imprimen en el ticket. */
+export interface EmisorTicket {
+  negocio: string;
+  sucursal: string;
+  direccion: string | null;
+  telefono: string | null;
+  nit: string | null;
+  encabezado: string | null;
+  pie: string | null;
+  zonaHoraria: string;
+  cajero: string;
 }
 
 /** Los datos nuevos llegan sin `sucursal_id`: lo pone siempre la transacción. */
@@ -151,15 +216,36 @@ export interface OperacionesCuenta {
   ): Promise<{ producto_id: string; cantidad: Prisma.Decimal; costo_unitario: Prisma.Decimal } | null>;
   crearMovimientoInventario(datos: SinSucursal<Prisma.MovimientoInventarioUncheckedCreateInput>): Promise<void>;
 
+  /** `descuento` no tiene sucursal propia: la cuenta ya se bloqueó dentro de la sucursal */
+  crearDescuento(datos: Prisma.DescuentoUncheckedCreateInput): Promise<void>;
+  /** Suma al descuento acumulado de un ítem activo */
+  descontarItem(itemId: string, monto: Prisma.Decimal): Promise<void>;
+
+  /** Bloquea la fila del cliente: dos fiados a la vez no pueden pasar juntos el límite */
+  bloquearCliente(clienteId: string): Promise<ClienteFiadoFila | null>;
+  /** Suma de los saldos de las cuentas fiadas del cliente */
+  deudaCliente(clienteId: string): Promise<Prisma.Decimal>;
+
   buscarSesion(sesionId: string): Promise<SesionResumen | null>;
   /** Devuelve false si la partida no estaba en el estado `desde`. */
   cambiarEstadoSesion(sesionId: string, desde: EstadoSesionMesa, hacia: EstadoSesionMesa): Promise<boolean>;
   crearPausa(sesionId: string, usuarioId: string, ahora: Date): Promise<void>;
   cerrarPausas(sesionId: string, ahora: Date): Promise<void>;
   actualizarSesion(sesionId: string, datos: Prisma.SesionMesaUncheckedUpdateManyInput): Promise<void>;
+  crearTraspaso(datos: Prisma.TraspasoMesaUncheckedCreateInput): Promise<void>;
 
   metodosPago(organizacionId: string, ids: string[]): Promise<MetodoPagoFila[]>;
   crearPago(datos: SinSucursal<Prisma.PagoUncheckedCreateInput>): Promise<void>;
+  buscarPago(pagoId: string): Promise<PagoResumen | null>;
+  /** Devuelve false si el pago ya no estaba PENDIENTE. */
+  resolverPago(pagoId: string, datos: Prisma.PagoUncheckedUpdateManyInput): Promise<boolean>;
+
+  emisorTicket(usuarioId: string): Promise<EmisorTicket>;
+  siguienteNumeroTicket(): Promise<number>;
+  crearComprobante(datos: SinSucursal<Prisma.ComprobanteUncheckedCreateInput>): Promise<void>;
+  /** El comprobante no se borra: queda ANULADO */
+  anularComprobantes(cuentaId: string, ahora: Date): Promise<void>;
+
   /** Falla con P2002 si la clave ya existe (o la está usando otra transacción, tras esperarla). */
   reservarClave(datos: SinSucursal<Prisma.ClaveIdempotenciaUncheckedCreateInput>): Promise<void>;
   guardarRespuestaClave(clave: string, respuesta: Prisma.InputJsonValue): Promise<void>;
@@ -175,6 +261,25 @@ export class CuentasModel {
 
   buscarPorId(sucursalId: string, id: string): Promise<CuentaFila | null> {
     return this.db.cuenta.findFirst({ where: { id, sucursal_id: sucursalId }, select: seleccionCuenta });
+  }
+
+  /** Cuentas abiertas que no están en ninguna mesa (quedaron con saldo al rechazarse un pago). */
+  porCobrar(sucursalId: string): Promise<PorCobrarFila[]> {
+    return this.db.cuenta.findMany({
+      where: { sucursal_id: sucursalId, estado: 'ABIERTA', mesa_id: null },
+      select: seleccionPorCobrar,
+      orderBy: { numero: 'asc' },
+      take: 100,
+    });
+  }
+
+  pagosPendientes(sucursalId: string): Promise<PagoPendienteFila[]> {
+    return this.db.pago.findMany({
+      where: { sucursal_id: sucursalId, estado: 'PENDIENTE' },
+      select: seleccionPagoPendiente,
+      orderBy: { fecha: 'asc' },
+      take: 200,
+    });
   }
 
   buscarClave(sucursalId: string, clave: string): Promise<{ hash_solicitud: string; respuesta: Prisma.JsonValue } | null> {
@@ -199,6 +304,16 @@ function operaciones(tx: Prisma.TransactionClient, sucursalId: string): Operacio
       where: { id: productoId, sucursal_id: sucursalId },
       select: { stock_actual: true },
     })).stock_actual;
+
+  const siguienteNumero = async (tipo: 'CUENTA' | 'TICKET') => {
+    const fila = await tx.correlativo.upsert({
+      where: { sucursal_id_tipo: { sucursal_id: sucursalId, tipo } },
+      create: { sucursal_id: sucursalId, tipo, ultimo_numero: 1 },
+      update: { ultimo_numero: { increment: 1 } },
+      select: { ultimo_numero: true },
+    });
+    return fila.ultimo_numero;
+  };
 
   return {
     async bloquearMesa(mesaId) {
@@ -252,15 +367,7 @@ function operaciones(tx: Prisma.TransactionClient, sucursalId: string): Operacio
       return bloqueado.length > 0 ? turno : null;
     },
 
-    async siguienteNumeroCuenta() {
-      const fila = await tx.correlativo.upsert({
-        where: { sucursal_id_tipo: { sucursal_id: sucursalId, tipo: 'CUENTA' } },
-        create: { sucursal_id: sucursalId, tipo: 'CUENTA', ultimo_numero: 1 },
-        update: { ultimo_numero: { increment: 1 } },
-        select: { ultimo_numero: true },
-      });
-      return fila.ultimo_numero;
-    },
+    siguienteNumeroCuenta: () => siguienteNumero('CUENTA'),
 
     crearCuenta(datos) {
       return tx.cuenta.create({ data: { ...datos, sucursal_id: sucursalId }, select: { id: true, numero: true } });
@@ -336,10 +443,39 @@ function operaciones(tx: Prisma.TransactionClient, sucursalId: string): Operacio
       await tx.movimientoInventario.create({ data: { ...datos, sucursal_id: sucursalId } });
     },
 
+    async crearDescuento(datos) {
+      await tx.descuento.create({ data: datos });
+    },
+
+    async descontarItem(itemId, monto) {
+      await tx.itemCuenta.updateMany({
+        where: { id: itemId, sucursal_id: sucursalId, estado: 'ACTIVO' },
+        data: { descuento: { increment: monto } },
+      });
+    },
+
+    async bloquearCliente(clienteId) {
+      await tx.$queryRaw`
+        SELECT id FROM cliente WHERE id = ${clienteId}::uuid AND sucursal_id = ${sucursalId}::uuid FOR UPDATE
+      `;
+      return tx.cliente.findFirst({
+        where: { id: clienteId, sucursal_id: sucursalId, estado: 'ACTIVO', eliminado_en: null },
+        select: seleccionClienteFiado,
+      });
+    },
+
+    async deudaCliente(clienteId) {
+      const r = await tx.cuenta.aggregate({
+        where: { sucursal_id: sucursalId, cliente_id: clienteId, estado: 'CREDITO' },
+        _sum: { saldo: true },
+      });
+      return r._sum.saldo ?? new Prisma.Decimal(0);
+    },
+
     buscarSesion(sesionId) {
       return tx.sesionMesa.findFirst({
         where: { id: sesionId, sucursal_id: sucursalId },
-        select: { id: true, mesa_id: true, estado: true },
+        select: { id: true, cuenta_id: true, mesa_id: true, estado: true },
       });
     },
 
@@ -374,6 +510,10 @@ function operaciones(tx: Prisma.TransactionClient, sucursalId: string): Operacio
       });
     },
 
+    async crearTraspaso(datos) {
+      await tx.traspasoMesa.create({ data: datos });
+    },
+
     metodosPago(organizacionId, ids) {
       return tx.metodoPago.findMany({
         where: { organizacion_id: organizacionId, estado: 'ACTIVO', id: { in: ids } },
@@ -383,6 +523,63 @@ function operaciones(tx: Prisma.TransactionClient, sucursalId: string): Operacio
 
     async crearPago(datos) {
       await tx.pago.create({ data: { ...datos, sucursal_id: sucursalId } });
+    },
+
+    buscarPago(pagoId) {
+      return tx.pago.findFirst({
+        where: { id: pagoId, sucursal_id: sucursalId },
+        select: { id: true, cuenta_id: true, monto: true, estado: true, metodo_pago: { select: { nombre: true } } },
+      });
+    },
+
+    async resolverPago(pagoId, datos) {
+      const r = await tx.pago.updateMany({
+        where: { id: pagoId, sucursal_id: sucursalId, estado: 'PENDIENTE' },
+        data: datos,
+      });
+      return r.count > 0;
+    },
+
+    async emisorTicket(usuarioId) {
+      const local = await tx.sucursal.findFirstOrThrow({
+        where: { id: sucursalId },
+        select: {
+          nombre: true,
+          direccion: true,
+          telefono: true,
+          zona_horaria: true,
+          organizacion: { select: { nombre_comercial: true, nit: true } },
+          configuracion_ticket: {
+            select: { nombre_negocio: true, encabezado: true, pie: true, mostrar_documento: true },
+          },
+        },
+      });
+      const usuario = await tx.usuario.findUnique({ where: { id: usuarioId }, ...nombrePersona });
+      const config = local.configuracion_ticket;
+      return {
+        negocio: config?.nombre_negocio ?? local.organizacion.nombre_comercial,
+        sucursal: local.nombre,
+        direccion: local.direccion,
+        telefono: local.telefono,
+        nit: config?.mostrar_documento === false ? null : local.organizacion.nit,
+        encabezado: config?.encabezado ?? null,
+        pie: config?.pie ?? null,
+        zonaHoraria: local.zona_horaria,
+        cajero: [usuario?.persona.nombres, usuario?.persona.apellidos].filter(Boolean).join(' '),
+      };
+    },
+
+    siguienteNumeroTicket: () => siguienteNumero('TICKET'),
+
+    async crearComprobante(datos) {
+      await tx.comprobante.create({ data: { ...datos, sucursal_id: sucursalId } });
+    },
+
+    async anularComprobantes(cuentaId, ahora) {
+      await tx.comprobante.updateMany({
+        where: { cuenta_id: cuentaId, sucursal_id: sucursalId, estado: 'EMITIDO' },
+        data: { estado: 'ANULADO', anulado_en: ahora },
+      });
     },
 
     async reservarClave(datos) {

@@ -1,7 +1,8 @@
 import { z } from 'zod';
+import type { TipoDescuentoApi } from '../rules/descuento.rule.js';
 import type { ModalidadTiempo } from '../rules/tarifa.rule.js';
 import { textoLibreSchema } from './campos.schema.js';
-import { idSchema } from './comunes.schema.js';
+import { idSchema, montoSchema } from './comunes.schema.js';
 
 /**
  * Contratos del flujo de mesa: abrir, consumo, pausas y cobro.
@@ -39,25 +40,49 @@ export const anularItemSchema = z.strictObject({
   motivo: textoLibreSchema.pipe(z.string().min(3, 'Escribe el motivo')),
 });
 
+/** Motivo que queda guardado en columnas de 200 a 300 caracteres. */
+export const MAX_MOTIVO = 200;
+const motivoSchema = textoLibreSchema.pipe(
+  z.string().min(3, 'Escribe el motivo').max(MAX_MOTIVO, `Máximo ${MAX_MOTIVO} caracteres`),
+);
+
+export const anularCuentaSchema = z.strictObject({ motivo: motivoSchema });
+
+export const descuentoSchema = z
+  .strictObject({
+    /** Sin ítem, el descuento es sobre toda la cuenta */
+    itemId: idSchema.optional(),
+    tipo: z.enum(['PORCENTAJE', 'MONTO']),
+    valor: montoSchema.positive('Tiene que ser mayor que cero'),
+    motivo: motivoSchema,
+  })
+  .refine((d) => d.tipo !== 'PORCENTAJE' || d.valor <= 100, { path: ['valor'], message: 'Máximo 100 %' });
+
+export const traspasarSesionSchema = z.strictObject({
+  mesaDestinoId: idSchema,
+  motivo: textoLibreSchema.pipe(z.string().max(MAX_MOTIVO)).optional(),
+});
+
+export const rechazarPagoSchema = z.strictObject({ motivo: motivoSchema });
+
 export const claveIdempotenciaSchema = z
   .string()
   .regex(/^[A-Za-z0-9_-]{8,80}$/, 'Clave de cobro inválida');
 
-const dosDecimales = (v: number) => Math.abs(v * 100 - Math.round(v * 100)) < 1e-6;
-const importeSchema = z.number().min(0).max(9_999_999.99).refine(dosDecimales, 'Máximo 2 decimales');
-
 export const pagoCuentaSchema = z.strictObject({
   metodoPagoId: idSchema,
-  monto: importeSchema.positive().optional(),
+  monto: montoSchema.positive().optional(),
   /** Efectivo entregado por el cliente; el cambio lo calcula el servidor */
-  montoRecibido: importeSchema.positive().optional(),
+  montoRecibido: montoSchema.positive().optional(),
   referencia: textoLibreSchema.pipe(z.string().max(MAX_REFERENCIA_PAGO)).optional(),
 });
 
 export const cobrarCuentaSchema = z.strictObject({
   pagos: z.array(pagoCuentaSchema).max(10),
   /** Total que vio el cajero. Si el servidor calcula otro, no se cobra (no se confía en él para cobrar). */
-  totalEsperado: importeSchema.optional(),
+  totalEsperado: montoSchema.optional(),
+  /** Lo que los pagos no cubren queda a cuenta de este cliente (exige `cuentas.fiar`) */
+  fiado: z.strictObject({ clienteId: idSchema }).optional(),
   /** También puede llegar en la cabecera `Idempotency-Key` */
   claveIdempotencia: claveIdempotenciaSchema.optional(),
 });
@@ -70,6 +95,10 @@ export const buscarProductosSchema = z.object({
     .transform((v) => v || undefined),
 });
 
+export type AnularCuenta = z.infer<typeof anularCuentaSchema>;
+export type CrearDescuento = z.infer<typeof descuentoSchema>;
+export type TraspasarSesion = z.infer<typeof traspasarSesionSchema>;
+export type RechazarPago = z.infer<typeof rechazarPagoSchema>;
 export type AbrirMesa = z.infer<typeof abrirMesaSchema>;
 export type CrearCuenta = z.infer<typeof crearCuentaSchema>;
 export type AgregarItem = z.infer<typeof agregarItemSchema>;
@@ -113,8 +142,24 @@ export interface ItemCuentaDetalle {
   descripcion: string;
   cantidad: number;
   precioUnitario: number;
+  /** Precio por cantidad, antes de descuentos */
   subtotal: number;
+  /** Descuento aplicado a este ítem */
+  descuento: number;
   agregadoEn: string;
+}
+
+export interface DescuentoDetalle {
+  id: string;
+  /** null: descuento sobre toda la cuenta */
+  itemId: string | null;
+  tipo: TipoDescuentoApi;
+  /** Porcentaje o monto pedido */
+  valor: number;
+  /** Bs que descontó */
+  monto: number;
+  motivo: string;
+  fecha: string;
 }
 
 export interface PartidaCuentaDetalle {
@@ -156,6 +201,9 @@ export interface DetalleCuenta {
   items: ItemCuentaDetalle[];
   partidas: PartidaCuentaDetalle[];
   pagos: PagoCuentaDetalle[];
+  descuentos: DescuentoDetalle[];
+  /** Solo cuando la cuenta se fio */
+  cliente: { id: string; nombre: string } | null;
   totales: { tiempo: number; consumo: number; descuento: number; total: number; pagado: number; saldo: number };
 }
 
@@ -183,4 +231,58 @@ export interface ResultadoCobro {
   cambio: number;
   pagos: PagoCuentaDetalle[];
   cobradaEn: string;
+  /** `CREDITO` cuando parte (o todo) quedó fiado */
+  estado: 'COBRADA' | 'CREDITO';
+  fiado: { clienteId: string; cliente: string; monto: number; deudaTotal: number } | null;
+  /** Número del ticket (nota de venta) que quedó registrado */
+  ticket: number;
+}
+
+export interface ResultadoCuentaAnulada {
+  cuentaId: string;
+  numero: number;
+  mesaId: string | null;
+}
+
+export interface ResultadoTraspaso {
+  sesionId: string;
+  cuentaId: string;
+  mesaOrigenId: string;
+  mesaId: string;
+}
+
+/** Pago que no es efectivo y todavía no se verificó contra el banco. */
+export interface PagoPorVerificar {
+  id: string;
+  cuentaId: string;
+  cuentaNumero: number;
+  mesa: string | null;
+  metodo: string;
+  monto: number;
+  referencia: string | null;
+  fecha: string;
+  turnoNumero: number;
+  registradoPor: string;
+}
+
+export interface ResultadoVerificacionPago {
+  pagoId: string;
+  estado: 'CONFIRMADO' | 'RECHAZADO';
+  cuentaId: string;
+  cuentaNumero: number;
+  estadoCuenta: EstadoCuentaApi;
+  /** Lo que queda por cobrar en la cuenta */
+  saldo: number;
+}
+
+/** Cuenta abierta sin mesa: quedó con saldo al rechazarse un pago. */
+export interface CuentaPorCobrar {
+  id: string;
+  numero: number;
+  /** Mesa donde se jugó o consumió */
+  mesa: string | null;
+  saldo: number;
+  abiertaEn: string;
+  /** Por qué quedó pendiente */
+  nota: string | null;
 }

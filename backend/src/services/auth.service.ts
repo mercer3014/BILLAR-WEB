@@ -9,6 +9,7 @@ import {
 } from '@taco/shared';
 // Importación relativa temporal hasta que @taco/shared reexporte esquemas/auth en index.ts
 import type {
+  CambiarClave,
   CambiarSucursal,
   Ingresar,
   IngresarPin,
@@ -577,6 +578,77 @@ export class AuthService {
         color: calcularColorAvatar(fila.id),
       };
     });
+  }
+
+  /**
+   * Cambia la contraseña propia. Probar contraseñas actuales cuenta para el bloqueo progresivo,
+   * igual que al ingresar. Al terminar, solo queda viva una sesión nueva en este equipo.
+   */
+  async cambiarClave(ctx: ContextoSolicitud, datos: CambiarClave, ahora: Date = new Date()): Promise<ResultadoIngreso> {
+    const sesionActual = await this.sesiones.buscarMetodoPorId(ctx.sesionId);
+    const usuario = await this.usuarios.buscarPorId(ctx.usuarioId);
+    if (!sesionActual || !usuario || usuario.estado !== 'ACTIVO' || usuario.eliminado_en !== null) {
+      throw new ErrorNegocio('SESION_INVALIDA', 'Tu sesión terminó. Vuelve a ingresar.', HttpStatus.UNAUTHORIZED);
+    }
+    const hashActual = usuario.hash_contrasena;
+    if (!hashActual) {
+      throw new ErrorNegocio(
+        'SIN_CONTRASENA',
+        'Tu usuario ingresa solo con PIN: no tiene una contraseña que cambiar.',
+        HttpStatus.CONFLICT,
+      );
+    }
+
+    const evaluacion = await this.usuarios.conBloqueoUsuario(usuario.id, async (estado, guardar) => {
+      const bloqueo = verificarBloqueo(estado, ahora);
+      if (bloqueo.bloqueado) return { tipo: 'bloqueado' as const, bloqueo };
+      if (!(await this.verificarHash(hashActual, datos.claveActual))) {
+        await guardar(registrarIntentoFallido(estado, ahora, 'CONTRASENA'));
+        return { tipo: 'fallido' as const };
+      }
+      await guardar(registrarIngresoCorrecto(estado));
+      return { tipo: 'valido' as const };
+    });
+
+    if (evaluacion.tipo === 'bloqueado') throw this.errorCuentaBloqueada(evaluacion.bloqueo);
+    if (evaluacion.tipo === 'fallido') {
+      await this.bitacora.registrar(ctx, {
+        modulo: 'auth', accion: 'cambio_clave_rechazado', entidad: 'usuario', entidad_id: usuario.id,
+        descripcion: 'Contraseña actual incorrecta',
+      });
+      throw new ErrorNegocio('CLAVE_ACTUAL_INCORRECTA', 'La contraseña actual no es correcta.', HttpStatus.UNAUTHORIZED);
+    }
+    if (datos.claveNueva === datos.claveActual) {
+      throw new ErrorNegocio(
+        'CLAVE_IGUAL',
+        'La contraseña nueva tiene que ser distinta de la actual.',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    const versionSesion = await this.usuarios.cambiarContrasena(usuario.id, await this.hashSecreto(datos.claveNueva));
+    await this.sesiones.revocar(ctx.sesionId, ahora);
+    const { token } = await this.sesiones.crear(
+      {
+        usuarioId: usuario.id,
+        sucursalId: ctx.sucursalId,
+        dispositivoId: ctx.dispositivoId,
+        metodo: sesionActual.metodo,
+        versionSesion,
+        ip: ctx.ip,
+        agenteUsuario: ctx.agenteUsuario,
+      },
+      ahora,
+    );
+    await this.bitacora.registrar(ctx, {
+      modulo: 'auth', accion: 'cambiar_clave', entidad: 'usuario', entidad_id: usuario.id,
+      descripcion: 'Cambio de contraseña',
+    });
+
+    const sucursales = await this.obtenerSucursalesAccesibles(usuario);
+    const sucursal = sucursales.find((s) => s.id === ctx.sucursalId) ?? null;
+    const usuarioActual = this.construirUsuarioActual({ ...usuario, debe_cambiar_clave: false }, sucursal, sucursales);
+    return { token, usuarioActual };
   }
 
   async salir(ctx: ContextoSolicitud, ahora: Date = new Date()): Promise<void> {

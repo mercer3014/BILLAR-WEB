@@ -85,6 +85,30 @@ describe('MesasService — cambiar la tarifa exige tarifas.editar', () => {
   });
 });
 
+describe('MesasService — crear una mesa con tarifa exige tarifas.editar', () => {
+  const nueva = { codigo: 'X', nombre: 'X', tipoMesaId: OTRO_ID, colorInsignia: '#000000' };
+
+  it('con solo mesas.editar da 403 y no crea nada', async () => {
+    const { servicio, modelo } = crearEntorno();
+    await expect(servicio.crear(CTX, { ...nueva, tarifaId: TARIFA_ID })).rejects.toMatchObject({
+      codigo: 'SIN_PERMISO',
+      estadoHttp: HttpStatus.FORBIDDEN,
+    });
+    expect(modelo.crear).not.toHaveBeenCalled();
+  });
+
+  it('sin tarifa sí puede; con tarifas.editar puede asignarla', async () => {
+    const sinTarifa = crearEntorno();
+    await sinTarifa.servicio.crear(CTX, nueva);
+    expect(sinTarifa.modelo.crear).toHaveBeenCalled();
+
+    const conPermiso = crearEntorno();
+    const ctx = { ...CTX, permisos: { 'mesas.editar': 'true', 'tarifas.editar': 'true' } };
+    await conPermiso.servicio.crear(ctx, { ...nueva, tarifaId: TARIFA_ID });
+    expect(conPermiso.modelo.crear).toHaveBeenCalled();
+  });
+});
+
 describe('MesasService — referencias de otra sucursal u organización', () => {
   const casos = [
     ['zonaId', 'existeZona', SUC_ID],
@@ -99,8 +123,9 @@ describe('MesasService — referencias de otra sucursal u organización', () => 
     modelo[comprobacion].mockResolvedValue(false);
     const error = { codigo: 'REFERENCIA_INVALIDA', estadoHttp: HttpStatus.UNPROCESSABLE_ENTITY };
 
+    // Propietario: asignar tarifa exige permiso y aquí se prueba la referencia
     await expect(
-      servicio.crear(CTX, { codigo: 'X', nombre: 'X', tipoMesaId: TARIFA_ID, colorInsignia: '#000000', [campo]: OTRO_ID }),
+      servicio.crear(propietario, { codigo: 'X', nombre: 'X', tipoMesaId: TARIFA_ID, colorInsignia: '#000000', [campo]: OTRO_ID }),
     ).rejects.toMatchObject(error);
     await expect(servicio.actualizar(propietario, MESA_ID, { version: 1, [campo]: OTRO_ID })).rejects.toMatchObject(error);
 

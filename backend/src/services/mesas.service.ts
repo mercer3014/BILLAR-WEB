@@ -7,6 +7,12 @@ import { Prisma } from '../generated/prisma/client.js';
 import { BitacoraService } from './bitacora.service.js';
 import { MesasModel, type MesaFila } from '../models/mesas.model.js';
 
+function exigirPermisoTarifa(ctx: ContextoSolicitud, mensaje: string): void {
+  if (!ctx.esPropietario && !tienePermiso(ctx.permisos, 'tarifas.editar')) {
+    throw new ErrorNegocio('SIN_PERMISO', mensaje, HttpStatus.FORBIDDEN);
+  }
+}
+
 /** Referencias a otras tablas que llegan del cliente y hay que comprobar. */
 type ReferenciasMesa = Pick<ActualizarMesa, 'zonaId' | 'tarifaId' | 'tipoMesaId' | 'imagenId'>;
 
@@ -33,6 +39,8 @@ export class MesasService {
   }
 
   async crear(ctx: ContextoSolicitud, d: CrearMesa): Promise<MesaFila> {
+    // Asignar tarifa es fijar precios: lo mismo que se exige al cambiarla
+    if (d.tarifaId) exigirPermisoTarifa(ctx, 'No tienes permiso para asignar una tarifa. Crea la mesa sin tarifa.');
     if (await this.mesas.existeCodigo(ctx.sucursalId, d.codigo)) {
       throw new ErrorNegocio('CODIGO_DUPLICADO', `Ya existe una mesa con el código ${d.codigo}.`);
     }
@@ -63,9 +71,7 @@ export class MesasService {
     const antes = await this.obtener(ctx, id);
 
     const cambiaTarifa = d.tarifaId !== undefined && d.tarifaId !== (antes.tarifa?.id ?? null);
-    if (cambiaTarifa && !ctx.esPropietario && !tienePermiso(ctx.permisos, 'tarifas.editar')) {
-      throw new ErrorNegocio('SIN_PERMISO', 'No tienes permiso para cambiar la tarifa.', HttpStatus.FORBIDDEN);
-    }
+    if (cambiaTarifa) exigirPermisoTarifa(ctx, 'No tienes permiso para cambiar la tarifa.');
 
     if (d.codigo && d.codigo !== antes.codigo && (await this.mesas.existeCodigo(ctx.sucursalId, d.codigo, id))) {
       throw new ErrorNegocio('CODIGO_DUPLICADO', `Ya existe una mesa con el código ${d.codigo}.`);

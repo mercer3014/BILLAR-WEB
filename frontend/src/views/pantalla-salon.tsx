@@ -10,15 +10,16 @@ import { avisar } from '@/components/ui/dialogo';
 import { Icono } from '@/components/ui/icono';
 import { cuentaDeMesa, type AlAccionarMesa, type PermisosMesa } from '@/components/salon/acciones-mesa';
 import { DialogoAbrirMesa } from '@/components/salon/dialogo-abrir-mesa';
+import { DialogoCobrado } from '@/components/salon/dialogo-cobrado';
 import { DialogoCobrar } from '@/components/salon/dialogo-cobrar';
 import { DialogoConsumo } from '@/components/salon/dialogo-consumo';
+import { DialogoTraspaso } from '@/components/salon/dialogo-traspaso';
 import { TarjetaCompacta } from '@/components/salon/tarjeta-compacta';
 import { TarjetaMesaViva } from '@/components/salon/tarjeta-mesa-viva';
 import { invalidarOperacion } from '@/hooks/use-cuenta';
 import { CLAVE_SALON, useResumenSalon } from '@/hooks/use-resumen-salon';
 import { origenServidor } from '@/services/api';
 import { pausarSesion, reanudarSesion } from '@/services/cuentas.service';
-import { formatoBs } from '@/utils/formato';
 import {
   conteosPorEstadoApi,
   conteosPorTipoApi,
@@ -33,7 +34,9 @@ import {
 
 type DialogoSalon =
   | { tipo: 'abrir'; mesa: MesaSalon }
-  | { tipo: 'consumo' | 'cobrar'; cuentaId: string; nombreMesa: string };
+  | { tipo: 'traspaso'; mesa: MesaSalon }
+  | { tipo: 'consumo' | 'cobrar'; cuentaId: string; nombreMesa: string }
+  | { tipo: 'cobrado'; nombreMesa: string; resultado: ResultadoCobro };
 
 export function PantallaSalon() {
   const queryClient = useQueryClient();
@@ -142,26 +145,16 @@ export function PantallaSalon() {
         setDialogo({ tipo: 'abrir', mesa });
         return;
       }
+      if (accion === 'traspasar') {
+        setDialogo({ tipo: 'traspaso', mesa });
+        return;
+      }
       const cuentaId = cuentaDeMesa(mesa);
       if (cuentaId) {
         setDialogo({ tipo: accion === 'agregar' ? 'consumo' : 'cobrar', cuentaId, nombreMesa: mesa.nombre });
       }
     },
     [pausarOReanudar],
-  );
-
-  const alCobrar = useCallback(
-    async (nombreMesa: string, resultado: ResultadoCobro) => {
-      setDialogo(null);
-      const cambio = resultado.cambio > 0 ? ` Entrega ${formatoBs(resultado.cambio)} de cambio.` : '';
-      await avisar({
-        titulo: `${nombreMesa} cobrada`,
-        mensaje: `Cuenta N.º ${resultado.numero} · total ${formatoBs(resultado.total)}.${cambio}`,
-      });
-      // El aviso termina de cerrarse antes de mover el foco
-      window.setTimeout(devolverFoco, 100);
-    },
-    [devolverFoco],
   );
 
   const mesas = useMemo(() => consulta.data?.mesas ?? [], [consulta.data?.mesas]);
@@ -217,6 +210,21 @@ export function PantallaSalon() {
         onCuentaCreada={(cuentaId) => setDialogo({ tipo: 'consumo', cuentaId, nombreMesa: dialogo.mesa.nombre })}
         alDevolverFoco={devolverFoco}
       />
+    ) : dialogo.tipo === 'traspaso' ? (
+      <DialogoTraspaso
+        // La partida puede cambiar mientras se elige (otro equipo la pausa o la mueve)
+        mesa={mesas.find((m) => m.id === dialogo.mesa.id) ?? dialogo.mesa}
+        mesas={mesas}
+        onCerrar={cerrarDialogo}
+        alDevolverFoco={devolverFoco}
+      />
+    ) : dialogo.tipo === 'cobrado' ? (
+      <DialogoCobrado
+        titulo={`${dialogo.nombreMesa} ${dialogo.resultado.fiado ? 'fiada' : 'cobrada'}`}
+        resultado={dialogo.resultado}
+        onCerrar={cerrarDialogo}
+        alDevolverFoco={devolverFoco}
+      />
     ) : dialogo.tipo === 'consumo' ? (
       <DialogoConsumo
         key={dialogo.cuentaId}
@@ -232,7 +240,7 @@ export function PantallaSalon() {
         cuentaId={dialogo.cuentaId}
         nombreMesa={dialogo.nombreMesa}
         onCerrar={cerrarDialogo}
-        onCobrado={(resultado) => void alCobrar(dialogo.nombreMesa, resultado)}
+        onCobrado={(resultado) => setDialogo({ tipo: 'cobrado', nombreMesa: dialogo.nombreMesa, resultado })}
         alDevolverFoco={devolverFoco}
       />
     );

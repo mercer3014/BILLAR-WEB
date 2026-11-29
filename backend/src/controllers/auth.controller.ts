@@ -3,10 +3,12 @@ import { Throttle } from '@nestjs/throttler';
 import type { Response } from 'express';
 import { z } from 'zod';
 import {
+  cambiarClaveSchema,
   cambiarSucursalSchema,
   correoSchema,
   idSchema,
   ingresarPinSchema,
+  type CambiarClave,
   type CambiarSucursal,
   type Ingresar,
   type IngresarPin,
@@ -101,6 +103,19 @@ export class AuthController {
   @Get('yo')
   obtenerYo(@Contexto() ctx: ContextoSolicitud) {
     return this.auth.obtenerYo(ctx);
+  }
+
+  @Throttle({ default: { ttl: 60_000, limit: 10 } })
+  @Post('cambiar-clave')
+  @HttpCode(HttpStatus.OK)
+  async cambiarClave(
+    @Contexto() ctx: ContextoSolicitud,
+    @Body(new ValidacionZod(cambiarClaveSchema)) datos: CambiarClave,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const { token, usuarioActual } = await this.auth.cambiarClave(ctx, datos);
+    res.cookie(COOKIE_SESION, token, this.sesiones.opcionesCookieSesion());
+    return usuarioActual;
   }
 
   @Post('cambiar-sucursal')

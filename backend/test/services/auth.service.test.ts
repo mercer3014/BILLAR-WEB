@@ -3,7 +3,7 @@ import type { ConfigService } from '@nestjs/config';
 import type { Reflector } from '@nestjs/core';
 import * as argon2 from 'argon2';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { BLOQUEO, type EstadoBloqueo } from '@taco/shared';
+import { BLOQUEO, cambiarClaveSchema, type EstadoBloqueo } from '@taco/shared';
 import type { ContextoSolicitud } from '../../src/types/contexto-solicitud.js';
 import type { PrismaService } from '../../src/database/prisma.service.js';
 import { ErrorNegocio } from '../../src/errors/error-negocio.js';
@@ -116,6 +116,7 @@ function crearEntornoAuth() {
     registrarIngresoContrasenaExitoso: vi.fn().mockResolvedValue(undefined),
     actualizarBloqueoPin: vi.fn().mockResolvedValue(undefined),
     registrarIngresoPinExitoso: vi.fn().mockResolvedValue(undefined),
+    cambiarContrasena: vi.fn().mockResolvedValue(2),
     conBloqueoUsuario: vi.fn(
       async <T>(
         usuarioId: string,
@@ -233,6 +234,74 @@ async function esperarErrorNegocio(promesa: Promise<unknown>): Promise<ErrorNego
     return err as ErrorNegocio;
   }
 }
+
+describe('AuthService — cambiar la contraseña', () => {
+  const CTX_PROPIO: ContextoSolicitud = {
+    usuarioId: USUARIO_ID,
+    organizacionId: ORG_ID,
+    sucursalId: SUC_1_ID,
+    sesionId: SESION_ID,
+    dispositivoId: null,
+    permisos: {},
+    ip: null,
+    agenteUsuario: null,
+  };
+
+  function entorno() {
+    const e = crearEntornoAuth();
+    e.usuariosModel.buscarPorId.mockResolvedValue(crearUsuario({ debe_cambiar_clave: true }));
+    return e;
+  }
+
+  it('con la contraseña actual errónea da 401, cuenta el intento y no cambia nada', async () => {
+    const { authService, usuariosModel, sesionesModel } = entorno();
+
+    const err = await esperarErrorNegocio(
+      authService.cambiarClave(CTX_PROPIO, { claveActual: 'NoEsEsta2026', claveNueva: 'OtraDistinta2027' }, AHORA),
+    );
+
+    expect(err).toMatchObject({ codigo: 'CLAVE_ACTUAL_INCORRECTA', estadoHttp: HttpStatus.UNAUTHORIZED });
+    expect(usuariosModel.actualizarBloqueoContrasena).toHaveBeenCalledWith(
+      USUARIO_ID,
+      expect.objectContaining({ intentosFallidos: 1 }),
+    );
+    expect(usuariosModel.cambiarContrasena).not.toHaveBeenCalled();
+    expect(sesionesModel.revocar).not.toHaveBeenCalled();
+  });
+
+  it('la nueva tiene que ser distinta de la actual (400)', async () => {
+    const { authService, usuariosModel } = entorno();
+    const err = await esperarErrorNegocio(
+      authService.cambiarClave(CTX_PROPIO, { claveActual: 'ClaveSegura2026', claveNueva: 'ClaveSegura2026' }, AHORA),
+    );
+    expect(err).toMatchObject({ codigo: 'CLAVE_IGUAL', estadoHttp: HttpStatus.BAD_REQUEST });
+    expect(usuariosModel.cambiarContrasena).not.toHaveBeenCalled();
+  });
+
+  it('guarda argon2id, quita la obligación y deja solo una sesión nueva', async () => {
+    const { authService, usuariosModel, sesionesModel } = entorno();
+
+    const r = await authService.cambiarClave(
+      CTX_PROPIO,
+      { claveActual: 'ClaveSegura2026', claveNueva: 'OtraDistinta2027' },
+      AHORA,
+    );
+
+    const hash = usuariosModel.cambiarContrasena.mock.calls[0][1] as string;
+    expect(hash.startsWith('$argon2id$')).toBe(true);
+    expect(await argon2.verify(hash, 'OtraDistinta2027')).toBe(true);
+    expect(sesionesModel.revocar).toHaveBeenCalledWith(SESION_ID, AHORA);
+    expect(sesionesModel.crear.mock.calls[0][0]).toMatchObject({ version_sesion: 2, sucursal_id: SUC_1_ID });
+    expect(r.token).toBeTruthy();
+    expect(r.usuarioActual.usuario.debeCambiarClave).toBe(false);
+  });
+
+  it('la nueva exige 10 caracteres con letras y números', () => {
+    expect(cambiarClaveSchema.safeParse({ claveActual: 'x', claveNueva: 'Corta2026' }).success).toBe(false);
+    expect(cambiarClaveSchema.safeParse({ claveActual: 'x', claveNueva: 'SinNumerosLargos' }).success).toBe(false);
+    expect(cambiarClaveSchema.safeParse({ claveActual: 'x', claveNueva: 'Larguisima1' }).success).toBe(true);
+  });
+});
 
 describe('AuthService — ingreso con contraseña', () => {
   it('ingreso correcto crea sesión (guardando solo sha256 del token), limpia intentos y registra bitácora', async () => {

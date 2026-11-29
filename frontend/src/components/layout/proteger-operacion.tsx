@@ -36,6 +36,12 @@ export function ProtegerOperacion({ children, pathname }: PropsProtegerOperacion
     }
   }, [consulta.isError, router]);
 
+  // Con la contraseña pendiente de cambiar, la API rechaza todo lo demás
+  const debeCambiarClave = consulta.data?.usuario.debeCambiarClave === true;
+  useEffect(() => {
+    if (debeCambiarClave) router.replace('/cambiar-clave');
+  }, [debeCambiarClave, router]);
+
   if (consulta.isPending) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-[var(--bg)] text-[var(--sec)]">
@@ -44,7 +50,7 @@ export function ProtegerOperacion({ children, pathname }: PropsProtegerOperacion
     );
   }
 
-  if (consulta.isError || !consulta.data) {
+  if (consulta.isError || !consulta.data || debeCambiarClave) {
     return null;
   }
 

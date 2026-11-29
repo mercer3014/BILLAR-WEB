@@ -1,269 +1,23 @@
 import 'reflect-metadata';
 import { HttpStatus } from '@nestjs/common';
-import type { TarifaAplicada } from '@taco/shared';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { claveDeCobro } from '../../src/controllers/cuentas.controller.js';
-import type { EventosGateway } from '../../src/gateways/eventos.gateway.js';
-import { Prisma } from '../../src/generated/prisma/client.js';
-import type { CuentaFila, CuentasModel, OperacionesCuenta } from '../../src/models/cuentas.model.js';
-import type { BitacoraService } from '../../src/services/bitacora.service.js';
-import { CobrosService } from '../../src/services/cobros.service.js';
-import { CuentasService } from '../../src/services/cuentas.service.js';
-import { SesionesMesaService } from '../../src/services/sesiones-mesa.service.js';
-import type { ContextoSolicitud } from '../../src/types/contexto-solicitud.js';
-
-const SUC_ID = '01950000-0000-7000-8000-000000000010';
-const MESA_ID = '01950000-0000-7000-8000-000000000600';
-const BARRA_ID = '01950000-0000-7000-8000-000000000601';
-const CERVEZA_ID = '01950000-0000-7000-8000-000000000800';
-const EFECTIVO_ID = '01950000-0000-7000-8000-000000000900';
-const QR_ID = '01950000-0000-7000-8000-000000000901';
-const FIADO_ID = '01950000-0000-7000-8000-000000000902';
-
-const CTX: ContextoSolicitud = {
-  usuarioId: '01950000-0000-7000-8000-000000000100',
-  organizacionId: '01950000-0000-7000-8000-000000000001',
-  sucursalId: SUC_ID,
-  sesionId: '01950000-0000-7000-8000-000000000500',
-  dispositivoId: null,
-  permisos: {},
-  ip: null,
-  agenteUsuario: null,
-};
-
-// Sábado 14:00 en La Paz; Bs 20 la hora todo el día
-const INICIO = new Date('2026-11-28T18:00:00.000Z');
-const luego = (minutos: number) => new Date(INICIO.getTime() + minutos * 60_000);
-const dec = (v: number | string) => new Prisma.Decimal(v);
-
-const TARIFA: TarifaAplicada = {
-  modalidad: 'POR_HORA',
-  minutosBloque: 15,
-  minutosTolerancia: 5,
-  minutosMinimo: 30,
-  redondeo: 0.5,
-  cruceFranja: 'PRORRATEO',
-  zonaHoraria: 'America/La_Paz',
-  franjas: [
-    { nombre: 'Día', diasSemana: [1, 2, 3, 4, 5, 6, 7], horaInicio: '00:00', horaFin: '00:00', precioHora: 20 },
-  ],
-};
-
-const METODOS = [
-  { id: EFECTIVO_ID, codigo: 'EFECTIVO', nombre: 'Efectivo', afecta_efectivo: true, requiere_referencia: false },
-  { id: QR_ID, codigo: 'QR', nombre: 'QR', afecta_efectivo: false, requiere_referencia: true },
-  { id: FIADO_ID, codigo: 'FIADO', nombre: 'Fiado', afecta_efectivo: false, requiere_referencia: false },
-];
-
-type Fila = Record<string, any>;
-
-/** Base en memoria: lo mínimo para ejercitar las reglas, con reversión y clave única como PostgreSQL. */
-function crearBase() {
-  const tarifaDb = {
-    id: 'tarifa-1',
-    estado: 'ACTIVO',
-    modalidad: 'POR_HORA',
-    minutos_bloque: 15,
-    minutos_tolerancia: 5,
-    minutos_minimo: 30,
-    redondeo: dec('0.50'),
-    precio_paquete: null,
-    minutos_paquete: null,
-    franjas: [
-      {
-        nombre: 'Día',
-        dias_semana: [1, 2, 3, 4, 5, 6, 7],
-        hora_inicio: new Date('1970-01-01T00:00:00Z'),
-        hora_fin: new Date('1970-01-01T00:00:00Z'),
-        precio_hora: dec(20),
-      },
-    ],
-  };
-  return {
-    turno: { id: 'turno-1', jornada_id: 'jornada-1' } as { id: string; jornada_id: string } | null,
-    mesas: [
-      { id: MESA_ID, codigo: '3', nombre: 'Pool 3', estado_fisico: 'ACTIVA', cobra_tiempo: true, tarifa: tarifaDb },
-      { id: BARRA_ID, codigo: 'M1', nombre: 'Consumo 1', estado_fisico: 'ACTIVA', cobra_tiempo: false, tarifa: null },
-    ] as Fila[],
-    productos: [
-      { id: CERVEZA_ID, nombre: 'Paceña 620 ml', precio_venta: dec(18), costo_promedio: dec('12.75'), controla_stock: true, stock_actual: dec(3) },
-    ] as Fila[],
-    cuentas: [] as Fila[],
-    sesiones: [] as Fila[],
-    pausas: [] as Fila[],
-    items: [] as Fila[],
-    pagos: [] as Fila[],
-    movimientos: [] as Fila[],
-    claves: [] as Fila[],
-    correlativo: 0,
-  };
-}
-
-type Base = ReturnType<typeof crearBase>;
-const TABLAS = ['mesas', 'productos', 'cuentas', 'sesiones', 'pausas', 'items', 'pagos', 'movimientos', 'claves'] as const;
-
-function filaCuenta(base: Base, cuentaId: string): CuentaFila | null {
-  const cuenta = base.cuentas.find((c) => c.id === cuentaId);
-  if (!cuenta) return null;
-  const mesa = base.mesas.find((m) => m.id === cuenta.mesa_id);
-  return {
-    ...cuenta,
-    sucursal: { zona_horaria: 'America/La_Paz' },
-    mesa: mesa ? { id: mesa.id, codigo: mesa.codigo, nombre: mesa.nombre } : null,
-    sesiones_mesa: base.sesiones
-      .filter((s) => s.cuenta_id === cuentaId)
-      .map((s) => ({ ...s, pausas: base.pausas.filter((p) => p.sesion_id === s.id).map((p) => ({ ...p })) })),
-    items: base.items.filter((i) => i.cuenta_id === cuentaId && i.estado === 'ACTIVO').map((i) => ({ ...i })),
-    pagos: base.pagos
-      .filter((p) => p.cuenta_id === cuentaId)
-      .map((p) => {
-        const metodo = METODOS.find((m) => m.id === p.metodo_pago_id)!;
-        return { ...p, metodo_pago: { codigo: metodo.codigo, nombre: metodo.nombre } };
-      }),
-  } as unknown as CuentaFila;
-}
-
-function operaciones(base: Base): OperacionesCuenta {
-  let serie = 0;
-  const id = (tipo: string) => `${tipo}-${Date.now()}-${(serie += 1)}-${Math.random()}`;
-  const cambiar = (filas: Fila[], filaId: string, datos: object) => Object.assign(filas.find((f) => f.id === filaId)!, datos);
-  const activa = (s: Fila) => s.estado === 'EN_JUEGO' || s.estado === 'PAUSADA';
-
-  const op = {
-    bloquearMesa: async (mesaId: string) => {
-      const m = base.mesas.find((x) => x.id === mesaId);
-      return m
-        ? { id: m.id, nombre: m.nombre, estado_fisico: m.estado_fisico, tipo_mesa: { cobra_tiempo: m.cobra_tiempo }, sucursal: { zona_horaria: 'America/La_Paz' }, tarifa: m.tarifa }
-        : null;
-    },
-    ocupacionMesa: async (mesaId: string) => ({
-      cuentaAbierta: base.cuentas.some((c) => c.mesa_id === mesaId && c.estado === 'ABIERTA'),
-      partidaEnCurso: base.sesiones.some((s) => s.mesa_id === mesaId && activa(s)),
-    }),
-    hayJornadaAbierta: async () => true,
-    turnoAbierto: async () => base.turno,
-    siguienteNumeroCuenta: async () => (base.correlativo += 1),
-    crearCuenta: async (d: Fila) => {
-      const cuenta = { ...d, id: id('cuenta'), estado: 'ABIERTA', cerrada_en: null, subtotal: dec(0), descuento_total: dec(0), total: dec(0), total_pagado: dec(0), saldo: dec(0) };
-      base.cuentas.push(cuenta);
-      return { id: cuenta.id, numero: d.numero };
-    },
-    crearSesion: async (d: Fila) => {
-      const sesion = { minutos_contratados: null, jugadores: null, minutos_jugados: null, minutos_cobrados: null, monto_tiempo: null, ...d, id: id('sesion') };
-      base.sesiones.push(sesion);
-      return { id: sesion.id };
-    },
-    bloquearCuenta: async (cuentaId: string) => filaCuenta(base, cuentaId),
-    leerCuenta: async (cuentaId: string) => filaCuenta(base, cuentaId),
-    actualizarCuenta: async (cuentaId: string, d: Fila) => {
-      const datos = { ...d };
-      for (const campo of ['subtotal', 'total', 'total_pagado', 'saldo']) {
-        if (datos[campo] !== undefined) datos[campo] = dec(datos[campo]);
-      }
-      cambiar(base.cuentas, cuentaId, datos);
-    },
-    buscarProducto: async (productoId: string) => {
-      const p = base.productos.find((x) => x.id === productoId);
-      return p ? { ...p } : null;
-    },
-    descontarStock: async (productoId: string, cantidad: Prisma.Decimal) => {
-      const p = base.productos.find((x) => x.id === productoId)!;
-      if (p.stock_actual.lt(cantidad)) return null;
-      p.stock_actual = p.stock_actual.minus(cantidad);
-      return p.stock_actual;
-    },
-    devolverStock: async (productoId: string, cantidad: Prisma.Decimal) => {
-      const p = base.productos.find((x) => x.id === productoId)!;
-      p.stock_actual = p.stock_actual.plus(cantidad);
-      return p.stock_actual;
-    },
-    crearItem: async (d: Fila) => {
-      const item = { producto_id: null, sesion_mesa_id: null, ...d, id: id('item'), estado: 'ACTIVO', cantidad: dec(d.cantidad) };
-      base.items.push(item);
-      return { id: item.id };
-    },
-    anularItem: async (itemId: string, d: Fila) => {
-      const item = base.items.find((i) => i.id === itemId && i.estado === 'ACTIVO');
-      if (!item) return false;
-      Object.assign(item, { estado: 'ANULADO', motivo_anulacion: d.motivo });
-      return true;
-    },
-    salidaDeItem: async (itemId: string) =>
-      (base.movimientos.find((m) => m.tipo === 'VENTA' && m.referencia_id === itemId) as any) ?? null,
-    crearMovimientoInventario: async (d: Fila) => void base.movimientos.push({ ...d, id: id('mov') }),
-    buscarSesion: async (sesionId: string) => {
-      const s = base.sesiones.find((x) => x.id === sesionId);
-      return s ? { id: s.id, mesa_id: s.mesa_id, estado: s.estado } : null;
-    },
-    cambiarEstadoSesion: async (sesionId: string, desde: string, hacia: string) => {
-      const s = base.sesiones.find((x) => x.id === sesionId && x.estado === desde);
-      if (!s) return false;
-      s.estado = hacia;
-      return true;
-    },
-    crearPausa: async (sesionId: string, _usuario: string, ahora: Date) =>
-      void base.pausas.push({ id: id('pausa'), sesion_id: sesionId, inicia_en: ahora, termina_en: null }),
-    cerrarPausas: async (sesionId: string, ahora: Date) => {
-      for (const p of base.pausas) if (p.sesion_id === sesionId && !p.termina_en) p.termina_en = ahora;
-    },
-    actualizarSesion: async (sesionId: string, d: Fila) => cambiar(base.sesiones, sesionId, d) && undefined,
-    metodosPago: async (_org: string, ids: string[]) => METODOS.filter((m) => ids.includes(m.id)),
-    crearPago: async (d: Fila) => void base.pagos.push({ ...d, id: id('pago') }),
-    reservarClave: async (d: Fila) => {
-      if (base.claves.some((c) => c.clave === d.clave)) throw Object.assign(new Error('duplicado'), { code: 'P2002' });
-      base.claves.push({ ...d, respuesta: null });
-    },
-    guardarRespuestaClave: async (clave: string, respuesta: unknown) => {
-      base.claves.find((c) => c.clave === clave)!.respuesta = respuesta;
-    },
-  };
-  return op as unknown as OperacionesCuenta;
-}
-
-function crearEntorno() {
-  const base = crearBase();
-  // Las transacciones van una tras otra (como con la fila bloqueada) y se revierten enteras si fallan
-  let cola: Promise<unknown> = Promise.resolve();
-  const modelo = {
-    buscarPorId: async (_s: string, cuentaId: string) => filaCuenta(base, cuentaId),
-    buscarClave: async (_s: string, clave: string) => base.claves.find((c) => c.clave === clave) ?? null,
-    transaccion<T>(_sucursal: string, fn: (op: OperacionesCuenta) => Promise<T>): Promise<T> {
-      const turno = cola.then(async () => {
-        const copia = Object.fromEntries(TABLAS.map((t) => [t, base[t].map((f) => ({ ...f }))]));
-        const correlativo = base.correlativo;
-        try {
-          return await fn(operaciones(base));
-        } catch (error) {
-          Object.assign(base, copia, { correlativo });
-          throw error;
-        }
-      });
-      cola = turno.catch(() => undefined);
-      return turno;
-    },
-  } as unknown as CuentasModel;
-
-  const bitacora = { registrar: vi.fn() };
-  const tiempoReal = { emitir: vi.fn() };
-  const args = [modelo, bitacora as unknown as BitacoraService, tiempoReal as unknown as EventosGateway] as const;
-  return {
-    base,
-    bitacora,
-    tiempoReal,
-    sesiones: new SesionesMesaService(...args),
-    cuentas: new CuentasService(...args),
-    cobros: new CobrosService(...args),
-  };
-}
-
-const enEfectivo = (montoRecibido: number) => ({ pagos: [{ metodoPagoId: EFECTIVO_ID, montoRecibido }] });
-
-async function mesaConCerveza() {
-  const entorno = crearEntorno();
-  const abierta = await entorno.sesiones.abrir(CTX, MESA_ID, { modalidad: 'LIBRE', jugadores: 2 }, INICIO);
-  await entorno.cuentas.agregarItem(CTX, abierta.cuentaId, { productoId: CERVEZA_ID, cantidad: 1 }, luego(5));
-  return { ...entorno, ...abierta };
-}
+import {
+  BARRA_ID,
+  CERVEZA_ID,
+  CTX,
+  EFECTIVO_ID,
+  FIADO_ID,
+  INICIO,
+  MESA_ID,
+  QR_ID,
+  SUC_ID,
+  TARIFA,
+  crearEntorno,
+  enEfectivo,
+  luego,
+  mesaConCerveza,
+} from '../apoyo/base-cuentas.js';
 
 describe('Abrir mesa', () => {
   it('una mesa ocupada da 409 y no crea otra cuenta', async () => {
@@ -366,6 +120,7 @@ describe('Cobrar', () => {
     expect(segundo).toEqual(primero);
     expect(base.pagos).toHaveLength(1);
     expect(base.items.filter((i) => i.tipo === 'TIEMPO')).toHaveLength(1);
+    expect(base.comprobantes).toHaveLength(1);
     expect(bitacora.registrar).toHaveBeenCalledTimes(registros);
   });
 
@@ -397,6 +152,10 @@ describe('Cobrar', () => {
   it.each([
     ['efectivo que no alcanza', enEfectivo(37.9)],
     ['QR por menos del total', { pagos: [{ metodoPagoId: QR_ID, monto: 30, referencia: 'A1' }] }],
+    [
+      'pago mixto que no cubre',
+      { pagos: [{ metodoPagoId: QR_ID, monto: 30, referencia: 'A1' }, { metodoPagoId: EFECTIVO_ID, montoRecibido: 7.9 }] },
+    ],
     ['sin pagos', { pagos: [] }],
   ])('con pagos insuficientes (%s) da 400 y no cambia nada', async (_caso, datos) => {
     const { cobros, base, cuentaId } = await mesaConCerveza();
@@ -407,6 +166,7 @@ describe('Cobrar', () => {
     });
     expect(base.pagos).toHaveLength(0);
     expect(base.claves).toHaveLength(0);
+    expect(base.comprobantes).toHaveLength(0);
     expect(base.sesiones[0]!.estado).toBe('EN_JUEGO');
     expect(base.cuentas[0]!.estado).toBe('ABIERTA');
     // Tras corregir, la misma clave sirve
@@ -437,7 +197,7 @@ describe('Cobrar', () => {
     ]);
   });
 
-  it('rechaza fiado y un QR sin referencia', async () => {
+  it('rechaza fiado como método y un QR sin referencia', async () => {
     const { cobros, cuentaId } = await mesaConCerveza();
     await expect(
       cobros.cobrar(CTX, cuentaId, { pagos: [{ metodoPagoId: FIADO_ID, monto: 38 }] }, 'clave-0009', AL_COBRAR),

@@ -15,7 +15,8 @@ export const PERMISOS = [
   // Salón
   { codigo: 'mesas.abrir', modulo: 'salon', descripcion: 'Abrir, pausar y traspasar mesas', tipo: 'BOOLEANO' },
   { codigo: 'cuentas.agregar_item', modulo: 'salon', descripcion: 'Agregar consumo a una cuenta', tipo: 'BOOLEANO' },
-  { codigo: 'cuentas.anular_item', modulo: 'salon', descripcion: 'Anular un ítem o una cuenta', tipo: 'BOOLEANO' },
+  { codigo: 'cuentas.anular_item', modulo: 'salon', descripcion: 'Anular un ítem', tipo: 'BOOLEANO' },
+  { codigo: 'cuentas.anular', modulo: 'salon', descripcion: 'Anular una cuenta completa sin cobrarla', tipo: 'BOOLEANO' },
   { codigo: 'cuentas.descuento', modulo: 'salon', descripcion: 'Dar descuento (límite en %)', tipo: 'PORCENTAJE' },
   { codigo: 'cuentas.cobrar', modulo: 'salon', descripcion: 'Cobrar cuentas', tipo: 'BOOLEANO' },
   { codigo: 'cuentas.fiar', modulo: 'salon', descripcion: 'Dejar cuentas a crédito (fiado)', tipo: 'BOOLEANO' },
@@ -64,7 +65,7 @@ export const ROLES_INICIALES: Record<'Cajero' | 'Encargado' | 'Dueño', Partial<
     'reservas.gestionar': 'true', 'caja.abrir_cerrar': 'true', 'caja.movimientos': '100',
   },
   Encargado: {
-    'mesas.abrir': 'true', 'cuentas.agregar_item': 'true', 'cuentas.anular_item': 'true', 'cuentas.descuento': '20',
+    'mesas.abrir': 'true', 'cuentas.agregar_item': 'true', 'cuentas.anular_item': 'true', 'cuentas.anular': 'true', 'cuentas.descuento': '20',
     'cuentas.cobrar': 'true', 'cuentas.fiar': 'true', 'comprobantes.reimprimir': 'true', 'reservas.gestionar': 'true',
     'caja.abrir_cerrar': 'true', 'caja.movimientos': '1000', 'caja.ver_esperado': 'true', 'caja.aprobar_diferencia': 'true',
     'caja.confirmar_qr': 'true', 'productos.editar': 'true', 'inventario.ajustar': 'true', 'compras.registrar': 'true',

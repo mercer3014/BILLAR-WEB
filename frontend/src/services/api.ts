@@ -51,15 +51,6 @@ export async function api<T>(ruta: string, opciones: OpcionesApi = {}): Promise<
 
   const respuesta = await fetch(`${baseUrl}${ruta}`, init);
 
-  if (respuesta.status === 401 && typeof window !== 'undefined') {
-    const enIngreso = window.location.pathname.startsWith('/ingreso');
-    if (!enIngreso) {
-      // Cliente HTTP global: fuera del árbol de React no hay useRouter.
-      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- redirigir sesión expirada
-      window.location.assign('/ingreso');
-    }
-  }
-
   if (respuesta.status === 204) {
     if (!respuesta.ok) {
       throw new ErrorApiCliente(respuesta.status, {
@@ -81,6 +72,7 @@ export async function api<T>(ruta: string, opciones: OpcionesApi = {}): Promise<
   }
 
   if (!respuesta.ok) {
+    if (respuesta.status === 401) irAIngreso(esErrorApi(datos) ? datos.codigo : null);
     if (esErrorApi(datos)) {
       throw new ErrorApiCliente(respuesta.status, datos);
     }
@@ -91,4 +83,13 @@ export async function api<T>(ruta: string, opciones: OpcionesApi = {}): Promise<
   }
 
   return datos as T;
+}
+
+/** Un 401 es sesión vencida, salvo el de una contraseña actual mal escrita al cambiarla. */
+function irAIngreso(codigo: string | null): void {
+  if (codigo === 'CLAVE_ACTUAL_INCORRECTA' || typeof window === 'undefined') return;
+  if (window.location.pathname.startsWith('/ingreso')) return;
+  // Cliente HTTP global: fuera del árbol de React no hay useRouter.
+  // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- redirigir sesión expirada
+  window.location.assign('/ingreso');
 }

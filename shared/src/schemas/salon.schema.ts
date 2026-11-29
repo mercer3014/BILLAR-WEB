@@ -18,6 +18,8 @@ export interface PartidaEnCurso {
   tarifaAplicada: TarifaAplicada;
   /** Total de consumo (productos) ya cargado a la cuenta, en Bs */
   consumo: number;
+  /** Descuentos dados a la cuenta, en Bs (solo si hay) */
+  descuento?: number;
   cliente: string | null;
 }
 
@@ -37,7 +39,7 @@ export interface MesaSalon {
   estado: EstadoSalonMesa;
   partida: PartidaEnCurso | null;
   /** Cuenta abierta en la mesa (también en mesas de solo consumo, que no tienen partida) */
-  cuentaAbierta: { cuentaId: string; abiertaEn: string; consumo: number } | null;
+  cuentaAbierta: { cuentaId: string; abiertaEn: string; consumo: number; descuento?: number } | null;
   /** Próxima reserva de hoy (pendiente o confirmada) */
   reserva: { id: string; iniciaEn: string; terminaEn: string; contacto: string; personas: number | null } | null;
 }
