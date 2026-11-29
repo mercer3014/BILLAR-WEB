@@ -11,6 +11,8 @@ async function iniciar(): Promise<void> {
   const app = await NestFactory.create(AppModule, { bufferLogs: true });
   const config = app.get(ConfigService);
 
+  // Detrás del proxy de Dokploy/Traefik: confiar en un salto para leer la IP real del cliente
+  app.getHttpAdapter().getInstance().set('trust proxy', 1);
   app.use(helmet());
   app.use(cookieParser(config.getOrThrow<string>('SECRETO_COOKIES')));
   app.enableCors({

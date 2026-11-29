@@ -55,9 +55,14 @@ export function registrarIntentoFallido(estado: EstadoBloqueo, ahora: Date = new
   };
 }
 
-/** Ingreso correcto: limpia intentos. El nivel se conserva 24 h para que un atacante no lo reinicie rápido. */
+/**
+ * Ingreso correcto: limpia intentos y baja el nivel a 0 (como en SIFT).
+ * Solo quien conoce la clave puede reiniciarlo; así un usuario legítimo no termina
+ * en bloqueo permanente por fallos acumulados a lo largo de meses.
+ * El bloqueo permanente no se toca: solo lo libera un administrador.
+ */
 export function registrarIngresoCorrecto(estado: EstadoBloqueo): EstadoBloqueo {
-  return { ...estado, intentosFallidos: 0, bloqueadoHasta: null };
+  return { ...estado, intentosFallidos: 0, nivelBloqueo: 0, bloqueadoHasta: null };
 }
 
 export function textoTiempoRestante(segundos: number): string {
