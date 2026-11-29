@@ -3,73 +3,56 @@
 import type { VentaMetodo } from '@taco/shared';
 import { formatoBs } from '@/utils/formato';
 
-const ANCHO = 420;
-const ALTO = 200;
-const MARGEN = { arriba: 12, derecha: 8, abajo: 48, izquierda: 8 };
-const ANCHO_BARRA = 36;
-
 export function GraficoBarrasMetodos({ ventas }: { ventas: VentaMetodo[] }) {
   if (ventas.length === 0) {
     return (
-      <p className="py-8 text-center text-sm text-[var(--sec)]">No hay cobros en este rango.</p>
+      <p className="py-6 text-center text-sm text-[var(--sec)]">No hay cobros en este rango.</p>
     );
   }
 
   const totales = ventas.map((v) => v.confirmado.total + v.pendiente.total);
   const max = Math.max(...totales, 1);
-  const altoUtil = ALTO - MARGEN.arriba - MARGEN.abajo;
-  const anchoUtil = ANCHO - MARGEN.izquierda - MARGEN.derecha;
-  const paso = anchoUtil / ventas.length;
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-2.5">
       <div className="flex flex-wrap items-center gap-4 text-xs text-[var(--sec)]" aria-hidden="true">
-        <span className="flex items-center gap-2">
-          <span className="inline-block size-3 bg-[var(--neon)]" />
+        <span className="flex items-center gap-1.5">
+          <span className="inline-block size-2.5 bg-[var(--neon)]" />
           Confirmado
         </span>
-        <span className="flex items-center gap-2">
-          <span className="inline-block size-3 bg-[var(--pausada)]" />
+        <span className="flex items-center gap-1.5">
+          <span className="inline-block size-2.5 bg-[var(--pausada)]" />
           Pendiente
         </span>
       </div>
-      <svg
-        viewBox={`0 0 ${ANCHO} ${ALTO}`}
-        className="h-auto w-full max-w-[28rem]"
-        aria-hidden="true"
-      >
+
+      <ul className="flex flex-col gap-2.5" aria-hidden="true">
         {ventas.map((v, i) => {
           const total = totales[i] ?? 0;
-          const h = (total / max) * altoUtil;
-          const x = MARGEN.izquierda + paso * i + (paso - ANCHO_BARRA) / 2;
-          const y = MARGEN.arriba + altoUtil - h;
-          const conf = v.confirmado.total;
-          const pend = v.pendiente.total;
-          const hConf = total > 0 ? (conf / total) * h : 0;
+          const pctConf = (v.confirmado.total / max) * 100;
+          const pctPend = (v.pendiente.total / max) * 100;
           return (
-            <g key={v.codigo}>
-              {pend > 0 ? (
-                <rect x={x} y={y} width={ANCHO_BARRA} height={h - hConf} fill="var(--pausada)" />
-              ) : null}
-              <rect
-                x={x}
-                y={y + (h - hConf)}
-                width={ANCHO_BARRA}
-                height={hConf}
-                fill="var(--neon)"
-              />
-              <text
-                x={x + ANCHO_BARRA / 2}
-                y={ALTO - 16}
-                textAnchor="middle"
-                className="fill-[var(--sec)] text-[10px]"
-              >
-                {v.nombre.length > 8 ? v.nombre.slice(0, 7) + '…' : v.nombre}
-              </text>
-            </g>
+            <li key={v.codigo} className="flex flex-col gap-1">
+              <div className="flex items-baseline justify-between gap-2 text-xs">
+                <span className="truncate font-semibold text-[var(--txt)]">{v.nombre}</span>
+                <span className="cifras-sm shrink-0 tabular-nums text-[var(--sec)]">
+                  <strong className="text-[var(--txt)]">{formatoBs(total)}</strong>
+                  {v.pendiente.cantidad > 0 ? ` (${formatoBs(v.pendiente.total)} pend.)` : ''}
+                </span>
+              </div>
+              <div className="flex h-2.5 w-full bg-[var(--ele)]">
+                {pctConf > 0 ? (
+                  <span className="block h-full bg-[var(--neon)]" style={{ width: `${pctConf}%` }} />
+                ) : null}
+                {pctPend > 0 ? (
+                  <span className="block h-full bg-[var(--pausada)]" style={{ width: `${pctPend}%` }} />
+                ) : null}
+              </div>
+            </li>
           );
         })}
-      </svg>
+      </ul>
+
       <table className="sr-only">
         <caption>Ventas por método de pago</caption>
         <thead>

@@ -253,9 +253,9 @@ export function DialogoReserva({
         </>
       }
     >
-      <form id={ID_FORMULARIO} noValidate onSubmit={(e) => void enviar(e)} className="flex flex-col gap-4">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div className="flex flex-col gap-1.5">
+      <form id={ID_FORMULARIO} noValidate onSubmit={(e) => void enviar(e)} className="flex flex-col gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
+          <div className={`flex flex-col gap-1.5 ${puedeVerClientes ? 'sm:col-span-5' : 'sm:col-span-12'}`}>
             <label htmlFor={idMesa} className="etiqueta texto-secundario">
               Mesa
             </label>
@@ -266,7 +266,7 @@ export function DialogoReserva({
               onChange={(e) => setMesaId(e.target.value)}
               aria-invalid={Boolean(errores.mesaId)}
               className={[
-                'min-h-[44px] w-full border bg-[var(--bg)] px-3 text-sm text-[var(--txt)]',
+                'min-h-[44px] w-full border bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)]',
                 errores.mesaId ? 'border-[var(--ocupada)]' : 'border-[var(--linf)]',
               ].join(' ')}
             >
@@ -284,7 +284,7 @@ export function DialogoReserva({
           </div>
 
           {puedeVerClientes ? (
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-1.5 sm:col-span-7">
               <label htmlFor={idCliente} className="etiqueta texto-secundario">
                 Cliente registrado (opcional)
               </label>
@@ -293,7 +293,7 @@ export function DialogoReserva({
                 value={clienteId}
                 disabled={enviando || consultaClientes.isPending}
                 onChange={(e) => alElegirCliente(e.target.value)}
-                className="min-h-[44px] w-full border border-[var(--linf)] bg-[var(--bg)] px-3 text-sm text-[var(--txt)]"
+                className="min-h-[44px] w-full border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)]"
               >
                 <option value="">Sin enlazar a ficha</option>
                 {(consultaClientes.data ?? []).map((c) => (
@@ -307,24 +307,28 @@ export function DialogoReserva({
           ) : null}
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <CampoTexto
-            etiqueta="Nombre de contacto"
-            valor={nombreContacto}
-            onCambio={setNombreContacto}
-            mensajeError={errores.nombreContacto}
-            disabled={enviando}
-          />
-          <CampoTelefono
-            etiqueta="Teléfono (8 dígitos)"
-            valor={telefonoContacto}
-            onCambio={setTelefonoContacto}
-            mensajeError={errores.telefonoContacto}
-            disabled={enviando}
-          />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
+          <div className="sm:col-span-7">
+            <CampoTexto
+              etiqueta="Nombre de contacto"
+              valor={nombreContacto}
+              onCambio={setNombreContacto}
+              mensajeError={errores.nombreContacto}
+              disabled={enviando}
+            />
+          </div>
+          <div className="sm:col-span-5">
+            <CampoTelefono
+              etiqueta="Teléfono"
+              valor={telefonoContacto}
+              onCambio={setTelefonoContacto}
+              mensajeError={errores.telefonoContacto}
+              disabled={enviando}
+            />
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1.35fr_1fr_1fr]">
           <div className="flex flex-col gap-1.5">
             <label htmlFor={idFecha} className="etiqueta texto-secundario">
               Fecha
@@ -337,7 +341,7 @@ export function DialogoReserva({
               onChange={(e) => setFecha(e.target.value)}
               aria-invalid={Boolean(errores.fecha)}
               className={[
-                'min-h-[44px] w-full border bg-[var(--bg)] px-3 text-sm text-[var(--txt)]',
+                'min-h-[44px] w-full border bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)]',
                 errores.fecha ? 'border-[var(--ocupada)]' : 'border-[var(--linf)]',
               ].join(' ')}
             />
@@ -350,7 +354,7 @@ export function DialogoReserva({
 
           <div className="flex flex-col gap-1.5">
             <label htmlFor={idHoraInicio} className="etiqueta texto-secundario">
-              Hora inicio
+              Inicio
             </label>
             <input
               id={idHoraInicio}
@@ -360,7 +364,7 @@ export function DialogoReserva({
               onChange={(e) => setHoraInicio(e.target.value)}
               aria-invalid={Boolean(errores.horaInicio || errores.iniciaEn)}
               className={[
-                'min-h-[44px] w-full border bg-[var(--bg)] px-3 text-sm text-[var(--txt)]',
+                'min-h-[44px] w-full border bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)]',
                 errores.horaInicio || errores.iniciaEn ? 'border-[var(--ocupada)]' : 'border-[var(--linf)]',
               ].join(' ')}
             />
@@ -373,7 +377,7 @@ export function DialogoReserva({
 
           <div className="flex flex-col gap-1.5">
             <label htmlFor={idHoraFin} className="etiqueta texto-secundario">
-              Hora fin
+              Fin
             </label>
             <input
               id={idHoraFin}
@@ -383,7 +387,7 @@ export function DialogoReserva({
               onChange={(e) => setHoraFin(e.target.value)}
               aria-invalid={Boolean(errores.horaFin || errores.terminaEn)}
               className={[
-                'min-h-[44px] w-full border bg-[var(--bg)] px-3 text-sm text-[var(--txt)]',
+                'min-h-[44px] w-full border bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)]',
                 errores.horaFin || errores.terminaEn ? 'border-[var(--ocupada)]' : 'border-[var(--linf)]',
               ].join(' ')}
             />
@@ -397,21 +401,23 @@ export function DialogoReserva({
 
         {cruzaMedianoche ? (
           <p className="text-xs text-[var(--sec)]">
-            La hora de fin es posterior a la medianoche: terminará el {desplazarFechaIso(fecha, 1)} a las {horaFin}.
+            La hora de fin cruza la medianoche: terminará el {desplazarFechaIso(fecha, 1)} a las {horaFin}.
           </p>
         ) : null}
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <CampoEntero
-            etiqueta="Personas (opcional)"
-            valor={personas}
-            onCambio={setPersonas}
-            mensajeError={errores.personas}
-            disabled={enviando}
-          />
-          <div className="flex flex-col gap-1.5">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
+          <div className="sm:col-span-3">
+            <CampoEntero
+              etiqueta="Personas"
+              valor={personas}
+              onCambio={setPersonas}
+              mensajeError={errores.personas}
+              disabled={enviando}
+            />
+          </div>
+          <div className="flex flex-col gap-1.5 sm:col-span-5">
             <span className="etiqueta texto-secundario">Estado inicial</span>
-            <div className="grid grid-cols-2 gap-2" role="group" aria-label="Estado de reserva">
+            <div className="grid grid-cols-2 border border-[var(--linf)] bg-[var(--bg)]" role="group" aria-label="Estado de reserva">
               {(
                 [
                   ['PENDIENTE', 'Pendiente'],
@@ -427,7 +433,7 @@ export function DialogoReserva({
                     disabled={enviando}
                     onClick={() => setEstado(valor)}
                     className={[
-                      'min-h-[44px] border border-[var(--linf)] px-2 text-sm font-semibold',
+                      'min-h-[44px] border-l border-[var(--linf)] px-2 text-xs font-semibold first:border-l-0',
                       activo ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
                     ].join(' ')}
                   >
@@ -437,20 +443,21 @@ export function DialogoReserva({
               })}
             </div>
           </div>
+          <div className="sm:col-span-4">
+            <CampoTexto
+              etiqueta="Notas (opcional)"
+              variante="textoLibre"
+              valor={notas}
+              onCambio={setNotas}
+              mensajeError={errores.notas}
+              disabled={enviando}
+            />
+          </div>
         </div>
 
-        <CampoTexto
-          etiqueta="Notas (opcional)"
-          variante="textoLibre"
-          valor={notas}
-          onCambio={setNotas}
-          mensajeError={errores.notas}
-          disabled={enviando}
-        />
-
         {!esEdicion ? (
-          <div className="flex flex-col gap-3 border border-[var(--lin)] bg-[var(--ele)] p-4">
-            <label className="flex min-h-[44px] cursor-pointer items-center gap-3 text-sm font-semibold">
+          <div className="flex flex-col gap-2.5 border border-[var(--lin)] bg-[var(--ele)] px-3 py-2.5">
+            <label className="flex min-h-[44px] cursor-pointer items-center gap-2.5 text-sm font-semibold">
               <input
                 type="checkbox"
                 checked={conSena}
@@ -462,10 +469,10 @@ export function DialogoReserva({
             </label>
 
             {conSena ? (
-              <div className="flex flex-col gap-3">
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="flex flex-col gap-2.5">
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                   <CampoMonto
-                    etiqueta="Monto de seña (Bs)"
+                    etiqueta="Seña (Bs)"
                     valor={montoSena}
                     onCambio={(v) => {
                       setMontoSena(v);
@@ -476,14 +483,14 @@ export function DialogoReserva({
                   />
                   <div className="flex flex-col gap-1.5">
                     <label htmlFor={idMetodoSena} className="etiqueta texto-secundario">
-                      Método de pago
+                      Método
                     </label>
                     <select
                       id={idMetodoSena}
                       value={metodoSenaActivo?.id ?? ''}
                       disabled={enviando || consultaMetodos.isPending}
                       onChange={(e) => setMetodoSenaId(e.target.value)}
-                      className="min-h-[44px] w-full border border-[var(--linf)] bg-[var(--bg)] px-3 text-sm text-[var(--txt)]"
+                      className="min-h-[44px] w-full border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)]"
                     >
                       {metodosDisponibles.map((m) => (
                         <option key={m.id} value={m.id}>
@@ -492,26 +499,33 @@ export function DialogoReserva({
                       ))}
                     </select>
                   </div>
-                </div>
-
-                {senaEnEfectivo ? (
-                  <div className="flex flex-col gap-2">
+                  {senaEnEfectivo ? (
                     <CampoMonto
-                      etiqueta="Efectivo recibido (Bs)"
+                      etiqueta="Recibido (Bs)"
                       valor={recibidoSena}
                       onCambio={setRecibidoSena}
                       mensajeError={errores.recibidoSena}
                       disabled={enviando}
                     />
-                    {cambioSena > 0 ? (
-                      <p className="text-xs text-[var(--sec)]" aria-live="polite">
-                        Cambio a devolver: <strong className="cifras-sm text-[var(--txt)]">{formatoBs(cambioSena)}</strong>
-                      </p>
-                    ) : null}
-                  </div>
+                  ) : metodoSenaActivo?.requiereReferencia ? (
+                    <CampoTexto
+                      etiqueta="Referencia"
+                      variante="textoLibre"
+                      valor={referenciaSena}
+                      onCambio={setReferenciaSena}
+                      mensajeError={errores.referenciaSena}
+                      disabled={enviando}
+                    />
+                  ) : null}
+                </div>
+
+                {senaEnEfectivo && cambioSena > 0 ? (
+                  <p className="text-xs text-[var(--sec)]" aria-live="polite">
+                    Cambio a devolver: <strong className="cifras-sm text-[var(--libre)]">{formatoBs(cambioSena)}</strong>
+                  </p>
                 ) : null}
 
-                {metodoSenaActivo?.requiereReferencia ? (
+                {senaEnEfectivo && metodoSenaActivo?.requiereReferencia ? (
                   <CampoTexto
                     etiqueta={`Referencia (${metodoSenaActivo.nombre})`}
                     variante="textoLibre"

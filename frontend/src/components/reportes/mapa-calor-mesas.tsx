@@ -16,8 +16,8 @@ export function MapaCalorMesas({ heatmap }: { heatmap: number[][] }) {
     );
   }
 
-  const ancho = 24 * ANCHO_CELDA + 40;
-  const alto = 7 * ALTO_CELDA + 40;
+  const ancho = 24 * ANCHO_CELDA + 38;
+  const alto = 7 * ALTO_CELDA + 24;
 
   const horasPico = heatmap
     .flatMap((fila, dia) =>
@@ -25,30 +25,30 @@ export function MapaCalorMesas({ heatmap }: { heatmap: number[][] }) {
     )
     .filter((c) => c.minutos > 0)
     .sort((a, b) => b.minutos - a.minutos)
-  .slice(0, 5);
+    .slice(0, 5);
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--sec)]" aria-hidden="true">
         <span>0 min</span>
-        <span className="flex items-center gap-2">
-          <span className="inline-block size-3 opacity-25" style={{ background: 'var(--neon)' }} />
+        <span className="flex items-center gap-1.5">
+          <span className="inline-block size-2.5 opacity-25" style={{ background: 'var(--neon)' }} />
+          <span className="inline-block size-2.5 opacity-60" style={{ background: 'var(--neon)' }} />
+          <span className="inline-block size-2.5" style={{ background: 'var(--neon)' }} />
           Intensidad
         </span>
         <span>{Math.round(max)} min</span>
       </div>
       <svg
         viewBox={`0 0 ${ancho} ${alto}`}
-        // Tope de ancho: el viewBox mide ~376 unidades; sin tope, en pantallas anchas el texto
-        // de los ejes se escalaba ~3x y se veía enorme. A 640 px queda en ~1,7x.
-        className="h-auto w-full max-w-[640px]"
+        className="h-auto w-full max-w-[36rem]"
         aria-hidden="true"
       >
         {ETIQUETAS_HORA.map((hora) => (
           <text
             key={`h-${hora}`}
-            x={36 + hora * ANCHO_CELDA + ANCHO_CELDA / 2}
-            y={12}
+            x={34 + hora * ANCHO_CELDA + ANCHO_CELDA / 2}
+            y={10}
             textAnchor="middle"
             className="fill-[var(--sec)] text-[8px]"
           >
@@ -59,7 +59,7 @@ export function MapaCalorMesas({ heatmap }: { heatmap: number[][] }) {
           <text
             key={`etq-${dia}`}
             x={0}
-            y={28 + dia * ALTO_CELDA + ALTO_CELDA * 0.75}
+            y={18 + dia * ALTO_CELDA + ALTO_CELDA * 0.72}
             className="fill-[var(--sec)] text-[9px]"
           >
             {DIAS[dia]}
@@ -72,8 +72,8 @@ export function MapaCalorMesas({ heatmap }: { heatmap: number[][] }) {
             return (
               <rect
                 key={`${dia}-${hora}`}
-                x={36 + hora * ANCHO_CELDA}
-                y={20 + dia * ALTO_CELDA}
+                x={34 + hora * ANCHO_CELDA}
+                y={16 + dia * ALTO_CELDA}
                 width={ANCHO_CELDA - 1}
                 height={ALTO_CELDA - 1}
                 fill="var(--neon)"

@@ -187,13 +187,13 @@ export function DialogoCierre({ turno, denominaciones, onCerrar, onCerrado }: Pr
         </>
       }
     >
-      <form id={ID_FORMULARIO} noValidate onSubmit={(e) => void enviar(e)} className="flex flex-col gap-4">
+      <form id={ID_FORMULARIO} noValidate onSubmit={(e) => void enviar(e)} className="flex flex-col gap-3">
         {hayCuentas ? (
           <div className="flex flex-col gap-2" role="alert">
             <p className="font-semibold">No se puede cerrar la caja con cuentas abiertas.</p>
             <ul className="flex flex-col divide-y divide-[var(--lin)] border-y border-[var(--lin)] text-sm">
               {turno.cuentasAbiertas.map((c) => (
-                <li key={c.id} className="py-2">
+                <li key={c.id} className="py-1.5">
                   Cuenta N.º {c.numero}
                   {c.mesa ? ` · ${c.mesa}` : ''}
                 </li>
@@ -204,14 +204,15 @@ export function DialogoCierre({ turno, denominaciones, onCerrar, onCerrado }: Pr
         ) : !arqueo ? (
           <>
             <ContadorDenominaciones
+              compacto
               denominaciones={denominaciones}
               cantidades={cantidades}
               onCambio={(id, v) => setCantidades((previas) => ({ ...previas, [id]: v }))}
               disabled={enviando}
             />
-            <p className="flex items-baseline justify-between gap-3 border-t border-[var(--linf)] pt-3">
-              <span className="titulo-md">Total contado</span>
-              <output className="cifras-xl" aria-live="polite">
+            <p className="flex items-baseline justify-between gap-3 border-t border-[var(--linf)] pt-2.5">
+              <span className="etiqueta texto-secundario">Total contado</span>
+              <output className="cifras-lg" aria-live="polite">
                 {formatoBs(total)}
               </output>
             </p>
@@ -219,28 +220,30 @@ export function DialogoCierre({ turno, denominaciones, onCerrar, onCerrado }: Pr
         ) : (
           <>
             <div
-              className="flex flex-col items-center gap-1 border-2 px-4 py-4 text-center"
+              className="flex flex-wrap items-center justify-between gap-2 border-2 px-3 py-2.5"
               style={{ borderColor: ESTADO_ARQUEO[arqueo.estado].color }}
               role="status"
             >
-              <span className="titulo-lg" style={{ color: ESTADO_ARQUEO[arqueo.estado].color }}>
-                {ESTADO_ARQUEO[arqueo.estado].texto}
-              </span>
-              <span className="cifras-xl">{formatoConSigno(arqueo.diferencia)}</span>
-              <span className="text-xs text-[var(--sec)]">
-                {arqueo.dentroTolerancia ? 'Dentro' : 'Fuera'} de la tolerancia de {formatoBs(arqueo.tolerancia)}
-              </span>
+              <div className="flex flex-col">
+                <span className="titulo-md" style={{ color: ESTADO_ARQUEO[arqueo.estado].color }}>
+                  {ESTADO_ARQUEO[arqueo.estado].texto}
+                </span>
+                <span className="text-xs text-[var(--sec)]">
+                  {arqueo.dentroTolerancia ? 'Dentro' : 'Fuera'} de la tolerancia de {formatoBs(arqueo.tolerancia)}
+                </span>
+              </div>
+              <span className="cifras-lg">{formatoConSigno(arqueo.diferencia)}</span>
             </div>
 
-            <dl className="flex flex-col gap-1.5 text-sm">
-              <div className="flex justify-between gap-3">
-                <dt>Contado</dt>
-                <dd className="cifras-md">{formatoBs(arqueo.contado)}</dd>
+            <dl className="grid grid-cols-2 gap-2 border border-[var(--lin)] bg-[var(--bg)] px-3 py-2 text-sm">
+              <div className="flex flex-col">
+                <dt className="etiqueta text-[var(--sec)]">Contado</dt>
+                <dd className="cifras-md mt-0.5">{formatoBs(arqueo.contado)}</dd>
               </div>
               {arqueo.esperado !== undefined ? (
-                <div className="flex justify-between gap-3">
-                  <dt>Esperado</dt>
-                  <dd className="cifras-md">{formatoBs(arqueo.esperado)}</dd>
+                <div className="flex flex-col">
+                  <dt className="etiqueta text-[var(--sec)]">Esperado</dt>
+                  <dd className="cifras-md mt-0.5">{formatoBs(arqueo.esperado)}</dd>
                 </div>
               ) : null}
             </dl>
@@ -250,10 +253,10 @@ export function DialogoCierre({ turno, denominaciones, onCerrar, onCerrado }: Pr
                 La diferencia supera la tolerancia. Un encargado tiene que entrar con su usuario y cerrar este turno.
               </p>
             ) : (
-              <>
-                <div className="flex flex-col gap-1.5">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
+                <div className="flex flex-col gap-1 sm:col-span-5">
                   <CampoMonto
-                    etiqueta="Fondo para el siguiente turno"
+                    etiqueta="Fondo siguiente (Bs)"
                     valor={fondo}
                     onCambio={(v) => {
                       setFondo(v);
@@ -262,20 +265,22 @@ export function DialogoCierre({ turno, denominaciones, onCerrar, onCerrado }: Pr
                     mensajeError={errorFondo || undefined}
                     disabled={bloqueado}
                   />
-                  <p className="text-sm text-[var(--sec)]" aria-live="polite">
-                    Se retiran {formatoBs(Math.max(0, arqueo.contado - (fondo ?? 0)))} de la gaveta.
+                  <p className="text-xs text-[var(--sec)]" aria-live="polite">
+                    Se retiran <strong className="cifras-sm text-[var(--txt)]">{formatoBs(Math.max(0, arqueo.contado - (fondo ?? 0)))}</strong>
                   </p>
                 </div>
-                <CampoTexto
-                  etiqueta="Comentario (opcional)"
-                  variante="textoLibre"
-                  valor={comentario}
-                  onCambio={(v) => setComentario(v.slice(0, MAX_COMENTARIO_CIERRE))}
-                  maxLength={MAX_COMENTARIO_CIERRE}
-                  autoComplete="off"
-                  disabled={bloqueado}
-                />
-              </>
+                <div className="sm:col-span-7">
+                  <CampoTexto
+                    etiqueta="Comentario (opcional)"
+                    variante="textoLibre"
+                    valor={comentario}
+                    onCambio={(v) => setComentario(v.slice(0, MAX_COMENTARIO_CIERRE))}
+                    maxLength={MAX_COMENTARIO_CIERRE}
+                    autoComplete="off"
+                    disabled={bloqueado}
+                  />
+                </div>
+              </div>
             )}
           </>
         )}

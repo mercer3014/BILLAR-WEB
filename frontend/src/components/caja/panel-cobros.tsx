@@ -122,7 +122,7 @@ export function PanelCobros() {
   const error = pendientes.error ?? porCobrar.error ?? tickets.error;
 
   return (
-    <div className="mx-auto flex w-full max-w-[84rem] flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-[88rem] flex-col gap-3">
       <h2 className="sr-only">Cobros</h2>
       {error ? (
         <p className="text-sm text-[var(--ocupada)]" role="alert">
@@ -130,7 +130,7 @@ export function PanelCobros() {
         </p>
       ) : null}
 
-      <div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-2">
+      <div className="grid min-w-0 grid-cols-1 items-start gap-3 lg:grid-cols-2">
         {porCobrar.data?.length ? (
           <Seccion titulo="Cuentas por cobrar">
             {porCobrar.data.map((c) => (
@@ -142,6 +142,7 @@ export function PanelCobros() {
               >
                 <Boton
                   variante="primario"
+                  className="!px-3"
                   aria-label={`Cobrar la cuenta N.º ${c.numero}`}
                   onClick={() => setCobrando({ cuentaId: c.id, nombre: `cuenta N.º ${c.numero}` })}
                 >
@@ -164,6 +165,7 @@ export function PanelCobros() {
                 monto={p.monto}
               >
                 <Boton
+                  className="!px-3"
                   aria-label={`Rechazar el pago de ${formatoBs(p.monto)} de la cuenta N.º ${p.cuentaNumero}`}
                   disabled={ocupado === p.id}
                   onClick={() => setRechazando(p)}
@@ -172,6 +174,7 @@ export function PanelCobros() {
                 </Boton>
                 <Boton
                   variante="primario"
+                  className="!px-3"
                   aria-label={`Confirmar el pago de ${formatoBs(p.monto)} de la cuenta N.º ${p.cuentaNumero}`}
                   disabled={ocupado === p.id}
                   onClick={() => void confirmarUno(p)}
@@ -196,6 +199,7 @@ export function PanelCobros() {
                   monto={t.total}
                 >
                   <Boton
+                    className="!px-3"
                     aria-label={`Imprimir una copia del ticket N.º ${t.numero}`}
                     disabled={ocupado === t.cuentaId}
                     onClick={() => void reimprimir(t)}
@@ -205,7 +209,7 @@ export function PanelCobros() {
                 </Fila>
               ))
             ) : (
-              <li className="px-4 py-4 text-sm text-[var(--sec)]">
+              <li className="px-3 py-3 text-sm text-[var(--sec)]">
                 {tickets.isPending ? 'Cargando…' : 'Todavía no hay tickets.'}
               </li>
             )}
@@ -272,8 +276,8 @@ export function PanelCobros() {
 function Seccion({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
     <section className="min-w-0 border border-[var(--linf)] bg-[var(--sup)]" aria-label={titulo}>
-      <h3 className="etiqueta texto-secundario border-b border-[var(--lin)] px-4 py-3">{titulo}</h3>
-      <ul className="max-h-[22rem] divide-y divide-[var(--lin)] overflow-y-auto">{children}</ul>
+      <h3 className="etiqueta texto-secundario border-b border-[var(--lin)] px-3 py-2">{titulo}</h3>
+      <ul className="max-h-[20rem] divide-y divide-[var(--lin)] overflow-y-auto">{children}</ul>
     </section>
   );
 }
@@ -290,13 +294,13 @@ function Fila({
   children: ReactNode;
 }) {
   return (
-    <li className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+    <li className="flex min-h-[46px] flex-wrap items-center justify-between gap-2 px-3 py-2">
       <span className="min-w-0 flex-1 basis-40 text-sm">
         <b>{principal}</b>
         <span className="block break-words text-xs text-[var(--sec)]">{detalle}</span>
       </span>
-      <span className="cifras-md shrink-0">{formatoBs(monto)}</span>
-      <span className="flex flex-wrap justify-end gap-2">{children}</span>
+      <span className="cifras-md shrink-0 tabular-nums">{formatoBs(monto)}</span>
+      <span className="flex flex-wrap justify-end gap-1.5">{children}</span>
     </li>
   );
 }

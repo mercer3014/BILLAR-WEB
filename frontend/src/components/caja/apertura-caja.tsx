@@ -61,14 +61,29 @@ export function AperturaCaja({ cajas, denominaciones }: Props) {
   };
 
   return (
-    <form noValidate onSubmit={(e) => void enviar(e)} className="mx-auto flex w-full max-w-[44rem] flex-col gap-4">
-      <header className="flex flex-col gap-1">
-        <h2 className="titulo-lg">Abrir caja</h2>
-        <p className="text-[var(--sec)]">Cuenta el fondo por billete y moneda. El total se calcula solo.</p>
+    <form noValidate onSubmit={(e) => void enviar(e)} className="mx-auto flex w-full max-w-[64rem] flex-col gap-3">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <h2 className="titulo-md">Abrir caja</h2>
+          <p className="text-xs text-[var(--sec)]">Cuenta el fondo por billete y moneda. El total se calcula solo.</p>
+        </div>
+
+        <dl className="flex flex-wrap gap-2 text-sm">
+          <div className="flex items-baseline gap-2 border border-[var(--lin)] bg-[var(--sup)] px-3 py-1.5">
+            <dt className="etiqueta text-[var(--sec)]">Fondo habitual</dt>
+            <dd className="cifras-md">{formatoBs(caja.fondoEstandar)}</dd>
+          </div>
+          {caja.fondoAnterior !== null ? (
+            <div className="flex items-baseline gap-2 border border-[var(--lin)] bg-[var(--sup)] px-3 py-1.5">
+              <dt className="etiqueta text-[var(--sec)]">Turno anterior</dt>
+              <dd className="cifras-md">{formatoBs(caja.fondoAnterior)}</dd>
+            </div>
+          ) : null}
+        </dl>
       </header>
 
       {cajas.length > 1 ? (
-        <div className="grid grid-cols-2 gap-2" role="group" aria-label="Caja">
+        <div className="inline-flex flex-wrap border border-[var(--linf)] bg-[var(--sup)] self-start" role="group" aria-label="Caja">
           {cajas.map((c) => (
             <button
               key={c.id}
@@ -77,8 +92,8 @@ export function AperturaCaja({ cajas, denominaciones }: Props) {
               disabled={enviando}
               onClick={() => setCajaId(c.id)}
               className={[
-                'min-h-11 border border-[var(--linf)] px-2 text-sm font-semibold',
-                c.id === caja.id ? 'bg-[var(--txt)] text-[var(--bg)]' : '',
+                'min-h-[44px] border-l border-[var(--linf)] px-4 text-sm font-semibold first:border-l-0',
+                c.id === caja.id ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
               ].join(' ')}
             >
               {c.nombre}
@@ -87,20 +102,7 @@ export function AperturaCaja({ cajas, denominaciones }: Props) {
         </div>
       ) : null}
 
-      <dl className="flex flex-wrap gap-x-8 gap-y-1 text-sm">
-        <div className="flex gap-2">
-          <dt className="text-[var(--sec)]">Fondo habitual</dt>
-          <dd className="cifras-md">{formatoBs(caja.fondoEstandar)}</dd>
-        </div>
-        {caja.fondoAnterior !== null ? (
-          <div className="flex gap-2">
-            <dt className="text-[var(--sec)]">El turno anterior dejó</dt>
-            <dd className="cifras-md">{formatoBs(caja.fondoAnterior)}</dd>
-          </div>
-        ) : null}
-      </dl>
-
-      <div className="border border-[var(--linf)] bg-[var(--sup)] p-4">
+      <div className="border border-[var(--linf)] bg-[var(--sup)] p-3.5">
         <ContadorDenominaciones
           denominaciones={denominaciones}
           cantidades={cantidades}
@@ -110,14 +112,14 @@ export function AperturaCaja({ cajas, denominaciones }: Props) {
       </div>
 
       {/* Pegado abajo (sobre la navegación del teléfono) para ver el total mientras se cuenta */}
-      <div className="sticky bottom-[56px] z-10 flex flex-wrap items-center justify-between gap-3 border border-[var(--linf)] bg-[var(--ele)] p-4 lg:bottom-0">
-        <p className="flex flex-col">
+      <div className="sticky bottom-[56px] z-10 flex flex-wrap items-center justify-between gap-3 border border-[var(--linf)] bg-[var(--ele)] px-4 py-2.5 lg:bottom-0">
+        <p className="flex items-baseline gap-3">
           <span className="etiqueta texto-secundario">Total contado</span>
-          <output className="cifras-xl" aria-live="polite">
+          <output className="cifras-lg" aria-live="polite">
             {formatoBs(total)}
           </output>
         </p>
-        <Boton type="submit" variante="primario" altoExtra disabled={enviando} aria-busy={enviando}>
+        <Boton type="submit" variante="primario" disabled={enviando} aria-busy={enviando}>
           {enviando ? 'Abriendo…' : 'Abrir caja'}
         </Boton>
       </div>

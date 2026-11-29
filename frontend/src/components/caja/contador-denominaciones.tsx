@@ -17,39 +17,65 @@ type Props = {
   cantidades: CantidadesConteo;
   onCambio: (denominacionId: string, cantidad: string) => void;
   disabled?: boolean;
+  /** En diálogos usa 2 columnas; en pantalla completa hasta 3 columnas. */
+  compacto?: boolean;
 };
 
-/** Una fila por billete y moneda: cantidad y subtotal. */
-export function ContadorDenominaciones({ denominaciones, cantidades, onCambio, disabled }: Props) {
+/** Grilla densa por billete y moneda: cantidad corta y subtotal alineado. */
+export function ContadorDenominaciones({ denominaciones, cantidades, onCambio, disabled, compacto = false }: Props) {
   return (
-    <div className="grid min-w-0 grid-cols-1 items-start gap-x-6 gap-y-5 sm:grid-cols-2">
-      {GRUPOS.map((grupo) => (
-        <fieldset key={grupo.tipo} className="flex min-w-0 flex-col gap-2">
-          <legend className="titulo-md mb-2">{grupo.titulo}</legend>
-          {denominaciones
-            .filter((d) => d.tipo === grupo.tipo)
-            .map((d) => (
-              <div key={d.id} className="flex items-end gap-3">
-                <div className="min-w-0 flex-1">
-                  <CampoEntero
-                    etiqueta={d.etiqueta}
-                    valor={cantidades[d.id] ?? ''}
-                    onCambio={(v) => onCambio(d.id, v.slice(0, MAX_DIGITOS))}
-                    maxLength={MAX_DIGITOS}
-                    disabled={disabled}
-                  />
-                </div>
-                <output
-                  className="cifras-md flex min-h-[44px] w-28 shrink-0 items-center justify-end text-right"
-                  aria-label={`Subtotal de ${d.etiqueta}`}
-                  aria-live="off"
-                >
-                  {formatoBs(subtotalDenominacion(d.valor, Number(cantidades[d.id] || 0)))}
-                </output>
-              </div>
-            ))}
-        </fieldset>
-      ))}
+    <div className="flex min-w-0 flex-col gap-3">
+      {GRUPOS.map((grupo) => {
+        const items = denominaciones.filter((d) => d.tipo === grupo.tipo);
+        if (items.length === 0) return null;
+        return (
+          <fieldset key={grupo.tipo} className="flex min-w-0 flex-col gap-2">
+            <legend className="etiqueta texto-secundario mb-1">{grupo.titulo}</legend>
+            <div
+              className={[
+                'grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2',
+                compacto ? '' : 'lg:grid-cols-3',
+              ].join(' ')}
+            >
+              {items.map((d) => {
+                const valorTexto = cantidades[d.id] ?? '';
+                const cantidadNum = Number(valorTexto || 0);
+                const subtotal = subtotalDenominacion(d.valor, cantidadNum);
+                const tieneValor = cantidadNum > 0;
+                return (
+                  <div
+                    key={d.id}
+                    className={[
+                      'flex items-end justify-between gap-2 border bg-[var(--bg)] px-2.5 py-2',
+                      tieneValor ? 'border-[var(--linf)]' : 'border-[var(--lin)]',
+                    ].join(' ')}
+                  >
+                    <div className="w-24 shrink-0">
+                      <CampoEntero
+                        etiqueta={d.etiqueta}
+                        valor={valorTexto}
+                        onCambio={(v) => onCambio(d.id, v.slice(0, MAX_DIGITOS))}
+                        maxLength={MAX_DIGITOS}
+                        disabled={disabled}
+                      />
+                    </div>
+                    <output
+                      className={[
+                        'cifras-md flex min-h-[44px] min-w-0 flex-1 items-center justify-end text-right tabular-nums',
+                        tieneValor ? 'text-[var(--txt)]' : 'text-[var(--sec)]',
+                      ].join(' ')}
+                      aria-label={`Subtotal de ${d.etiqueta}`}
+                      aria-live="off"
+                    >
+                      {formatoBs(subtotal)}
+                    </output>
+                  </div>
+                );
+              })}
+            </div>
+          </fieldset>
+        );
+      })}
     </div>
   );
 }
