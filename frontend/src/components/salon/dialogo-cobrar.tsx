@@ -21,6 +21,8 @@ import { useCuenta, useInvalidarOperacion, useMetodosPago } from '@/hooks/use-cu
 import { ErrorApiCliente } from '@/services/api';
 import { anularCuenta, cobrarCuenta } from '@/services/cuentas.service';
 import { nuevaClaveIdempotencia } from '@/utils/clave-idempotencia';
+import { BloqueDetalleTiempo } from '@/components/salon/bloque-detalle-tiempo';
+import type { PartidaEnCurso } from '@taco/shared';
 import { formatoBs } from '@/utils/formato';
 import { calcularPagos, pagoVacio, type PagoEditado } from '@/utils/pagos-cobro';
 
@@ -31,6 +33,8 @@ type Props = {
   cuentaId: string;
   /** Mesa, o «cuenta N.º …» si ya no está en ninguna */
   nombreMesa: string;
+  partida?: PartidaEnCurso | null;
+  desfaseMs?: number;
   onCerrar: () => void;
   onCobrado: (resultado: ResultadoCobro) => void;
   /** Solo si quien lo abrió puede haber desaparecido; si no, el foco vuelve solo */
@@ -40,7 +44,15 @@ type Props = {
 type DialogoInterno = { tipo: 'descuento'; item: { id: string; descripcion: string; subtotal: number } | null } | { tipo: 'anular' };
 
 /** Desglose y confirmación del cobro. Los importes vienen calculados del servidor. */
-export function DialogoCobrar({ cuentaId, nombreMesa, onCerrar, onCobrado, alDevolverFoco }: Props) {
+export function DialogoCobrar({
+  cuentaId,
+  nombreMesa,
+  partida,
+  desfaseMs = 0,
+  onCerrar,
+  onCobrado,
+  alDevolverFoco,
+}: Props) {
   const { usuario } = useSesion();
   const puede = (codigo: CodigoPermiso) => usuario.usuario.esPropietario || tienePermiso(usuario.permisos, codigo);
   const invalidar = useInvalidarOperacion();
@@ -204,6 +216,11 @@ export function DialogoCobrar({ cuentaId, nombreMesa, onCerrar, onCobrado, alDev
               <div className="flex flex-col gap-4 lg:flex-row lg:gap-0">
                 <div className="flex min-w-0 flex-1 flex-col gap-2.5 lg:border-r lg:border-[var(--lin)] lg:pr-5">
                   <span className="etiqueta text-[var(--sec)]">Resumen</span>
+                  <BloqueDetalleTiempo
+                    partida={partida}
+                    desfaseMs={desfaseMs}
+                    totalTiempo={detalle.totales.tiempo}
+                  />
                   <ul className="flex max-h-[28dvh] flex-col gap-1 overflow-y-auto text-sm">
                     {detalle.partidas.map((p) =>
                       p.monto > 0 ? (

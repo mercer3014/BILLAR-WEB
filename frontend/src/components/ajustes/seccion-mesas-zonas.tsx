@@ -11,6 +11,7 @@ import {
   type ZonaDetalle,
 } from '@taco/shared';
 import { Boton } from '@/components/ui/boton';
+import { BotonIcono } from '@/components/ui/boton-icono';
 import { CLASE_CONTROL_COMPACTO, CamposCompactos } from '@/components/ui/campo';
 import { CampoCodigo, CampoEntero, CampoTexto } from '@/components/ui/campos';
 import { Dialogo, avisar, confirmar } from '@/components/ui/dialogo';
@@ -257,8 +258,9 @@ export function SeccionMesasZonas() {
                   {m.tarifa ? ` · ${m.tarifa.nombre}` : ''} · {m.estado_fisico}
                 </p>
               </div>
-              <Boton
-                variante="fantasma"
+              <BotonIcono
+                icono="lapiz"
+                etiqueta={`Editar mesa ${m.nombre}`}
                 onClick={() => {
                   setMesaEditar(m);
                   setBorradorMesa({
@@ -269,9 +271,7 @@ export function SeccionMesasZonas() {
                   setVistaImagenMesa(null);
                   setErroresMesa({});
                 }}
-              >
-                Editar
-              </Boton>
+              />
             </li>
           ))}
           {mesas.length === 0 ? (

@@ -115,6 +115,22 @@ export function offsetServidorMs(ahoraServidorIso: string, recibidoEnMs: number)
  * Instante para calcular el cobro que se mantiene igual dentro de un mismo minuto cobrable:
  * jugando, el comienzo del minuto jugado en curso; en pausa (el tiempo no avanza), el minuto de reloj.
  */
+/** Milisegundos jugados sin pausas; se congela si hay una pausa abierta. */
+export function milisegundosJugados(partida: PartidaEnCurso, ahoraMs: number): number {
+  const inicio = Date.parse(partida.iniciaEn);
+  const pausaAbierta = partida.pausas.find((p) => !p.fin);
+  const finEfectivo = pausaAbierta ? Math.min(ahoraMs, Date.parse(pausaAbierta.inicio)) : ahoraMs;
+  const pausadoMs = partida.pausas.reduce(
+    (suma, p) => suma + (p.fin ? Date.parse(p.fin) - Date.parse(p.inicio) : 0),
+    0,
+  );
+  return Math.max(0, finEfectivo - inicio - pausadoMs);
+}
+
+export function segundosJugados(partida: PartidaEnCurso, ahoraMs: number): number {
+  return Math.floor(milisegundosJugados(partida, ahoraMs) / 1000);
+}
+
 export function instanteDeCalculo(partida: PartidaEnCurso, ahoraMs: number): number {
   const pausaAbierta = partida.pausas.find((p) => !p.fin);
   if (pausaAbierta) {

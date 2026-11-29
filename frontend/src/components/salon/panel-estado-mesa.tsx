@@ -4,8 +4,16 @@ import Image from 'next/image';
 import { calcularCobroTiempo, type MesaSalon } from '@taco/shared';
 import { Icono } from '@/components/ui/icono';
 import { Insignia } from '@/components/ui/insignia';
+import { BloqueDetalleTiempo } from '@/components/salon/bloque-detalle-tiempo';
 import { useAhoraServidor } from '@/hooks/use-ahora-servidor';
-import { descripcionMesa, entradaCalculoDesdePartida, imagenMesa, numeroInsignia } from '@/utils/salon-vista';
+import { useRelojVivo } from '@/hooks/use-reloj-vivo';
+import {
+  descripcionMesa,
+  entradaCalculoDesdePartida,
+  imagenMesa,
+  numeroInsignia,
+  segundosJugados,
+} from '@/utils/salon-vista';
 import { formatoBs, formatoCronometro, formatoDuracion } from '@/utils/formato';
 
 type Props = {
@@ -35,19 +43,31 @@ export function PanelEstadoMesa({
 }: Props) {
   const partida = mesa.partida;
   const ahora = useAhoraServidor(partida, desfaseMs);
+  const msVivo = useRelojVivo(desfaseMs, Boolean(partida));
   const pausada = mesa.estado === 'PAUSADA';
 
   let cronometro = '—';
+  let cronometroAcento = false;
   let avance = 0;
   let regla = '';
   let aviso = '';
 
   if (partida) {
     const r = calcularCobroTiempo(entradaCalculoDesdePartida(partida, ahora));
-    const segundos = r.minutosJugados * 60;
-    cronometro = formatoCronometro(segundos);
+    const segundos = segundosJugados(partida, msVivo);
+    const contratados = partida.minutosContratados ?? 0;
+    const enFijo = partida.modalidad !== 'LIBRE' && contratados > 0;
+    if (enFijo && !r.excedeContratado) {
+      cronometro = `Quedan ${formatoCronometro(Math.max(0, contratados * 60 - segundos))}`;
+    } else if (enFijo && r.excedeContratado) {
+      cronometro = `Extra ${formatoCronometro(Math.max(0, segundos - contratados * 60))}`;
+      cronometroAcento = true;
+    } else {
+      cronometro = formatoCronometro(segundos);
+    }
     const bloque = partida.tarifaAplicada.minutosBloque || 15;
-    avance = bloque > 0 ? Math.min(1, (r.minutosJugados % bloque) / bloque) : 0;
+    const minutosReales = segundos / 60;
+    avance = bloque > 0 ? Math.min(1, (minutosReales % bloque) / bloque) : 0;
     const t = partida.tarifaAplicada;
     const precio =
       t.franjas[0]?.precioHora != null ? `${formatoBs(t.franjas[0].precioHora)}/h` : '—';
@@ -81,14 +101,19 @@ export function PanelEstadoMesa({
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-5 py-4">
-        <p className="cifras-xl text-center">{cronometro}</p>
+        <p className={['cifras-xl text-center', cronometroAcento ? 'texto-acento' : ''].join(' ')}>{cronometro}</p>
         {partida ? (
           <div className="flex h-2.5 overflow-hidden bg-[var(--ele)]" aria-hidden>
-            <div className="h-full bg-[var(--txt)]" style={{ width: `${Math.round(avance * 100)}%` }} />
+            <div
+              className="barra-bloque-tiempo h-full bg-[var(--txt)]"
+              style={{ width: `${Math.round(avance * 100)}%` }}
+            />
           </div>
         ) : null}
 
         {regla ? <BloqueRegla texto={regla} /> : null}
+
+        <BloqueDetalleTiempo partida={partida} desfaseMs={desfaseMs} />
 
         {aviso ? (
           <div className="flex gap-2 border-2 border-[var(--excedida)] bg-[rgba(255,107,0,0.12)] px-3 py-2.5 text-sm">
@@ -156,7 +181,12 @@ function BotonAccion({
       type="button"
       title={title}
       disabled={disabled}
-      className="flex min-h-[66px] flex-col items-center justify-center gap-1.5 border border-[var(--linf)] bg-[var(--bg)] text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-45"
+      className={[
+        'btn-chip-catalogo flex min-h-[66px] flex-col items-center justify-center gap-1.5',
+        'border border-[var(--linf)] bg-[var(--bg)] text-sm font-semibold',
+        'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pano)]',
+        'disabled:cursor-not-allowed disabled:opacity-45',
+      ].join(' ')}
       onClick={onClick}
     >
       <Icono nombre={icono} tamano={22} />

@@ -100,10 +100,18 @@ export function PantallaDetalleMesa({ mesaId }: Props) {
 
   const agregarProducto = (producto: ProductoCatalogo) => {
     if (!cuentaId) return;
-    void ejecutar('No se agregó', async () => {
-      const detalle = await agregarItem(cuentaId, { productoId: producto.id, cantidad: 1 });
-      queryClient.setQueryData([...CLAVE_CUENTA, cuentaId], detalle);
-    });
+    void (async () => {
+      try {
+        const detalle = await agregarItem(cuentaId, { productoId: producto.id, cantidad: 1 });
+        queryClient.setQueryData([...CLAVE_CUENTA, cuentaId], detalle);
+        invalidar();
+      } catch (err) {
+        await avisar({
+          titulo: 'No se agregó',
+          mensaje: err instanceof Error ? err.message : 'Intenta de nuevo.',
+        });
+      }
+    })();
   };
 
   const sumarItem = (item: ItemCuentaDetalle) => {
@@ -210,6 +218,7 @@ export function PantallaDetalleMesa({ mesaId }: Props) {
         <PanelResponsive visible={pestaña === 'cuenta'} className="lg:flex lg:flex-1">
           <PanelCuentaMesa
             mesa={mesa}
+            desfaseMs={desfaseMs}
             detalle={detalle}
             puedeAnular={puede('cuentas.anular_item')}
             enviando={enviando}
@@ -242,6 +251,8 @@ export function PantallaDetalleMesa({ mesaId }: Props) {
         <DialogoCobrar
           cuentaId={dialogo.cuentaId ?? cuentaId}
           nombreMesa={dialogo.etiqueta ?? mesa.nombre}
+          partida={mesa.partida}
+          desfaseMs={desfaseMs}
           onCerrar={() => setDialogo(null)}
           onCobrado={(resultado) => setDialogo({ tipo: 'cobrado', resultado })}
         />

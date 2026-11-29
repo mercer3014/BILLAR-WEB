@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Boton } from '@/components/ui/boton';
+import { Icono } from '@/components/ui/icono';
 import { avisar } from '@/components/ui/dialogo';
 
 type Props = {
@@ -9,14 +10,6 @@ type Props = {
   etiqueta?: string;
   className?: string;
 };
-
-function IconoDescarga() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden>
-      <path d="M12 3v12M7 10l5 5 5-5M4 20h16" />
-    </svg>
-  );
-}
 
 export function BotonExportarExcel({ onExportar, etiqueta = 'Exportar a Excel', className }: Props) {
   const [generando, setGenerando] = useState(false);
@@ -35,6 +28,8 @@ export function BotonExportarExcel({ onExportar, etiqueta = 'Exportar a Excel', 
     }
   };
 
+  const texto = generando ? 'Generando…' : 'Exportar';
+
   return (
     <Boton
       variante="secundario"
@@ -44,10 +39,9 @@ export function BotonExportarExcel({ onExportar, etiqueta = 'Exportar a Excel', 
       aria-label={etiqueta}
       title={etiqueta}
     >
-      <span className="inline-flex items-center gap-1.5">
-        <IconoDescarga />
-        <span className="sr-only sm:not-sr-only sm:inline">{generando ? 'Generando…' : etiqueta}</span>
-        <span className="sm:sr-only">{generando ? 'Generando…' : 'Excel'}</span>
+      <span className="inline-flex min-h-[44px] items-center gap-1.5">
+        <Icono nombre="excel" tamano={20} aria-hidden />
+        <span className="hidden sm:inline">{texto}</span>
       </span>
     </Boton>
   );

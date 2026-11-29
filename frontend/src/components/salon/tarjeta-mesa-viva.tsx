@@ -5,6 +5,7 @@ import type { MesaSalon } from '@taco/shared';
 import type { AlAccionarMesa, PermisosMesa } from '@/components/salon/acciones-mesa';
 import { TarjetaMesa } from '@/components/salon/tarjeta-mesa';
 import { useAhoraServidor } from '@/hooks/use-ahora-servidor';
+import { useRelojVivo } from '@/hooks/use-reloj-vivo';
 
 /**
  * Tarjeta de mesa memorizada con su propio reloj: la pantalla no se redibuja con el paso del tiempo,
@@ -24,5 +25,15 @@ export const TarjetaMesaViva = memo(function TarjetaMesaViva({
   onAccion: AlAccionarMesa;
 }) {
   const ahora = useAhoraServidor(mesa.partida, desfaseMs);
-  return <TarjetaMesa mesa={mesa} ahora={ahora} permisos={permisos} ocupado={ocupado} onAccion={onAccion} />;
+  const ahoraMsVivo = useRelojVivo(desfaseMs, Boolean(mesa.partida));
+  return (
+    <TarjetaMesa
+      mesa={mesa}
+      ahora={ahora}
+      ahoraMsVivo={mesa.partida ? ahoraMsVivo : undefined}
+      permisos={permisos}
+      ocupado={ocupado}
+      onAccion={onAccion}
+    />
+  );
 });

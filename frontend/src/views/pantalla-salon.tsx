@@ -233,6 +233,8 @@ export function PantallaSalon() {
         key={dialogo.cuentaId}
         cuentaId={dialogo.cuentaId}
         nombreMesa={dialogo.nombreMesa}
+        partida={mesas.find((m) => cuentaDeMesa(m) === dialogo.cuentaId)?.partida ?? null}
+        desfaseMs={desfaseMs}
         onCerrar={cerrarDialogo}
         onCobrado={(resultado) => setDialogo({ tipo: 'cobrado', nombreMesa: dialogo.nombreMesa, resultado })}
         alDevolverFoco={devolverFoco}

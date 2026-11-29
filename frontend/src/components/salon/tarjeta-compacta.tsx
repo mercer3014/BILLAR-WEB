@@ -95,7 +95,7 @@ export const TarjetaCompacta = memo(function TarjetaCompacta({
       data-mesa={mesa.id}
       className={[
         'relative flex min-h-[88px] min-w-0 flex-1 flex-col overflow-hidden rounded-[var(--radio-chico)] border border-[var(--lin)] bg-[var(--sup)]',
-        abrible ? 'hover:border-[var(--txt)]' : '',
+        abrible ? 'transition-[border-color] duration-150 hover:border-[var(--txt)]' : '',
       ].join(' ')}
       style={{ ['--c' as string]: colorEstado[mesa.estado] }}
     >

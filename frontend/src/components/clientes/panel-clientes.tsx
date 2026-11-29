@@ -5,6 +5,7 @@ import type { ClienteDetalle, EstadoCuentaCliente } from '@taco/shared';
 import { DialogoCliente } from '@/components/clientes/dialogo-cliente';
 import { DialogoCobrarFiado } from '@/components/clientes/dialogo-cobrar-fiado';
 import { Boton } from '@/components/ui/boton';
+import { BotonIcono } from '@/components/ui/boton-icono';
 import { CampoTexto } from '@/components/ui/campos';
 import { Chip } from '@/components/ui/chip';
 import { avisar, confirmar } from '@/components/ui/dialogo';
@@ -380,13 +381,15 @@ function FichaClienteDetalle({
             </div>
           </div>
           {puedeEditar ? (
-            <div className="flex shrink-0 gap-1">
-              <Boton variante="secundario" className="!px-3" onClick={onEditar} aria-label={`Editar ${cliente.nombre}`}>
-                Editar
-              </Boton>
-              <Boton variante="fantasma" className="!px-2.5" onClick={onEliminar} disabled={eliminando}>
-                Eliminar
-              </Boton>
+            <div className="flex shrink-0 gap-0.5">
+              <BotonIcono icono="lapiz" etiqueta={`Editar ${cliente.nombre}`} onClick={onEditar} />
+              <BotonIcono
+                icono="basurero"
+                etiqueta={`Eliminar ${cliente.nombre}`}
+                peligro
+                disabled={eliminando}
+                onClick={onEliminar}
+              />
             </div>
           ) : null}
         </div>

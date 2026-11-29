@@ -2,6 +2,7 @@
 
 import { formatoHora } from '@/utils/fecha';
 import Image from 'next/image';
+import { useEffect, useRef, useState } from 'react';
 import { calcularCobroTiempo, type MesaSalon } from '@taco/shared';
 import { cuentaDeMesa, puedeAbrirse, type AlAccionarMesa, type PermisosMesa } from '@/components/salon/acciones-mesa';
 import { Chip } from '@/components/ui/chip';
@@ -14,6 +15,7 @@ import {
   estadoMesaUi,
   imagenMesa,
   numeroInsignia,
+  segundosJugados,
 } from '@/utils/salon-vista';
 
 const colorEstado: Record<MesaSalon['estado'], string> = {
@@ -26,8 +28,11 @@ const colorEstado: Record<MesaSalon['estado'], string> = {
   MANTENIMIENTO: 'var(--sec)',
 };
 
-const CLASES_BOTON_FOTO =
-  'flex h-9 min-w-9 items-center justify-center border border-[var(--linf)] bg-[var(--bg)] text-[var(--txt)] disabled:cursor-not-allowed disabled:opacity-50';
+const CLASES_BOTON_FOTO = [
+  'flex h-9 min-w-9 items-center justify-center border border-[var(--linf)] bg-[var(--bg)] text-[var(--txt)]',
+  'transition-[color,background-color,border-color,transform] duration-150 hover:border-[var(--txt)] hover:bg-[var(--ele)]',
+  'active:scale-[0.97] motion-reduce:active:scale-100 disabled:cursor-not-allowed disabled:opacity-50',
+].join(' ');
 
 const CLASES_BOTON_ACCION_FOTO =
   'flex h-9 min-h-9 flex-1 items-center justify-center gap-1.5 text-[13px] font-bold';
@@ -43,6 +48,8 @@ const ESTADOS_CHIP = new Set<MesaSalon['estado']>([
 type PropsTarjetaMesa = {
   mesa: MesaSalon;
   ahora: Date;
+  /** Reloj con segundos reales; si no viene, se usa `ahora`. */
+  ahoraMsVivo?: number;
   destacada?: boolean;
   permisos: PermisosMesa;
   /** Hay una pausa o reanudación en camino para esta mesa */
@@ -50,7 +57,8 @@ type PropsTarjetaMesa = {
   onAccion: AlAccionarMesa;
 };
 
-export function TarjetaMesa({ mesa, ahora, destacada, permisos, ocupado, onAccion }: PropsTarjetaMesa) {
+export function TarjetaMesa({ mesa, ahora, ahoraMsVivo, destacada, permisos, ocupado, onAccion }: PropsTarjetaMesa) {
+  const msVivo = ahoraMsVivo ?? ahora.getTime();
   const estadoUi = estadoMesaUi(mesa.estado);
   const abrible = puedeAbrirse(mesa, permisos);
   const conCuenta = cuentaDeMesa(mesa) !== null;
@@ -75,8 +83,18 @@ export function TarjetaMesa({ mesa, ahora, destacada, permisos, ocupado, onAccio
     const entrada = entradaCalculoDesdePartida(mesa.partida, ahora);
     const r = calcularCobroTiempo(entrada);
     const total = Math.max(0, r.monto + mesa.partida.consumo - (mesa.partida.descuento ?? 0));
-    const segundos = r.minutosJugados * 60;
-    cronometro = formatoCronometro(segundos);
+    const segundos = segundosJugados(mesa.partida, msVivo);
+    const contratados = mesa.partida.minutosContratados ?? 0;
+    const enFijo = mesa.partida.modalidad !== 'LIBRE' && contratados > 0;
+    if (enFijo && !r.excedeContratado) {
+      const restantes = Math.max(0, contratados * 60 - segundos);
+      cronometro = `Quedan ${formatoCronometro(restantes)}`;
+    } else if (enFijo && r.excedeContratado) {
+      const extraSeg = Math.max(0, segundos - contratados * 60);
+      cronometro = `Extra ${formatoCronometro(extraSeg)}`;
+    } else {
+      cronometro = formatoCronometro(segundos);
+    }
     montoTexto = formatoBs(total);
     if (mesa.estado === 'EXCEDIDA') {
       textoChip = r.minutosExcedidos > 0 ? `+${r.minutosExcedidos} MIN` : '+MIN';
@@ -122,18 +140,31 @@ export function TarjetaMesa({ mesa, ahora, destacada, permisos, ocupado, onAccio
   const pausada = mesa.estado === 'PAUSADA';
   let avanceBloque = 0;
   if (mesa.partida && mesa.estado !== 'LIBRE' && mesa.estado !== 'RESERVADA') {
-    const entrada = entradaCalculoDesdePartida(mesa.partida, ahora);
-    const r = calcularCobroTiempo(entrada);
     const bloque = mesa.partida.tarifaAplicada.minutosBloque || 15;
-    avanceBloque = bloque > 0 ? Math.min(1, (r.minutosJugados % bloque) / bloque) : 0;
+    const segundos = segundosJugados(mesa.partida, msVivo);
+    const minutosReales = segundos / 60;
+    avanceBloque = bloque > 0 ? Math.min(1, (minutosReales % bloque) / bloque) : 0;
   }
+
+  const tituloTarjeta = abrible
+    ? mesa.partida
+      ? `Ver consumo de ${mesa.nombre}`
+      : `Abrir ${mesa.nombre}`
+    : descripcionTarjeta;
+
+  const cronometroExcedido = Boolean(
+    mesa.partida?.modalidad !== 'LIBRE' &&
+      (mesa.partida?.minutosContratados ?? 0) > 0 &&
+      mesa.estado === 'EXCEDIDA',
+  );
 
   return (
     <article
       data-mesa={mesa.id}
-      title={descripcionTarjeta}
+      title={tituloTarjeta}
       className={[
         'tarjeta-mesa relative flex h-full flex-col overflow-hidden rounded-[var(--radio-chico)] border border-[var(--lin)] bg-[var(--sup)]',
+        'transition-[border-color,box-shadow] duration-150',
         destacada ? 'bg-[var(--ele)] outline outline-2 -outline-offset-1 outline-[var(--txt)]' : '',
         abrible ? 'hover:border-[var(--txt)]' : '',
         'min-[1920px]:text-lg',
@@ -249,7 +280,10 @@ export function TarjetaMesa({ mesa, ahora, destacada, permisos, ocupado, onAccio
         </div>
         {mesa.partida && mesa.estado !== 'LIBRE' && mesa.estado !== 'RESERVADA' ? (
           <div className="h-1 overflow-hidden bg-[var(--ele)]" aria-hidden>
-            <div className="h-full bg-[var(--txt)]" style={{ width: `${Math.round(avanceBloque * 100)}%` }} />
+            <div
+              className="barra-bloque-tiempo h-full bg-[var(--txt)]"
+              style={{ width: `${Math.round(avanceBloque * 100)}%` }}
+            />
           </div>
         ) : (
           <div className="h-1 bg-[var(--ele)]" aria-hidden />
@@ -260,19 +294,18 @@ export function TarjetaMesa({ mesa, ahora, destacada, permisos, ocupado, onAccio
               'cifra-cronometro cifras-md',
               mesa.estado === 'LIBRE' || mesa.estado === 'RESERVADA' || mesa.estado === 'PAUSADA'
                 ? 'text-[var(--sec)]'
-                : '',
+                : cronometroExcedido
+                  ? 'texto-acento'
+                  : '',
             ].join(' ')}
           >
             {cronometro}
           </span>
-          <span
-            className={[
-              'cifra-monto cifras-md',
-              mesa.estado === 'EXCEDIDA' ? 'texto-acento' : mesa.estado === 'LIBRE' ? 'text-[var(--sec)]' : '',
-            ].join(' ')}
-          >
-            {montoTexto}
-          </span>
+          <MontoVivo
+            texto={montoTexto}
+            destacar={mesa.estado === 'EXCEDIDA'}
+            apagado={mesa.estado === 'LIBRE'}
+          />
         </div>
         <p
           className={[
@@ -293,5 +326,38 @@ export function TarjetaMesa({ mesa, ahora, destacada, permisos, ocupado, onAccio
         />
       ) : null}
     </article>
+  );
+}
+
+function MontoVivo({
+  texto,
+  destacar,
+  apagado,
+}: {
+  texto: string;
+  destacar?: boolean;
+  apagado?: boolean;
+}) {
+  const prev = useRef(texto);
+  const [destello, setDestello] = useState(false);
+  useEffect(() => {
+    if (prev.current !== texto) {
+      prev.current = texto;
+      setDestello(true);
+      const id = window.setTimeout(() => setDestello(false), 450);
+      return () => window.clearTimeout(id);
+    }
+  }, [texto]);
+  return (
+    <span
+      className={[
+        'cifra-monto cifras-md',
+        destacar ? 'texto-acento' : apagado ? 'text-[var(--sec)]' : '',
+        destello ? 'monto-destello' : '',
+      ].join(' ')}
+      aria-live="polite"
+    >
+      {texto}
+    </span>
   );
 }

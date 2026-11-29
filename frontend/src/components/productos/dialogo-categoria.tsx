@@ -3,6 +3,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { guardarCategoriaSchema, type CategoriaProductoApi } from '@taco/shared';
 import { Boton } from '@/components/ui/boton';
+import { BotonIcono } from '@/components/ui/boton-icono';
 import { CampoEntero, CampoTexto } from '@/components/ui/campos';
 import { Dialogo, avisar, confirmar } from '@/components/ui/dialogo';
 import { useInvalidarInventario } from '@/hooks/use-inventario';
@@ -134,27 +135,17 @@ export function DialogoCategoria({ categorias, onCerrar }: Props) {
               <strong className="font-semibold">{c.nombre}</strong>
               <span className="ml-1.5 text-xs text-[var(--sec)]">#{c.orden}</span>
             </span>
-            <span className="flex shrink-0 gap-1">
-              <Boton
-                variante="secundario"
-                className="!min-h-[34px] !px-2.5 text-xs [@media(pointer:coarse)]:!min-h-[44px]"
-                aria-label={`Editar categoría ${c.nombre}`}
+            <span className="flex shrink-0 gap-0.5">
+              <BotonIcono
+                icono="lapiz"
+                etiqueta={`Editar categoría ${c.nombre}`}
                 onClick={() => {
                   setEditando(c);
                   setNombre(c.nombre);
                   setOrden(String(c.orden));
                 }}
-              >
-                Editar
-              </Boton>
-              <Boton
-                variante="fantasma"
-                className="!min-h-[34px] !px-2 text-xs [@media(pointer:coarse)]:!min-h-[44px]"
-                aria-label={`Eliminar categoría ${c.nombre}`}
-                onClick={() => void quitar(c)}
-              >
-                Eliminar
-              </Boton>
+              />
+              <BotonIcono icono="basurero" etiqueta={`Eliminar categoría ${c.nombre}`} peligro onClick={() => void quitar(c)} />
             </span>
           </li>
         ))}
