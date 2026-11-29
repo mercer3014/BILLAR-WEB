@@ -110,14 +110,12 @@ export function PanelCuentaMesa({
               {puedeAnular ? (
                 <button
                   type="button"
-                  className="flex h-9 w-9 shrink-0 items-center justify-center text-[var(--sec)]"
+                  className="flex h-11 w-11 min-h-[44px] min-w-[44px] shrink-0 items-center justify-center text-[var(--sec)]"
                   disabled={enviando}
-                  aria-label={`Anular ${item.descripcion}`}
+                  aria-label={`Quitar ${item.descripcion}`}
                   onClick={() => onAnular(item)}
                 >
-                  <span aria-hidden className="text-lg leading-none">
-                    ×
-                  </span>
+                  <Icono nombre="basurero" tamano={18} aria-hidden />
                 </button>
               ) : null}
             </li>

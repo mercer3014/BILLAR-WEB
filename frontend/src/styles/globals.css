@@ -92,8 +92,7 @@
 /* Grilla del salón: una columna en teléfono; sin desborde horizontal */
 .salon-grilla {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
-  /* Filas a la altura de su contenido: la grilla no se estira para llenar la pantalla */
-  grid-auto-rows: max-content;
+  grid-auto-rows: 1fr;
   align-content: start;
 }
 
@@ -109,7 +108,7 @@
 }
 
 /*
- * Badge EN VIVO sobre la foto: texto claro fijo en los dos temas. El color del estado queda en el punto.
+ * Badge EN USO sobre la foto: texto claro fijo en los dos temas. El color del estado queda en el punto.
  * Se corrige desde aquí porque tarjeta-mesa.tsx pone el color en línea (de ahí el !important);
  * al rehacer la tarjeta, mover esto a su marcado.
  */
@@ -282,8 +281,23 @@
   animation: pulso-estado-mesa 0.6s ease 1;
 }
 
+@keyframes girar-tema {
+  from {
+    opacity: 0;
+    transform: rotate(-40deg) scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tarjeta-mesa[data-transicion='1'] .franja-estado {
     animation: none;
+  }
+
+  .motion-safe\:animate-\[girar-tema_0\.25s_ease-out\] {
+    animation: none !important;
   }
 }

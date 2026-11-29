@@ -67,7 +67,7 @@ export function PanelEstadoMesa({
   const puedeExtender = Boolean(partida?.modalidad === 'FIJO' && partida.minutosContratados != null);
 
   return (
-    <section className="flex min-h-0 w-full shrink-0 flex-col lg:w-[min(340px,100%)]">
+    <section className="flex min-h-0 w-full shrink-0 flex-col border-[var(--lin)] bg-[var(--sup)] lg:min-h-0 lg:w-[min(340px,100%)] lg:flex-1 lg:overflow-hidden lg:border-l">
       <div className="relative h-[120px] bg-[var(--ele)]" style={{ backgroundColor: mesa.colorInsignia || undefined }}>
         <Image src={imagenMesa(mesa)} alt="" fill sizes="340px" className="object-cover" />
         <div className="absolute inset-0 bg-[rgba(0,0,0,0.45)]" />
@@ -80,7 +80,7 @@ export function PanelEstadoMesa({
         </div>
       </div>
 
-      <div className="flex flex-col gap-3 px-5 py-4">
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-5 py-4">
         <p className="cifras-xl text-center">{cronometro}</p>
         {partida ? (
           <div className="flex h-2.5 overflow-hidden bg-[var(--ele)]" aria-hidden>
