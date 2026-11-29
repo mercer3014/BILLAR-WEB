@@ -33,6 +33,8 @@ const CLASES_CAJA = [
 const CLASES_CONTENIDO = `${CLASES_CAJA} w-[min(100%-2rem,28rem)]`;
 /** Para listas (productos, detalle de cobro) */
 const CLASES_CONTENIDO_AMPLIO = `${CLASES_CAJA} w-[min(100%-2rem,36rem)]`;
+/** Cobro en dos columnas (prototipo s6) */
+const CLASES_CONTENIDO_EXTRA = `${CLASES_CAJA} w-[min(100%-2rem,52rem)]`;
 
 const ColaDialogo = createContext<{
   encolar: (s: Solicitud) => void;
@@ -151,6 +153,7 @@ export function Dialogo({
   children,
   alDevolverFoco,
   amplio = false,
+  extraAncho = false,
 }: {
   abierto: boolean;
   titulo: string;
@@ -162,13 +165,16 @@ export function Dialogo({
   /** Para devolver el foco a un control concreto al cerrar (si quien abrió ya no existe) */
   alDevolverFoco?: () => void;
   amplio?: boolean;
+  /** Diálogo ancho (cobro de mesa) */
+  extraAncho?: boolean;
 }) {
+  const ancho = extraAncho ? CLASES_CONTENIDO_EXTRA : amplio ? CLASES_CONTENIDO_AMPLIO : CLASES_CONTENIDO;
   return (
     <Dialog.Root open={abierto} onOpenChange={(o) => !o && onCerrar()}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-[rgba(0,0,0,0.72)]" />
         <Dialog.Content
-          className={amplio ? CLASES_CONTENIDO_AMPLIO : CLASES_CONTENIDO}
+          className={ancho}
           onCloseAutoFocus={(e) => {
             if (!alDevolverFoco) return;
             e.preventDefault();

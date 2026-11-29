@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../database/prisma.service.js';
-import { Prisma, type EstadoReserva, type EstadoSesionMesa } from '../generated/prisma/client.js';
+import { Prisma, type EstadoReserva, type EstadoSesionMesa, type ModalidadTiempo } from '../generated/prisma/client.js';
 
 const seleccionCuenta = {
   id: true,
@@ -166,6 +166,8 @@ export interface SesionResumen {
   cuenta_id: string;
   mesa_id: string;
   estado: EstadoSesionMesa;
+  modalidad: ModalidadTiempo;
+  minutos_contratados: number | null;
 }
 
 export interface MetodoPagoFila {
@@ -549,7 +551,14 @@ function operaciones(tx: Prisma.TransactionClient, sucursalId: string): Operacio
     buscarSesion(sesionId) {
       return tx.sesionMesa.findFirst({
         where: { id: sesionId, sucursal_id: sucursalId },
-        select: { id: true, cuenta_id: true, mesa_id: true, estado: true },
+        select: {
+          id: true,
+          cuenta_id: true,
+          mesa_id: true,
+          estado: true,
+          modalidad: true,
+          minutos_contratados: true,
+        },
       });
     },
 

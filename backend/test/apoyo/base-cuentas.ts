@@ -254,7 +254,16 @@ function operaciones(base: Base): OperacionesCuenta {
         .reduce((suma, c) => suma.plus(c.saldo), dec(0)),
     buscarSesion: async (sesionId: string) => {
       const s = base.sesiones.find((x) => x.id === sesionId);
-      return s ? { id: s.id, cuenta_id: s.cuenta_id, mesa_id: s.mesa_id, estado: s.estado } : null;
+      return s
+        ? {
+            id: s.id,
+            cuenta_id: s.cuenta_id,
+            mesa_id: s.mesa_id,
+            estado: s.estado,
+            modalidad: s.modalidad,
+            minutos_contratados: s.minutos_contratados,
+          }
+        : null;
     },
     cambiarEstadoSesion: async (sesionId: string, desde: string, hacia: string) => {
       const s = base.sesiones.find((x) => x.id === sesionId && x.estado === desde);
