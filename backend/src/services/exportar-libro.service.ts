@@ -4,6 +4,29 @@ import { neutralizarTextoExcel } from '@taco/shared';
 const TIPO_XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const FORMATO_BS = '#,##0.00';
 const FORMATO_FECHA = 'dd/mm/yyyy';
+const ZONA_EXCEL = 'America/La_Paz';
+
+const formateadores = new Map<string, Intl.DateTimeFormat>();
+
+/** Date cuyos campos UTC son la hora local de la zona (lo que Excel debe mostrar). */
+export function horaDePared(fecha: Date, zona: string): Date {
+  let f = formateadores.get(zona);
+  if (!f) {
+    f = new Intl.DateTimeFormat('en-US', {
+      timeZone: zona,
+      hourCycle: 'h23',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    });
+    formateadores.set(zona, f);
+  }
+  const p = Object.fromEntries(f.formatToParts(fecha).map((x) => [x.type, x.value]));
+  return new Date(Date.UTC(+p.year!, +p.month! - 1, +p.day!, +p.hour!, +p.minute!, +p.second!));
+}
 const FORMATO_FECHA_HORA = 'dd/mm/yyyy hh:mm';
 
 export interface MetaExportacion {
@@ -69,7 +92,9 @@ export class LibroExportacion {
   celdaFecha(fila: number, col: number, valor: Date | null | undefined, conHora = false): void {
     if (!valor) return;
     const celda = this.hoja.getRow(fila).getCell(col);
-    celda.value = valor;
+    // Excel no tiene zona horaria: se escribe la hora de pared de La Paz (si no, después
+    // de las 20:00 la fecha saldría como el día siguiente, en UTC)
+    celda.value = horaDePared(valor, ZONA_EXCEL);
     celda.numFmt = conHora ? FORMATO_FECHA_HORA : FORMATO_FECHA;
   }
 
