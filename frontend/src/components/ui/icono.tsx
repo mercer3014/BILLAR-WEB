@@ -25,6 +25,7 @@ export type NombreIcono =
   | 'mover'
   | 'cobrar'
   | 'borrar-pin'
+  | 'basurero'
   | 'ojo'
   | 'ojo-tachado'
   | 'correo'
@@ -214,6 +215,15 @@ export function Icono({
           <>
             <path d="M22 4H8L2 12l6 8h14z" />
             <path className={a || 'stroke-[var(--neon)]'} d="M12 9l6 6M18 9l-6 6" />
+          </>
+        );
+      case 'basurero':
+        return (
+          <>
+            <path d="M4 7h16" />
+            <path d="M9 7V5h6v2" />
+            <path d="M6 7l1 14h10l1-14" />
+            <path className={a} d="M10 11v6M14 11v6" />
           </>
         );
       case 'ojo':

@@ -32,6 +32,14 @@ const CLASES_BOTON_FOTO =
 const CLASES_BOTON_ACCION_FOTO =
   'flex h-9 min-h-9 flex-1 items-center justify-center gap-1.5 text-[13px] font-bold';
 
+const ESTADOS_CHIP = new Set<MesaSalon['estado']>([
+  'EXCEDIDA',
+  'PAUSADA',
+  'RESERVADA',
+  'INACTIVA',
+  'MANTENIMIENTO',
+]);
+
 type PropsTarjetaMesa = {
   mesa: MesaSalon;
   ahora: Date;
@@ -46,15 +54,18 @@ export function TarjetaMesa({ mesa, ahora, destacada, permisos, ocupado, onAccio
   const estadoUi = estadoMesaUi(mesa.estado);
   const abrible = puedeAbrirse(mesa, permisos);
   const conCuenta = cuentaDeMesa(mesa) !== null;
-  let cronometro = '— : —';
+  const descripcionTarjeta = mesa.descripcion ?? descripcionMesa(mesa);
+  const etiquetaAccesible = `${mesa.nombre}. ${descripcionTarjeta}`;
+
+  let cronometro = '';
   let montoTexto = '';
   let pie = '';
   let textoChip: string | undefined;
 
   if (mesa.estado === 'LIBRE') {
+    cronometro = 'Libre';
     const ph = mesa.precioHoraActual;
     montoTexto = ph != null ? `${formatoBs(ph)}/h` : '—';
-    if (abrible) pie = mesa.tipo.cobraTiempo ? 'Toca para abrir' : 'Toca para abrir cuenta';
   } else if (mesa.estado === 'RESERVADA' && mesa.reserva) {
     const inicio = new Date(mesa.reserva.iniciaEn);
     cronometro = formatoHora(inicio);
@@ -72,27 +83,37 @@ export function TarjetaMesa({ mesa, ahora, destacada, permisos, ocupado, onAccio
     }
     if (mesa.estado === 'PAUSADA') {
       const pausaMin = Math.max(1, Math.floor(r.minutosJugados));
-      pie = `Pausa · ${pausaMin} min`;
+      pie = `En pausa · ${pausaMin} min`;
     } else if (r.proximoCambio) {
       const { minutosFaltantes, montoSiguiente } = r.proximoCambio;
-      pie = `en ${minutosFaltantes} min → ${formatoBs(montoSiguiente)}`;
+      const aumento = Math.max(0, montoSiguiente - r.monto);
+      if (aumento > 0) {
+        pie = `+${formatoBs(aumento)} en ${minutosFaltantes} min`;
+      }
     } else if (mesa.estado === 'EXCEDIDA' && r.minutosExcedidos > 0) {
       pie = `Fijo vencido · ${formatoBs(r.monto)}`;
     } else if (mesa.partida.cliente) {
       pie = mesa.partida.cliente;
     }
   } else if (mesa.cuentaAbierta) {
+    cronometro = 'En uso';
     montoTexto = formatoBs(Math.max(0, mesa.cuentaAbierta.consumo - (mesa.cuentaAbierta.descuento ?? 0)));
     pie = 'Solo consumo';
   } else if (mesa.precioHoraActual != null) {
+    cronometro = 'Libre';
     montoTexto = `${formatoBs(mesa.precioHoraActual)}/h`;
   }
+
   if (mesa.estado === 'INACTIVA') textoChip = 'INACTIVA';
   if (mesa.estado === 'MANTENIMIENTO') textoChip = 'MANT.';
 
-  const enVivo =
+  const mostrarChip = ESTADOS_CHIP.has(mesa.estado) || Boolean(textoChip);
+
+  const enUso =
     mesa.partida !== null &&
     (mesa.estado === 'OCUPADA' || mesa.estado === 'EXCEDIDA' || mesa.estado === 'PAUSADA');
+
+  const etiquetaFoto = mesa.estado === 'PAUSADA' ? 'EN PAUSA' : 'EN USO';
 
   const oscurecerFoto =
     mesa.estado === 'OCUPADA' || mesa.estado === 'EXCEDIDA' || mesa.estado === 'PAUSADA';
@@ -110,8 +131,9 @@ export function TarjetaMesa({ mesa, ahora, destacada, permisos, ocupado, onAccio
   return (
     <article
       data-mesa={mesa.id}
+      title={descripcionTarjeta}
       className={[
-        'tarjeta-mesa relative flex flex-col overflow-hidden rounded-[var(--radio-chico)] border border-[var(--lin)] bg-[var(--sup)]',
+        'tarjeta-mesa relative flex h-full flex-col overflow-hidden rounded-[var(--radio-chico)] border border-[var(--lin)] bg-[var(--sup)]',
         destacada ? 'bg-[var(--ele)] outline outline-2 -outline-offset-1 outline-[var(--txt)]' : '',
         abrible ? 'hover:border-[var(--txt)]' : '',
         'min-[1920px]:text-lg',
@@ -130,17 +152,16 @@ export function TarjetaMesa({ mesa, ahora, destacada, permisos, ocupado, onAccio
         {oscurecerFoto ? (
           <div className="pointer-events-none absolute inset-0 bg-[rgba(0,0,0,0.35)]" aria-hidden />
         ) : null}
-        {enVivo ? (
+        {enUso ? (
           <div
             className="absolute right-2.5 top-2.5 z-[1] flex items-center gap-1.5 bg-[rgba(0,0,0,0.7)] px-1.5 py-0.5 text-[10px] font-bold tracking-[0.08em]"
             style={{ color: 'var(--c)' }}
           >
-            <i className="h-[7px] w-[7px] rounded-full bg-[var(--c)] not-italic" />
-            EN VIVO
+            <i className="h-[7px] w-[7px] rounded-full bg-[var(--c)] not-italic" aria-hidden />
+            {etiquetaFoto}
           </div>
         ) : null}
         {mesa.partida && permisos.abrir ? (
-          // En tarjetas angostas quedan solo los íconos, para no tapar «EN VIVO»
           <div className="absolute left-2 top-2 z-[1] flex gap-1.5">
             <button
               type="button"
@@ -205,7 +226,7 @@ export function TarjetaMesa({ mesa, ahora, destacada, permisos, ocupado, onAccio
       </div>
       <div
         className={[
-          'flex flex-col gap-1 px-3 py-2',
+          'flex flex-1 flex-col gap-1 px-3 py-2',
           conCuenta ? 'cursor-pointer' : '',
         ].join(' ')}
         onClick={() => {
@@ -219,20 +240,19 @@ export function TarjetaMesa({ mesa, ahora, destacada, permisos, ocupado, onAccio
         }}
         role={conCuenta ? 'button' : undefined}
         tabIndex={conCuenta ? 0 : undefined}
-        aria-label={conCuenta ? `Ver detalle de ${mesa.nombre}` : undefined}
+        aria-label={conCuenta ? `Ver detalle de ${etiquetaAccesible}` : undefined}
       >
         <div className="flex items-center gap-2">
           <Insignia numero={numeroInsignia(mesa)} color={colorBola} />
           <h2 className="titulo-md min-w-0 flex-1 truncate">{mesa.nombre}</h2>
-          <Chip estado={estadoUi} texto={textoChip} />
+          {mostrarChip ? <Chip estado={estadoUi} texto={textoChip} /> : null}
         </div>
-        <p className="truncate text-sm text-[var(--sec)]">{mesa.descripcion ?? descripcionMesa(mesa)}</p>
         {mesa.partida && mesa.estado !== 'LIBRE' && mesa.estado !== 'RESERVADA' ? (
           <div className="h-1 overflow-hidden bg-[var(--ele)]" aria-hidden>
             <div className="h-full bg-[var(--txt)]" style={{ width: `${Math.round(avanceBloque * 100)}%` }} />
           </div>
         ) : (
-          <div className="h-px bg-[var(--lin)]" aria-hidden />
+          <div className="h-1 bg-[var(--ele)]" aria-hidden />
         )}
         <div className="fila-cifras-mesa">
           <span
@@ -254,23 +274,21 @@ export function TarjetaMesa({ mesa, ahora, destacada, permisos, ocupado, onAccio
             {montoTexto}
           </span>
         </div>
-        {pie ? (
-          <p
-            className={[
-              'truncate text-sm',
-              mesa.estado === 'EXCEDIDA' ? 'texto-acento' : mesa.estado === 'PAUSADA' ? 'text-[var(--pausada)]' : 'text-[var(--sec)]',
-            ].join(' ')}
-          >
-            {pie}
-          </p>
-        ) : null}
+        <p
+          className={[
+            'min-h-[1.25rem] truncate text-sm',
+            !pie ? 'invisible' : '',
+            mesa.estado === 'EXCEDIDA' ? 'texto-acento' : mesa.estado === 'PAUSADA' ? 'text-[var(--pausada)]' : 'text-[var(--sec)]',
+          ].join(' ')}
+        >
+          {pie || '\u00a0'}
+        </p>
       </div>
-      {/* Botón estirado: toda la tarjeta libre abre la mesa sin perder el encabezado */}
       {abrible ? (
         <button
           type="button"
           className="absolute inset-0 z-[2] cursor-pointer rounded-[var(--radio-chico)] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--pano)]"
-          aria-label={`Abrir ${mesa.nombre}`}
+          aria-label={`Abrir ${etiquetaAccesible}`}
           onClick={() => onAccion('abrir', mesa)}
         />
       ) : null}

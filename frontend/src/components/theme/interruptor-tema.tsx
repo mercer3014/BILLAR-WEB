@@ -5,37 +5,25 @@ import { useTema } from '@/components/theme/proveedor-tema';
 
 export function InterruptorTema() {
   const { tema, fijar } = useTema();
+  const oscuro = tema === 'oscuro';
 
   return (
-    <div
-      className="flex border border-[var(--linf)]"
-      role="group"
-      aria-label="Tema de la interfaz"
+    <button
+      type="button"
+      className="flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-[var(--linf)] text-[var(--txt)]"
+      aria-label={oscuro ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}
+      onClick={() => fijar(oscuro ? 'claro' : 'oscuro')}
     >
-      <button
-        type="button"
-        className={[
-          'flex min-h-[44px] min-w-[44px] items-center justify-center px-2',
-          tema === 'oscuro' ? 'bg-[var(--ele)] text-[var(--txt)]' : 'text-[var(--sec)]',
-        ].join(' ')}
-        aria-pressed={tema === 'oscuro'}
-        aria-label="Tema oscuro"
-        onClick={() => fijar('oscuro')}
+      <span
+        key={tema}
+        className="flex items-center justify-center motion-safe:animate-[girar-tema_0.25s_ease-out]"
       >
-        <Icono nombre="luna" tamano={16} />
-      </button>
-      <button
-        type="button"
-        className={[
-          'flex min-h-[44px] min-w-[44px] items-center justify-center px-2',
-          tema === 'claro' ? 'bg-[var(--ele)] text-[var(--txt)]' : 'text-[var(--sec)]',
-        ].join(' ')}
-        aria-pressed={tema === 'claro'}
-        aria-label="Tema claro"
-        onClick={() => fijar('claro')}
-      >
-        <Icono nombre="sol" tamano={16} accentuar />
-      </button>
-    </div>
+        {oscuro ? (
+          <Icono nombre="sol" tamano={18} accentuar aria-hidden />
+        ) : (
+          <Icono nombre="luna" tamano={18} aria-hidden />
+        )}
+      </span>
+    </button>
   );
 }

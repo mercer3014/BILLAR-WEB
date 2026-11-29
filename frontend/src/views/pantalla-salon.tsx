@@ -321,7 +321,7 @@ export function PantallaSalon() {
           <Leyenda color="var(--reservada)" cantidad={conteosEstado.reservada} texto="reserv." />
         </div>
 
-        <div className="flex h-11 w-full items-center gap-2 border border-[var(--linf)] bg-[var(--bg)] px-3 sm:w-[150px]">
+        <div className="flex h-11 w-full min-w-0 items-center gap-2 border border-[var(--linf)] bg-[var(--bg)] px-3 sm:w-full sm:max-w-[360px] lg:w-[min(360px,100%)]">
           <Icono nombre="buscar" tamano={18} className="text-[var(--sec)]" />
           <span className="flex-1 text-[var(--sec)]">Buscar</span>
           <kbd className="cifras-sm border border-[var(--linf)] px-1.5 py-0 text-[var(--sec)]">/</kbd>
@@ -337,7 +337,7 @@ export function PantallaSalon() {
       {mostrarGrilla ? (
         <div className="salon-grilla grid min-h-0 min-w-0 flex-1 gap-4 min-[1920px]:gap-5">
           {mesasGrillaFiltradas.map((mesa) => (
-            <div key={mesa.id} className="min-w-0">
+            <div key={mesa.id} className="flex min-h-0 min-w-0 h-full">
               {/* Sin partida no hay reloj: así un nuevo desfase no redibuja las mesas libres */}
               <TarjetaMesaViva
                 mesa={mesa}

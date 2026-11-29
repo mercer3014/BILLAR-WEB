@@ -388,6 +388,7 @@ export function DialogoCobrar({ cuentaId, nombreMesa, onCerrar, onCobrado, alDev
           mensaje="No se cobra nada: el consumo vuelve al stock, la partida se cancela y la mesa queda libre. No se puede deshacer."
           textoConfirmar="Anular cuenta"
           tituloError="No se anuló la cuenta"
+          modo="opciones-anular-cuenta"
           onConfirmar={anular}
           onCerrar={() => setInterno(null)}
         />
