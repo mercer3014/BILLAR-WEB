@@ -116,7 +116,7 @@ function TarjetaProducto({
 }) {
   const agotado = producto.stock !== null && producto.stock < 1;
   const stockBajo = producto.stock !== null && producto.stock > 0 && producto.stock <= 5;
-  const src = producto.imagen ?? IMAGEN_FALLBACK;
+  const src = producto.imagenUrl ?? producto.imagen ?? IMAGEN_FALLBACK;
 
   return (
     <li

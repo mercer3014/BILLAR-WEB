@@ -109,6 +109,7 @@ export function PantallaDetalleMesa({ mesaId }: Props) {
       stock: null,
       categoria: { id: '', nombre: '' },
       imagen: null,
+      imagenUrl: null,
     });
   };
 
