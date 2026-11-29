@@ -30,6 +30,18 @@ export const filtrosBitacoraSchema = z
 
 export type FiltrosBitacora = z.infer<typeof filtrosBitacoraSchema>;
 
+export const filtrosBitacoraOpcionesSchema = z
+  .strictObject({
+    desde: dia.optional(),
+    hasta: dia.optional(),
+  })
+  .refine((f) => !f.desde || !f.hasta || f.desde <= f.hasta, {
+    path: ['hasta'],
+    message: 'La fecha final es anterior a la inicial',
+  });
+
+export type FiltrosBitacoraOpciones = z.infer<typeof filtrosBitacoraOpcionesSchema>;
+
 export interface EntradaBitacora {
   id: string;
   fecha: string;

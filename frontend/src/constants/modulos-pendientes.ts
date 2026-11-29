@@ -28,15 +28,4 @@ export const modulosPendientes = {
       'Productos más vendidos',
     ],
   },
-  ajustes: {
-    titulo: 'Ajustes',
-    icono: 'ajustes',
-    funciones: [
-      'Sucursales',
-      'Zonas y mesas',
-      'Tarifas por franja horaria',
-      'Usuarios y roles',
-      'Dispositivos registrados para PIN',
-    ],
-  },
 } satisfies Record<string, ModuloPendiente>;

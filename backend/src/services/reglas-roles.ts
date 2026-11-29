@@ -26,3 +26,25 @@ export function superaAlSolicitante(ctx: ContextoSolicitud, permisos: Record<str
 export function errorSinPermiso(codigo: string, mensaje: string): ErrorNegocio {
   return new ErrorNegocio(codigo, mensaje, HttpStatus.FORBIDDEN);
 }
+
+/** No se puede otorgar ni administrar un conjunto de permisos mayor al del solicitante. */
+export function exigirPermisosDentroDeSolicitante(
+  ctx: ContextoSolicitud,
+  permisos: Record<string, string>,
+  mensaje = 'No puedes asignar permisos que tú no tienes.',
+): void {
+  if (superaAlSolicitante(ctx, permisos)) {
+    throw errorSinPermiso('PERMISOS_EXCEDIDOS', mensaje);
+  }
+}
+
+export type RolConPermisos = { permisos: Array<{ valor: string | null; permiso: { codigo: string } }> };
+
+/** Nadie gestiona a quien ya tiene más permisos que él (salvo propietario). */
+export function exigirPuedeGestionarRol(ctx: ContextoSolicitud, rol: RolConPermisos): void {
+  exigirPermisosDentroDeSolicitante(
+    ctx,
+    mapaPermisos(rol),
+    'No puedes administrar a alguien con más permisos que tú.',
+  );
+}

@@ -79,6 +79,23 @@ export class UsuariosAdminModel {
     });
   }
 
+  /** Usuarios distintos con asignación ACTIVA al rol Dueño de sistema en la organización. */
+  contarDuenosActivos(organizacionId: string, excluirUsuarioId: string): Promise<number> {
+    return this.db.usuario.count({
+      where: {
+        organizacion_id: organizacionId,
+        eliminado_en: null,
+        NOT: { id: excluirUsuarioId },
+        sucursales: {
+          some: {
+            estado: 'ACTIVO',
+            rol: { es_sistema: true, nombre: 'Dueño', estado: 'ACTIVO' },
+          },
+        },
+      },
+    });
+  }
+
   /** El correo es único en toda la plataforma. Igualdad exacta en minúsculas (sin ILIKE). */
   async correoEnUso(correo: string): Promise<boolean> {
     const filas = await this.db.$queryRaw<Array<{ id: string }>>`
