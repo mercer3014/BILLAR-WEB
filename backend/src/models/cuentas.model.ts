@@ -1,0 +1,399 @@
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from '../database/prisma.service.js';
+import type { EstadoSesionMesa, Prisma } from '../generated/prisma/client.js';
+
+const seleccionCuenta = {
+  id: true,
+  numero: true,
+  estado: true,
+  origen: true,
+  mesa_id: true,
+  abierta_en: true,
+  cerrada_en: true,
+  subtotal: true,
+  descuento_total: true,
+  total: true,
+  total_pagado: true,
+  saldo: true,
+  sucursal: { select: { zona_horaria: true } },
+  mesa: { select: { id: true, codigo: true, nombre: true } },
+  sesiones_mesa: {
+    select: {
+      id: true,
+      mesa_id: true,
+      estado: true,
+      modalidad: true,
+      minutos_contratados: true,
+      jugadores: true,
+      inicia_en: true,
+      tarifa_aplicada: true,
+      minutos_jugados: true,
+      minutos_cobrados: true,
+      monto_tiempo: true,
+      pausas: { select: { inicia_en: true, termina_en: true }, orderBy: { inicia_en: 'asc' } },
+    },
+    orderBy: { inicia_en: 'asc' },
+  },
+  items: {
+    where: { estado: 'ACTIVO' },
+    select: {
+      id: true,
+      tipo: true,
+      producto_id: true,
+      sesion_mesa_id: true,
+      descripcion: true,
+      cantidad: true,
+      precio_unitario: true,
+      subtotal: true,
+      agregado_en: true,
+    },
+    orderBy: { agregado_en: 'asc' },
+  },
+  pagos: {
+    select: {
+      id: true,
+      monto: true,
+      monto_recibido: true,
+      cambio: true,
+      estado: true,
+      referencia: true,
+      fecha: true,
+      metodo_pago: { select: { codigo: true, nombre: true } },
+    },
+    orderBy: { fecha: 'asc' },
+  },
+} satisfies Prisma.CuentaSelect;
+
+const seleccionMesaParaAbrir = {
+  id: true,
+  nombre: true,
+  estado_fisico: true,
+  tipo_mesa: { select: { cobra_tiempo: true } },
+  sucursal: { select: { zona_horaria: true } },
+  tarifa: {
+    select: {
+      id: true,
+      estado: true,
+      modalidad: true,
+      minutos_bloque: true,
+      minutos_tolerancia: true,
+      minutos_minimo: true,
+      redondeo: true,
+      precio_paquete: true,
+      minutos_paquete: true,
+      franjas: {
+        select: { nombre: true, dias_semana: true, hora_inicio: true, hora_fin: true, precio_hora: true },
+        orderBy: [{ hora_inicio: 'asc' }, { nombre: 'asc' }],
+      },
+    },
+  },
+} satisfies Prisma.MesaSelect;
+
+const seleccionProductoVenta = {
+  id: true,
+  nombre: true,
+  precio_venta: true,
+  costo_promedio: true,
+  controla_stock: true,
+  stock_actual: true,
+} satisfies Prisma.ProductoSelect;
+
+export type CuentaFila = Prisma.CuentaGetPayload<{ select: typeof seleccionCuenta }>;
+export type MesaParaAbrirFila = Prisma.MesaGetPayload<{ select: typeof seleccionMesaParaAbrir }>;
+export type ProductoVentaFila = Prisma.ProductoGetPayload<{ select: typeof seleccionProductoVenta }>;
+
+export interface SesionResumen {
+  id: string;
+  mesa_id: string;
+  estado: EstadoSesionMesa;
+}
+
+export interface MetodoPagoFila {
+  id: string;
+  codigo: string;
+  nombre: string;
+  afecta_efectivo: boolean;
+  requiere_referencia: boolean;
+}
+
+/** Los datos nuevos llegan sin `sucursal_id`: lo pone siempre la transacción. */
+type SinSucursal<T> = Omit<T, 'sucursal_id'>;
+
+/**
+ * Lecturas y escrituras dentro de una transacción, atadas a una sucursal.
+ * Los métodos `bloquear*` dejan la fila tomada (`FOR UPDATE`) hasta que la transacción termina.
+ */
+export interface OperacionesCuenta {
+  bloquearMesa(mesaId: string): Promise<MesaParaAbrirFila | null>;
+  ocupacionMesa(mesaId: string): Promise<{ cuentaAbierta: boolean; partidaEnCurso: boolean }>;
+  hayJornadaAbierta(): Promise<boolean>;
+  /** Turno abierto de una jornada abierta; primero el del propio cajero. Impide que se cierre mientras tanto. */
+  turnoAbierto(usuarioId: string): Promise<{ id: string; jornada_id: string } | null>;
+  siguienteNumeroCuenta(): Promise<number>;
+  crearCuenta(datos: SinSucursal<Prisma.CuentaUncheckedCreateInput>): Promise<{ id: string; numero: number }>;
+  crearSesion(datos: SinSucursal<Prisma.SesionMesaUncheckedCreateInput>): Promise<{ id: string }>;
+
+  /** Bloquea la cuenta y sus partidas */
+  bloquearCuenta(cuentaId: string): Promise<CuentaFila | null>;
+  leerCuenta(cuentaId: string): Promise<CuentaFila | null>;
+  actualizarCuenta(cuentaId: string, datos: Prisma.CuentaUncheckedUpdateManyInput): Promise<void>;
+
+  buscarProducto(productoId: string): Promise<ProductoVentaFila | null>;
+  /** Descuenta solo si alcanza. Devuelve el saldo que queda o null. */
+  descontarStock(productoId: string, cantidad: Prisma.Decimal): Promise<Prisma.Decimal | null>;
+  devolverStock(productoId: string, cantidad: Prisma.Decimal): Promise<Prisma.Decimal>;
+  crearItem(datos: SinSucursal<Prisma.ItemCuentaUncheckedCreateInput>): Promise<{ id: string }>;
+  /** Devuelve false si el ítem ya no estaba activo. */
+  anularItem(itemId: string, datos: { usuarioId: string; fecha: Date; motivo: string }): Promise<boolean>;
+  /** Salida de inventario que generó un ítem, si controlaba stock. */
+  salidaDeItem(
+    itemId: string,
+  ): Promise<{ producto_id: string; cantidad: Prisma.Decimal; costo_unitario: Prisma.Decimal } | null>;
+  crearMovimientoInventario(datos: SinSucursal<Prisma.MovimientoInventarioUncheckedCreateInput>): Promise<void>;
+
+  buscarSesion(sesionId: string): Promise<SesionResumen | null>;
+  /** Devuelve false si la partida no estaba en el estado `desde`. */
+  cambiarEstadoSesion(sesionId: string, desde: EstadoSesionMesa, hacia: EstadoSesionMesa): Promise<boolean>;
+  crearPausa(sesionId: string, usuarioId: string, ahora: Date): Promise<void>;
+  cerrarPausas(sesionId: string, ahora: Date): Promise<void>;
+  actualizarSesion(sesionId: string, datos: Prisma.SesionMesaUncheckedUpdateManyInput): Promise<void>;
+
+  metodosPago(organizacionId: string, ids: string[]): Promise<MetodoPagoFila[]>;
+  crearPago(datos: SinSucursal<Prisma.PagoUncheckedCreateInput>): Promise<void>;
+  /** Falla con P2002 si la clave ya existe (o la está usando otra transacción, tras esperarla). */
+  reservarClave(datos: SinSucursal<Prisma.ClaveIdempotenciaUncheckedCreateInput>): Promise<void>;
+  guardarRespuestaClave(clave: string, respuesta: Prisma.InputJsonValue): Promise<void>;
+}
+
+/**
+ * CAPA MODEL: cuentas, partidas, consumo y cobros. Sin reglas de negocio, sin HTTP.
+ * Toda consulta recibe `sucursalId` y filtra por él (aislamiento entre sucursales).
+ */
+@Injectable()
+export class CuentasModel {
+  constructor(private readonly db: PrismaService) {}
+
+  buscarPorId(sucursalId: string, id: string): Promise<CuentaFila | null> {
+    return this.db.cuenta.findFirst({ where: { id, sucursal_id: sucursalId }, select: seleccionCuenta });
+  }
+
+  buscarClave(sucursalId: string, clave: string): Promise<{ hash_solicitud: string; respuesta: Prisma.JsonValue } | null> {
+    return this.db.claveIdempotencia.findFirst({
+      where: { sucursal_id: sucursalId, clave },
+      select: { hash_solicitud: true, respuesta: true },
+    });
+  }
+
+  /** Todo lo que haga `fn` se confirma junto, o no se confirma nada. */
+  transaccion<T>(sucursalId: string, fn: (op: OperacionesCuenta) => Promise<T>): Promise<T> {
+    return this.db.$transaction((tx) => fn(operaciones(tx, sucursalId)), { timeout: 15_000 });
+  }
+}
+
+function operaciones(tx: Prisma.TransactionClient, sucursalId: string): OperacionesCuenta {
+  const leerCuenta = (cuentaId: string) =>
+    tx.cuenta.findFirst({ where: { id: cuentaId, sucursal_id: sucursalId }, select: seleccionCuenta });
+
+  const saldoProducto = async (productoId: string) =>
+    (await tx.producto.findFirstOrThrow({
+      where: { id: productoId, sucursal_id: sucursalId },
+      select: { stock_actual: true },
+    })).stock_actual;
+
+  return {
+    async bloquearMesa(mesaId) {
+      await tx.$queryRaw`
+        SELECT id FROM mesa WHERE id = ${mesaId}::uuid AND sucursal_id = ${sucursalId}::uuid FOR UPDATE
+      `;
+      return tx.mesa.findFirst({
+        where: { id: mesaId, sucursal_id: sucursalId, eliminado_en: null },
+        select: seleccionMesaParaAbrir,
+      });
+    },
+
+    async ocupacionMesa(mesaId) {
+      const cuentas = await tx.cuenta.count({
+        where: {
+          sucursal_id: sucursalId,
+          estado: 'ABIERTA',
+          OR: [{ mesa_id: mesaId }, { sesiones_mesa: { some: { mesa_id: mesaId, estado: { in: ['EN_JUEGO', 'PAUSADA'] } } } }],
+        },
+      });
+      const partidas = await tx.sesionMesa.count({
+        where: { sucursal_id: sucursalId, mesa_id: mesaId, estado: { in: ['EN_JUEGO', 'PAUSADA'] } },
+      });
+      return { cuentaAbierta: cuentas > 0, partidaEnCurso: partidas > 0 };
+    },
+
+    async hayJornadaAbierta() {
+      const n = await tx.jornada.count({ where: { sucursal_id: sucursalId, estado: { in: ['ABIERTA', 'REABIERTA'] } } });
+      return n > 0;
+    },
+
+    async turnoAbierto(usuarioId) {
+      const buscar = (cajeroId?: string) =>
+        tx.turnoCaja.findFirst({
+          where: {
+            sucursal_id: sucursalId,
+            estado: 'ABIERTO',
+            jornada: { estado: { in: ['ABIERTA', 'REABIERTA'] } },
+            ...(cajeroId ? { cajero_id: cajeroId } : {}),
+          },
+          select: { id: true, jornada_id: true },
+          orderBy: { abierto_en: 'desc' },
+        });
+      const turno = (await buscar(usuarioId)) ?? (await buscar());
+      if (!turno) return null;
+      const bloqueado = await tx.$queryRaw<{ id: string }[]>`
+        SELECT id FROM turno_caja
+        WHERE id = ${turno.id}::uuid AND sucursal_id = ${sucursalId}::uuid AND estado = 'ABIERTO'
+        FOR SHARE
+      `;
+      return bloqueado.length > 0 ? turno : null;
+    },
+
+    async siguienteNumeroCuenta() {
+      const fila = await tx.correlativo.upsert({
+        where: { sucursal_id_tipo: { sucursal_id: sucursalId, tipo: 'CUENTA' } },
+        create: { sucursal_id: sucursalId, tipo: 'CUENTA', ultimo_numero: 1 },
+        update: { ultimo_numero: { increment: 1 } },
+        select: { ultimo_numero: true },
+      });
+      return fila.ultimo_numero;
+    },
+
+    crearCuenta(datos) {
+      return tx.cuenta.create({ data: { ...datos, sucursal_id: sucursalId }, select: { id: true, numero: true } });
+    },
+
+    crearSesion(datos) {
+      return tx.sesionMesa.create({ data: { ...datos, sucursal_id: sucursalId }, select: { id: true } });
+    },
+
+    async bloquearCuenta(cuentaId) {
+      await tx.$queryRaw`
+        SELECT id FROM cuenta WHERE id = ${cuentaId}::uuid AND sucursal_id = ${sucursalId}::uuid FOR UPDATE
+      `;
+      await tx.$queryRaw`
+        SELECT id FROM sesion_mesa WHERE cuenta_id = ${cuentaId}::uuid AND sucursal_id = ${sucursalId}::uuid FOR UPDATE
+      `;
+      return leerCuenta(cuentaId);
+    },
+
+    leerCuenta,
+
+    async actualizarCuenta(cuentaId, datos) {
+      await tx.cuenta.updateMany({
+        where: { id: cuentaId, sucursal_id: sucursalId },
+        data: { ...datos, version: { increment: 1 } },
+      });
+    },
+
+    buscarProducto(productoId) {
+      return tx.producto.findFirst({
+        where: { id: productoId, sucursal_id: sucursalId, estado: 'ACTIVO', eliminado_en: null },
+        select: seleccionProductoVenta,
+      });
+    },
+
+    async descontarStock(productoId, cantidad) {
+      // Condición y descuento en una sola sentencia: dos ventas a la vez no pueden dejarlo en negativo
+      const r = await tx.producto.updateMany({
+        where: { id: productoId, sucursal_id: sucursalId, stock_actual: { gte: cantidad } },
+        data: { stock_actual: { decrement: cantidad } },
+      });
+      return r.count === 0 ? null : saldoProducto(productoId);
+    },
+
+    async devolverStock(productoId, cantidad) {
+      await tx.producto.updateMany({
+        where: { id: productoId, sucursal_id: sucursalId },
+        data: { stock_actual: { increment: cantidad } },
+      });
+      return saldoProducto(productoId);
+    },
+
+    crearItem(datos) {
+      return tx.itemCuenta.create({ data: { ...datos, sucursal_id: sucursalId }, select: { id: true } });
+    },
+
+    async anularItem(itemId, { usuarioId, fecha, motivo }) {
+      const r = await tx.itemCuenta.updateMany({
+        where: { id: itemId, sucursal_id: sucursalId, estado: 'ACTIVO' },
+        data: { estado: 'ANULADO', anulado_por_id: usuarioId, anulado_en: fecha, motivo_anulacion: motivo },
+      });
+      return r.count > 0;
+    },
+
+    salidaDeItem(itemId) {
+      return tx.movimientoInventario.findFirst({
+        where: { sucursal_id: sucursalId, tipo: 'VENTA', referencia_tipo: 'item_cuenta', referencia_id: itemId },
+        select: { producto_id: true, cantidad: true, costo_unitario: true },
+      });
+    },
+
+    async crearMovimientoInventario(datos) {
+      await tx.movimientoInventario.create({ data: { ...datos, sucursal_id: sucursalId } });
+    },
+
+    buscarSesion(sesionId) {
+      return tx.sesionMesa.findFirst({
+        where: { id: sesionId, sucursal_id: sucursalId },
+        select: { id: true, mesa_id: true, estado: true },
+      });
+    },
+
+    async cambiarEstadoSesion(sesionId, desde, hacia) {
+      const r = await tx.sesionMesa.updateMany({
+        where: { id: sesionId, sucursal_id: sucursalId, estado: desde },
+        data: { estado: hacia, version: { increment: 1 } },
+      });
+      return r.count > 0;
+    },
+
+    async crearPausa(sesionId, usuarioId, ahora) {
+      await tx.pausaSesion.create({ data: { sesion_id: sesionId, usuario_id: usuarioId, inicia_en: ahora } });
+    },
+
+    async cerrarPausas(sesionId, ahora) {
+      const abiertas = await tx.pausaSesion.findMany({
+        where: { sesion_id: sesionId, termina_en: null, sesion: { sucursal_id: sucursalId } },
+        select: { id: true, inicia_en: true },
+      });
+      for (const pausa of abiertas) {
+        // La base exige termina_en > inicia_en, aunque se pause y reanude en el mismo milisegundo
+        const fin = new Date(Math.max(ahora.getTime(), pausa.inicia_en.getTime() + 1));
+        await tx.pausaSesion.update({ where: { id: pausa.id }, data: { termina_en: fin } });
+      }
+    },
+
+    async actualizarSesion(sesionId, datos) {
+      await tx.sesionMesa.updateMany({
+        where: { id: sesionId, sucursal_id: sucursalId },
+        data: { ...datos, version: { increment: 1 } },
+      });
+    },
+
+    metodosPago(organizacionId, ids) {
+      return tx.metodoPago.findMany({
+        where: { organizacion_id: organizacionId, estado: 'ACTIVO', id: { in: ids } },
+        select: { id: true, codigo: true, nombre: true, afecta_efectivo: true, requiere_referencia: true },
+      });
+    },
+
+    async crearPago(datos) {
+      await tx.pago.create({ data: { ...datos, sucursal_id: sucursalId } });
+    },
+
+    async reservarClave(datos) {
+      await tx.claveIdempotencia.create({ data: { ...datos, sucursal_id: sucursalId } });
+    },
+
+    async guardarRespuestaClave(clave, respuesta) {
+      await tx.claveIdempotencia.update({
+        where: { sucursal_id_clave: { sucursal_id: sucursalId, clave } },
+        data: { respuesta },
+      });
+    },
+  };
+}

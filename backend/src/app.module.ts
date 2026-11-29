@@ -8,9 +8,12 @@ import { SaludController } from './controllers/salud.controller.js';
 import { LimiteSolicitudesGuard } from './guards/limite-solicitudes.guard.js';
 import { AuthModule } from './modules/auth.module.js';
 import { BitacoraModule } from './modules/bitacora.module.js';
+import { CuentasModule } from './modules/cuentas.module.js';
 import { DatabaseModule } from './modules/database.module.js';
 import { DispositivosModule } from './modules/dispositivos.module.js';
 import { MesasModule } from './modules/mesas.module.js';
+import { MetodosPagoModule } from './modules/metodos-pago.module.js';
+import { ProductosModule } from './modules/productos.module.js';
 import { RealtimeModule } from './modules/realtime.module.js';
 import { SalonModule } from './modules/salon.module.js';
 import { UsuariosModule } from './modules/usuarios.module.js';
@@ -34,6 +37,9 @@ import { UsuariosModule } from './modules/usuarios.module.js';
     SalonModule,
     DispositivosModule,
     UsuariosModule,
+    CuentasModule,
+    ProductosModule,
+    MetodosPagoModule,
   ],
   controllers: [SaludController],
   providers: [

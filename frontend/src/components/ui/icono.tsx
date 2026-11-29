@@ -19,6 +19,9 @@ export type NombreIcono =
   | 'salas'
   | 'consumo'
   | 'mas'
+  | 'menos'
+  | 'pausa'
+  | 'reanudar'
   | 'cobrar'
   | 'borrar-pin'
   | 'ojo'
@@ -184,6 +187,12 @@ export function Icono({
         );
       case 'mas':
         return <path d="M12 4v16M4 12h16" />;
+      case 'menos':
+        return <path d="M4 12h16" />;
+      case 'pausa':
+        return <path d="M8 4v16M16 4v16" />;
+      case 'reanudar':
+        return <path d="M7 4l12 8-12 8z" />;
       case 'cobrar':
         return (
           <>

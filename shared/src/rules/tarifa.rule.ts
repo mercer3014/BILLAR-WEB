@@ -106,17 +106,29 @@ function instanteDeMinuto(indice: number, tramos: Tramo[], fin: number): number 
   return fin + restante;
 }
 
+// Crear un Intl.DateTimeFormat es caro y el salón calcula muchas mesas a la vez: uno por zona horaria.
+const formatosPorZona = new Map<string, Intl.DateTimeFormat>();
+
+function formatoDeZona(zonaHoraria: string): Intl.DateTimeFormat {
+  let formato = formatosPorZona.get(zonaHoraria);
+  if (!formato) {
+    formato = new Intl.DateTimeFormat('en-US', {
+      timeZone: zonaHoraria,
+      hourCycle: 'h23',
+      year: 'numeric',
+      month: 'numeric',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: 'numeric',
+    });
+    formatosPorZona.set(zonaHoraria, formato);
+  }
+  return formato;
+}
+
 /** Devuelve un conversor de instantes a día y hora de la zona indicada */
 function crearRelojLocal(zonaHoraria: string): (instante: number) => HoraLocal {
-  const formato = new Intl.DateTimeFormat('en-US', {
-    timeZone: zonaHoraria,
-    hourCycle: 'h23',
-    year: 'numeric',
-    month: 'numeric',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: 'numeric',
-  });
+  const formato = formatoDeZona(zonaHoraria);
 
   return (instante) => {
     const partes = formato.formatToParts(instante);
@@ -303,5 +315,42 @@ export function calcularCobroTiempo(e: EntradaCalculoTiempo): ResultadoCalculoTi
     monto: actual.centavos / 100,
     detalle,
     proximoCambio,
+  };
+}
+
+/**
+ * Lee la foto de tarifa guardada en `sesion_mesa.tarifa_aplicada` (JSON) y completa lo que falte.
+ * La usan el salón, el detalle de la cuenta y el cobro: los tres deben calcular lo mismo.
+ */
+export function normalizarTarifaAplicada(crudo: unknown, zonaHorariaPorDefecto: string): TarifaAplicada {
+  const obj = (crudo && typeof crudo === 'object' ? crudo : {}) as Record<string, unknown>;
+  const franjasCrudas: unknown[] = Array.isArray(obj.franjas) ? obj.franjas : [];
+  const franjas: FranjaTarifa[] = franjasCrudas.map((item) => {
+    const f = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
+    return {
+      nombre: typeof f.nombre === 'string' ? f.nombre : 'General',
+      diasSemana: Array.isArray(f.diasSemana) ? f.diasSemana.map(Number) : [1, 2, 3, 4, 5, 6, 7],
+      horaInicio: typeof f.horaInicio === 'string' ? f.horaInicio : '00:00',
+      horaFin: typeof f.horaFin === 'string' ? f.horaFin : '00:00',
+      precioHora: Number(f.precioHora ?? 0),
+    };
+  });
+
+  const modalidad: ModalidadTarifa =
+    obj.modalidad === 'POR_HORA' || obj.modalidad === 'PAQUETE' || obj.modalidad === 'SIN_TIEMPO'
+      ? obj.modalidad
+      : 'POR_HORA';
+
+  return {
+    modalidad,
+    minutosBloque: Number(obj.minutosBloque ?? 15),
+    minutosTolerancia: Number(obj.minutosTolerancia ?? 5),
+    minutosMinimo: Number(obj.minutosMinimo ?? 30),
+    redondeo: Number(obj.redondeo ?? 0.5),
+    precioPaquete: obj.precioPaquete != null ? Number(obj.precioPaquete) : null,
+    minutosPaquete: obj.minutosPaquete != null ? Number(obj.minutosPaquete) : null,
+    franjas,
+    cruceFranja: obj.cruceFranja === 'PRECIO_INICIO' ? 'PRECIO_INICIO' : 'PRORRATEO',
+    zonaHoraria: typeof obj.zonaHoraria === 'string' && obj.zonaHoraria.length > 0 ? obj.zonaHoraria : zonaHorariaPorDefecto,
   };
 }

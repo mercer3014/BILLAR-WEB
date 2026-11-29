@@ -112,5 +112,17 @@ describe('Permisos declarados en todos los controladores', () => {
       expect(permisoDe(nombre), nombre).toBe('mesas.editar');
     }
     expect(permisoDe('POST usuarios/:id/desbloquear')).toBe('usuarios.gestionar');
+    const flujoMesa: Record<string, string> = {
+      'POST mesas/:id/abrir': 'mesas.abrir',
+      'POST sesiones-mesa/:id/pausar': 'mesas.abrir',
+      'POST sesiones-mesa/:id/reanudar': 'mesas.abrir',
+      'POST cuentas': 'cuentas.agregar_item',
+      'POST cuentas/:id/items': 'cuentas.agregar_item',
+      'POST cuentas/:id/items/:itemId/anular': 'cuentas.anular_item',
+      'POST cuentas/:id/cobrar': 'cuentas.cobrar',
+    };
+    for (const [nombre, permiso] of Object.entries(flujoMesa)) {
+      expect(permisoDe(nombre), nombre).toBe(permiso);
+    }
   });
 });

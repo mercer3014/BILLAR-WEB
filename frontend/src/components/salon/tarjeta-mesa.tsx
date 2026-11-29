@@ -3,6 +3,7 @@
 import { formatoHora } from '@/utils/fecha';
 import Image from 'next/image';
 import { calcularCobroTiempo, type MesaSalon } from '@taco/shared';
+import { cuentaDeMesa, puedeAbrirse, type AlAccionarMesa, type PermisosMesa } from '@/components/salon/acciones-mesa';
 import { Chip } from '@/components/ui/chip';
 import { Insignia } from '@/components/ui/insignia';
 import { Icono } from '@/components/ui/icono';
@@ -29,10 +30,16 @@ type PropsTarjetaMesa = {
   mesa: MesaSalon;
   ahora: Date;
   destacada?: boolean;
+  permisos: PermisosMesa;
+  /** Hay una pausa o reanudación en camino para esta mesa */
+  ocupado?: boolean;
+  onAccion: AlAccionarMesa;
 };
 
-export function TarjetaMesa({ mesa, ahora, destacada }: PropsTarjetaMesa) {
+export function TarjetaMesa({ mesa, ahora, destacada, permisos, ocupado, onAccion }: PropsTarjetaMesa) {
   const estadoUi = estadoMesaUi(mesa.estado);
+  const abrible = puedeAbrirse(mesa, permisos);
+  const conCuenta = cuentaDeMesa(mesa) !== null;
   let cronometro = '— : —';
   let montoTexto = '';
   let pie = '';
@@ -41,7 +48,7 @@ export function TarjetaMesa({ mesa, ahora, destacada }: PropsTarjetaMesa) {
   if (mesa.estado === 'LIBRE') {
     const ph = mesa.precioHoraActual;
     montoTexto = ph != null ? `${formatoBs(ph)}/h` : '—';
-    pie = mesa.tipo.cobraTiempo ? 'Toca para abrir' : 'Toca para cobrar';
+    if (abrible) pie = mesa.tipo.cobraTiempo ? 'Toca para abrir' : 'Toca para abrir cuenta';
   } else if (mesa.estado === 'RESERVADA' && mesa.reserva) {
     const inicio = new Date(mesa.reserva.iniciaEn);
     cronometro = formatoHora(inicio);
@@ -65,9 +72,14 @@ export function TarjetaMesa({ mesa, ahora, destacada }: PropsTarjetaMesa) {
     } else {
       pie = `Tiempo ${formatoBs(r.monto)} · consumo ${formatoBs(mesa.partida.consumo)}`;
     }
+  } else if (mesa.cuentaAbierta) {
+    montoTexto = formatoBs(mesa.cuentaAbierta.consumo);
+    pie = 'Solo consumo';
   } else if (mesa.precioHoraActual != null) {
     montoTexto = `${formatoBs(mesa.precioHoraActual)}/h`;
   }
+  if (mesa.estado === 'INACTIVA') textoChip = 'INACTIVA';
+  if (mesa.estado === 'MANTENIMIENTO') textoChip = 'MANT.';
 
   const enVivo =
     mesa.partida !== null &&
@@ -77,12 +89,15 @@ export function TarjetaMesa({ mesa, ahora, destacada }: PropsTarjetaMesa) {
     mesa.estado === 'OCUPADA' || mesa.estado === 'EXCEDIDA' || mesa.estado === 'PAUSADA';
 
   const colorBola = mesa.colorInsignia || '#2a3a4a';
+  const pausada = mesa.estado === 'PAUSADA';
 
   return (
     <article
+      data-mesa={mesa.id}
       className={[
         'tarjeta-mesa relative flex flex-col overflow-hidden rounded-[var(--radio-chico)] border border-[var(--lin)] bg-[var(--sup)]',
         destacada ? 'bg-[var(--ele)] outline outline-2 -outline-offset-1 outline-[var(--txt)]' : '',
+        abrible ? 'hover:border-[var(--txt)]' : '',
         'min-[1920px]:text-lg',
       ].join(' ')}
       style={{ ['--c' as string]: colorEstado[mesa.estado] }}
@@ -108,22 +123,42 @@ export function TarjetaMesa({ mesa, ahora, destacada }: PropsTarjetaMesa) {
             EN VIVO
           </div>
         ) : null}
-        {mesa.estado === 'OCUPADA' && enVivo ? (
+        {mesa.partida && permisos.abrir ? (
+          <button
+            type="button"
+            className="absolute left-2 top-2 z-[1] flex h-11 min-w-11 items-center justify-center gap-1.5 border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-[13px] font-bold text-[var(--txt)] disabled:cursor-not-allowed disabled:opacity-50"
+            aria-label={`${pausada ? 'Reanudar' : 'Pausar'} ${mesa.nombre}`}
+            disabled={ocupado}
+            onClick={() => onAccion(pausada ? 'reanudar' : 'pausar', mesa)}
+          >
+            <Icono nombre={pausada ? 'reanudar' : 'pausa'} tamano={14} />
+            {pausada ? 'Reanudar' : 'Pausar'}
+          </button>
+        ) : null}
+        {conCuenta ? (
           <div className="absolute inset-x-2 bottom-2 z-[1] flex gap-1.5">
-            <button
-              type="button"
-              className="flex h-11 min-h-11 flex-1 items-center justify-center gap-1.5 bg-[var(--txt)] text-[13px] font-bold text-[var(--bg)]"
-            >
-              <Icono nombre="mas" tamano={16} className="text-[var(--bg)]" />
-              Agregar
-            </button>
-            <button
-              type="button"
-              className="flex h-11 min-h-11 flex-1 items-center justify-center gap-1.5 border border-[var(--linf)] bg-[var(--bg)] text-[13px] font-bold text-[var(--txt)]"
-            >
-              <Icono nombre="cobrar" tamano={16} accentuar />
-              Cobrar
-            </button>
+            {permisos.agregar ? (
+              <button
+                type="button"
+                className="flex h-11 min-h-11 flex-1 items-center justify-center gap-1.5 bg-[var(--txt)] text-[13px] font-bold text-[var(--bg)]"
+                aria-label={`Agregar a ${mesa.nombre}`}
+                onClick={() => onAccion('agregar', mesa)}
+              >
+                <Icono nombre="mas" tamano={16} className="text-[var(--bg)]" />
+                Agregar
+              </button>
+            ) : null}
+            {permisos.cobrar ? (
+              <button
+                type="button"
+                className="flex h-11 min-h-11 flex-1 items-center justify-center gap-1.5 border border-[var(--linf)] bg-[var(--bg)] text-[13px] font-bold text-[var(--txt)]"
+                aria-label={`Cobrar ${mesa.nombre}`}
+                onClick={() => onAccion('cobrar', mesa)}
+              >
+                <Icono nombre="cobrar" tamano={16} accentuar />
+                Cobrar
+              </button>
+            ) : null}
           </div>
         ) : null}
       </div>
@@ -164,6 +199,15 @@ export function TarjetaMesa({ mesa, ahora, destacada }: PropsTarjetaMesa) {
           {pie}
         </p>
       </div>
+      {/* Botón estirado: toda la tarjeta libre abre la mesa sin perder el encabezado */}
+      {abrible ? (
+        <button
+          type="button"
+          className="absolute inset-0 z-[2] cursor-pointer rounded-[var(--radio-chico)] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--pano)]"
+          aria-label={`Abrir ${mesa.nombre}`}
+          onClick={() => onAccion('abrir', mesa)}
+        />
+      ) : null}
     </article>
   );
 }

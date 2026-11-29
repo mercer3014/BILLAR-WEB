@@ -1,0 +1,168 @@
+import { HttpStatus, Injectable } from '@nestjs/common';
+import {
+  EVENTOS_SALON,
+  type AbrirMesa,
+  type ResultadoAbrirMesa,
+  type ResultadoSesionMesa,
+  type TarifaAplicada,
+} from '@taco/shared';
+import { ErrorNegocio, NoEncontrado } from '../errors/error-negocio.js';
+import { EventosGateway } from '../gateways/eventos.gateway.js';
+import type { Prisma } from '../generated/prisma/client.js';
+import { CuentasModel, type MesaParaAbrirFila } from '../models/cuentas.model.js';
+import type { ContextoSolicitud } from '../types/contexto-solicitud.js';
+import { BitacoraService } from './bitacora.service.js';
+import {
+  errorMesaOcupada,
+  esDuplicado,
+  exigirMesaActiva,
+  exigirMesaLibre,
+  exigirTurnoAbierto,
+} from './cuentas.service.js';
+
+/** CAPA SERVICE: partidas por tiempo (abrir, pausar y reanudar). */
+@Injectable()
+export class SesionesMesaService {
+  constructor(
+    private readonly cuentas: CuentasModel,
+    private readonly bitacora: BitacoraService,
+    private readonly tiempoReal: EventosGateway,
+  ) {}
+
+  async abrir(
+    ctx: ContextoSolicitud,
+    mesaId: string,
+    d: AbrirMesa,
+    ahora: Date = new Date(),
+  ): Promise<ResultadoAbrirMesa> {
+    let abierta: ResultadoAbrirMesa & { nombre: string };
+    try {
+      abierta = await this.cuentas.transaccion(ctx.sucursalId, async (op) => {
+        const mesa = await op.bloquearMesa(mesaId);
+        if (!mesa) throw new NoEncontrado('La mesa');
+        exigirMesaActiva(mesa);
+        await exigirMesaLibre(op, mesa);
+        if (!mesa.tipo_mesa.cobra_tiempo) {
+          throw new ErrorNegocio('MESA_SIN_TIEMPO', 'Esta mesa no cobra tiempo: abre una cuenta de consumo.');
+        }
+        const tarifa = fotoTarifa(mesa);
+        const turno = await exigirTurnoAbierto(op, ctx.usuarioId);
+
+        const cuenta = await op.crearCuenta({
+          turno_id: turno.id,
+          jornada_id: turno.jornada_id,
+          numero: await op.siguienteNumeroCuenta(),
+          origen: 'MESA',
+          mesa_id: mesa.id,
+          abierta_por_id: ctx.usuarioId,
+          abierta_en: ahora,
+        });
+        const sesion = await op.crearSesion({
+          cuenta_id: cuenta.id,
+          mesa_id: mesa.id,
+          tarifa_id: tarifa.id,
+          modalidad: d.modalidad,
+          minutos_contratados: d.modalidad === 'FIJO' ? d.minutosContratados : null,
+          jugadores: d.jugadores ?? null,
+          inicia_en: ahora,
+          tarifa_aplicada: tarifa.aplicada as unknown as Prisma.InputJsonValue,
+          estado: 'EN_JUEGO',
+        });
+        return { cuentaId: cuenta.id, sesionId: sesion.id, mesaId: mesa.id, numero: cuenta.numero, nombre: mesa.nombre };
+      });
+    } catch (error) {
+      if (esDuplicado(error)) throw errorMesaOcupada();
+      throw error;
+    }
+
+    const { nombre, ...resultado } = abierta;
+    await this.bitacora.registrar(ctx, {
+      modulo: 'salon', accion: 'abrir_mesa', entidad: 'sesion_mesa', entidad_id: resultado.sesionId,
+      descripcion: `${nombre} · cuenta N.º ${resultado.numero}`,
+      datos_despues: {
+        ...resultado,
+        modalidad: d.modalidad,
+        minutosContratados: d.modalidad === 'FIJO' ? (d.minutosContratados ?? null) : null,
+        jugadores: d.jugadores ?? null,
+      },
+    });
+    this.tiempoReal.emitir(ctx.sucursalId, EVENTOS_SALON.cambioMesa, { mesaId: resultado.mesaId });
+    return resultado;
+  }
+
+  pausar(ctx: ContextoSolicitud, sesionId: string, ahora: Date = new Date()): Promise<ResultadoSesionMesa> {
+    return this.cambiarEstado(ctx, sesionId, 'PAUSADA', ahora);
+  }
+
+  reanudar(ctx: ContextoSolicitud, sesionId: string, ahora: Date = new Date()): Promise<ResultadoSesionMesa> {
+    return this.cambiarEstado(ctx, sesionId, 'EN_JUEGO', ahora);
+  }
+
+  /** El tiempo entre pausar y reanudar queda en `pausa_sesion` y no se cobra. */
+  private async cambiarEstado(
+    ctx: ContextoSolicitud,
+    sesionId: string,
+    hacia: 'PAUSADA' | 'EN_JUEGO',
+    ahora: Date,
+  ): Promise<ResultadoSesionMesa> {
+    const pausa = hacia === 'PAUSADA';
+    const resultado = await this.cuentas.transaccion(ctx.sucursalId, async (op) => {
+      const sesion = await op.buscarSesion(sesionId);
+      if (!sesion) throw new NoEncontrado('La partida');
+
+      if (!(await op.cambiarEstadoSesion(sesionId, pausa ? 'EN_JUEGO' : 'PAUSADA', hacia))) {
+        const actual = await op.buscarSesion(sesionId);
+        const mensaje =
+          actual?.estado === hacia
+            ? `La partida ya está ${pausa ? 'en pausa' : 'en juego'}.`
+            : 'La partida ya terminó.';
+        throw new ErrorNegocio('ESTADO_PARTIDA', mensaje, HttpStatus.CONFLICT);
+      }
+
+      if (pausa) await op.crearPausa(sesionId, ctx.usuarioId, ahora);
+      else await op.cerrarPausas(sesionId, ahora);
+      return { sesionId, mesaId: sesion.mesa_id, estado: hacia };
+    });
+
+    await this.bitacora.registrar(ctx, {
+      modulo: 'salon', accion: pausa ? 'pausar' : 'reanudar', entidad: 'sesion_mesa', entidad_id: sesionId,
+      datos_despues: { ...resultado, fecha: ahora.toISOString() },
+    });
+    this.tiempoReal.emitir(ctx.sucursalId, EVENTOS_SALON.cambioMesa, { mesaId: resultado.mesaId });
+    return resultado;
+  }
+}
+
+/** Copia de la tarifa vigente: cambiarla después no altera las partidas en curso. */
+function fotoTarifa(mesa: MesaParaAbrirFila): { id: string; aplicada: TarifaAplicada } {
+  const t = mesa.tarifa;
+  if (!t || t.estado !== 'ACTIVO') {
+    throw new ErrorNegocio('MESA_SIN_TARIFA', 'La mesa no tiene una tarifa activa. Asígnale una antes de abrirla.');
+  }
+  if (t.modalidad !== 'SIN_TIEMPO' && t.franjas.length === 0) {
+    throw new ErrorNegocio('TARIFA_SIN_PRECIOS', 'La tarifa de esta mesa no tiene precios configurados.');
+  }
+  const hhmm = (hora: Date) => hora.toISOString().slice(11, 16);
+
+  return {
+    id: t.id,
+    aplicada: {
+      modalidad: t.modalidad,
+      minutosBloque: t.minutos_bloque,
+      minutosTolerancia: t.minutos_tolerancia,
+      minutosMinimo: t.minutos_minimo,
+      redondeo: Number(t.redondeo),
+      precioPaquete: t.precio_paquete == null ? null : Number(t.precio_paquete),
+      minutosPaquete: t.minutos_paquete,
+      cruceFranja: 'PRORRATEO',
+      zonaHoraria: mesa.sucursal.zona_horaria,
+      franjas: t.franjas.map((f) => ({
+        nombre: f.nombre,
+        diasSemana: f.dias_semana,
+        horaInicio: hhmm(f.hora_inicio),
+        horaFin: hhmm(f.hora_fin),
+        precioHora: Number(f.precio_hora),
+      })),
+    },
+  };
+}

@@ -1,11 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import {
   calcularCobroTiempo,
-  type CruceFranja,
+  normalizarTarifaAplicada,
   type EstadoSalonMesa,
-  type FranjaTarifa,
   type MesaSalon,
-  type ModalidadTarifa,
   type PartidaEnCurso,
   type ResultadoCalculoTiempo,
   type ResumenSalon,
@@ -321,41 +319,6 @@ function franjaCubreHora(diasSemana: number[], desde: number, hasta: number, hor
     (minutoDelDia >= desde && diasSemana.includes(diaSemana)) ||
     (minutoDelDia < hasta && diasSemana.includes(diaAnterior))
   );
-}
-
-function normalizarTarifaAplicada(raw: unknown, zonaHorariaFallback: string): TarifaAplicada {
-  const obj = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
-  const franjasCrudas = Array.isArray(obj.franjas) ? obj.franjas : [];
-  const franjas: FranjaTarifa[] = franjasCrudas.map((item) => {
-    const f = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
-    return {
-      nombre: typeof f.nombre === 'string' ? f.nombre : 'General',
-      diasSemana: Array.isArray(f.diasSemana) ? f.diasSemana.map(Number) : [1, 2, 3, 4, 5, 6, 7],
-      horaInicio: typeof f.horaInicio === 'string' ? f.horaInicio : '00:00',
-      horaFin: typeof f.horaFin === 'string' ? f.horaFin : '00:00',
-      precioHora: Number(f.precioHora ?? 0),
-    };
-  });
-
-  const modalidad =
-    obj.modalidad === 'POR_HORA' || obj.modalidad === 'PAQUETE' || obj.modalidad === 'SIN_TIEMPO'
-      ? (obj.modalidad as ModalidadTarifa)
-      : 'POR_HORA';
-
-  const cruceFranja: CruceFranja = obj.cruceFranja === 'PRECIO_INICIO' ? 'PRECIO_INICIO' : 'PRORRATEO';
-
-  return {
-    modalidad,
-    minutosBloque: Number(obj.minutosBloque ?? 15),
-    minutosTolerancia: Number(obj.minutosTolerancia ?? 5),
-    minutosMinimo: Number(obj.minutosMinimo ?? 30),
-    redondeo: Number(obj.redondeo ?? 0.5),
-    precioPaquete: obj.precioPaquete != null ? Number(obj.precioPaquete) : null,
-    minutosPaquete: obj.minutosPaquete != null ? Number(obj.minutosPaquete) : null,
-    franjas,
-    cruceFranja,
-    zonaHoraria: typeof obj.zonaHoraria === 'string' && obj.zonaHoraria.length > 0 ? obj.zonaHoraria : zonaHorariaFallback,
-  };
 }
 
 function aCentavos(monto: number): number {

@@ -1,0 +1,41 @@
+'use client';
+
+import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { useCallback } from 'react';
+import { CLAVE_SALON } from '@/hooks/use-resumen-salon';
+import { obtenerCuenta, obtenerMetodosPago, obtenerProductos } from '@/services/cuentas.service';
+
+export const CLAVE_CUENTA = ['cuenta'] as const;
+export const CLAVE_PRODUCTOS = ['productos'] as const;
+export const CLAVE_METODOS_PAGO = ['metodos-pago'] as const;
+
+/** Detalle de una cuenta. El tiempo lo calcula el servidor en cada pedido. */
+export function useCuenta(cuentaId: string, { refetchInterval = false as number | false } = {}) {
+  return useQuery({
+    queryKey: [...CLAVE_CUENTA, cuentaId],
+    queryFn: () => obtenerCuenta(cuentaId),
+    staleTime: 0,
+    refetchOnMount: 'always',
+    refetchInterval,
+  });
+}
+
+export function useProductos() {
+  return useQuery({ queryKey: CLAVE_PRODUCTOS, queryFn: obtenerProductos, refetchOnMount: 'always' });
+}
+
+export function useMetodosPago() {
+  return useQuery({ queryKey: CLAVE_METODOS_PAGO, queryFn: obtenerMetodosPago });
+}
+
+/** Lo que cambia con cualquier operación de mesa: salón, cuentas y stock. */
+export function invalidarOperacion(cliente: QueryClient): void {
+  void cliente.invalidateQueries({ queryKey: CLAVE_SALON });
+  void cliente.invalidateQueries({ queryKey: CLAVE_CUENTA });
+  void cliente.invalidateQueries({ queryKey: CLAVE_PRODUCTOS });
+}
+
+export function useInvalidarOperacion(): () => void {
+  const cliente = useQueryClient();
+  return useCallback(() => invalidarOperacion(cliente), [cliente]);
+}

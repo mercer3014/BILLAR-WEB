@@ -25,11 +25,14 @@ type Solicitud = OpcionesDialogo & {
 };
 
 /** Caja centrada; si el contenido no cabe (teléfono apaisado, zoom) se desplaza dentro del diálogo. */
-const CLASES_CONTENIDO = [
-  'fixed left-1/2 top-1/2 z-50 flex w-[min(100%-2rem,28rem)] -translate-x-1/2 -translate-y-1/2',
+const CLASES_CAJA = [
+  'fixed left-1/2 top-1/2 z-50 flex -translate-x-1/2 -translate-y-1/2',
   'max-h-[calc(100dvh-2rem)] flex-col overflow-x-hidden overflow-y-auto overscroll-contain',
   'rounded-[var(--radio-dialogo)] border border-[var(--linf)] bg-[var(--sup)] shadow-[var(--sombra-dialogo)]',
 ].join(' ');
+const CLASES_CONTENIDO = `${CLASES_CAJA} w-[min(100%-2rem,28rem)]`;
+/** Para listas (productos, detalle de cobro) */
+const CLASES_CONTENIDO_AMPLIO = `${CLASES_CAJA} w-[min(100%-2rem,36rem)]`;
 
 const ColaDialogo = createContext<{
   encolar: (s: Solicitud) => void;
@@ -147,6 +150,7 @@ export function Dialogo({
   acciones,
   children,
   alDevolverFoco,
+  amplio = false,
 }: {
   abierto: boolean;
   titulo: string;
@@ -157,13 +161,14 @@ export function Dialogo({
   children?: ReactNode;
   /** Para devolver el foco a un control concreto al cerrar (si quien abrió ya no existe) */
   alDevolverFoco?: () => void;
+  amplio?: boolean;
 }) {
   return (
     <Dialog.Root open={abierto} onOpenChange={(o) => !o && onCerrar()}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-[rgba(0,0,0,0.72)]" />
         <Dialog.Content
-          className={CLASES_CONTENIDO}
+          className={amplio ? CLASES_CONTENIDO_AMPLIO : CLASES_CONTENIDO}
           onCloseAutoFocus={(e) => {
             if (!alDevolverFoco) return;
             e.preventDefault();

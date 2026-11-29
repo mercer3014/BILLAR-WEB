@@ -1,15 +1,24 @@
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { io } from 'socket.io-client';
-import { EVENTOS_SALON } from '@taco/shared';
+import { EVENTOS_SALON, tienePermiso, type CodigoPermiso, type MesaSalon, type ResultadoCobro } from '@taco/shared';
+import { useSesion } from '@/components/providers/contexto-sesion';
 import { Boton } from '@/components/ui/boton';
+import { avisar } from '@/components/ui/dialogo';
 import { Icono } from '@/components/ui/icono';
+import { cuentaDeMesa, type AlAccionarMesa, type PermisosMesa } from '@/components/salon/acciones-mesa';
+import { DialogoAbrirMesa } from '@/components/salon/dialogo-abrir-mesa';
+import { DialogoCobrar } from '@/components/salon/dialogo-cobrar';
+import { DialogoConsumo } from '@/components/salon/dialogo-consumo';
 import { TarjetaCompacta } from '@/components/salon/tarjeta-compacta';
 import { TarjetaMesaViva } from '@/components/salon/tarjeta-mesa-viva';
+import { invalidarOperacion } from '@/hooks/use-cuenta';
 import { CLAVE_SALON, useResumenSalon } from '@/hooks/use-resumen-salon';
 import { origenServidor } from '@/services/api';
+import { pausarSesion, reanudarSesion } from '@/services/cuentas.service';
+import { formatoBs } from '@/utils/formato';
 import {
   conteosPorEstadoApi,
   conteosPorTipoApi,
@@ -22,8 +31,16 @@ import {
   type TipoMesaFiltro,
 } from '@/utils/salon-vista';
 
+type DialogoSalon =
+  | { tipo: 'abrir'; mesa: MesaSalon }
+  | { tipo: 'consumo' | 'cobrar'; cuentaId: string; nombreMesa: string };
+
 export function PantallaSalon() {
   const queryClient = useQueryClient();
+  const { usuario } = useSesion();
+  const sucursalId = usuario.sucursal?.id;
+  const [dialogo, setDialogo] = useState<DialogoSalon | null>(null);
+  const [pausando, setPausando] = useState<ReadonlySet<string>>(() => new Set());
   const [tipoFiltro, setTipoFiltro] = useState<TipoMesaFiltro>('todas');
   const [zonaFiltro, setZonaFiltro] = useState<string>('todas');
   const [sinConexionVivo, setSinConexionVivo] = useState(false);
@@ -39,24 +56,113 @@ export function PantallaSalon() {
     ? offsetServidorMs(consulta.data.ahoraServidor, consulta.dataUpdatedAt)
     : 0;
 
+  // Depende de la sucursal: al cambiarla el servidor corta el socket y hay que abrir otro
   useEffect(() => {
     const socket = io(`${origenServidor()}/tiempo-real`, { withCredentials: true, autoConnect: true });
 
-    const invalidar = () => {
-      void queryClient.invalidateQueries({ queryKey: CLAVE_SALON });
-    };
+    const invalidar = () => invalidarOperacion(queryClient);
 
-    socket.on('connect', () => setSinConexionVivo(false));
+    socket.on('connect', () => {
+      setSinConexionVivo(false);
+      // Lo que cambió mientras no había conexión
+      invalidar();
+    });
     socket.on('disconnect', () => setSinConexionVivo(true));
     socket.on(EVENTOS_SALON.cambioMesa, invalidar);
     socket.on(EVENTOS_SALON.cambioGeneral, invalidar);
 
     return () => {
-      socket.off(EVENTOS_SALON.cambioMesa, invalidar);
-      socket.off(EVENTOS_SALON.cambioGeneral, invalidar);
+      socket.off();
       socket.disconnect();
     };
-  }, [queryClient]);
+  }, [queryClient, sucursalId]);
+
+  const puede = useCallback(
+    (codigo: CodigoPermiso) => usuario.usuario.esPropietario || tienePermiso(usuario.permisos, codigo),
+    [usuario],
+  );
+  const permisos = useMemo<PermisosMesa>(
+    () => ({
+      abrir: puede('mesas.abrir'),
+      agregar: puede('cuentas.agregar_item'),
+      cobrar: puede('cuentas.cobrar'),
+    }),
+    [puede],
+  );
+
+  // Al cerrar un diálogo el foco vuelve a quien lo abrió o, si ya no existe, a la misma mesa
+  const origenFoco = useRef<{ mesaId: string; elemento: Element | null } | null>(null);
+  const hayDialogo = useRef(false);
+  useEffect(() => {
+    hayDialogo.current = dialogo !== null;
+  }, [dialogo]);
+
+  const devolverFoco = useCallback(() => {
+    const origen = origenFoco.current;
+    if (!origen || hayDialogo.current) return;
+    const { elemento, mesaId } = origen;
+    if (elemento instanceof HTMLElement && elemento !== document.body && elemento.isConnected) elemento.focus();
+    else document.querySelector<HTMLElement>(`[data-mesa="${mesaId}"] button`)?.focus();
+  }, []);
+
+  const cerrarDialogo = useCallback(() => setDialogo(null), []);
+
+  const enPausa = useRef(new Set<string>());
+  const pausarOReanudar = useCallback(
+    async (accion: 'pausar' | 'reanudar', mesa: MesaSalon) => {
+      if (!mesa.partida || enPausa.current.has(mesa.id)) return;
+      enPausa.current.add(mesa.id);
+      setPausando(new Set(enPausa.current));
+      try {
+        await (accion === 'pausar' ? pausarSesion : reanudarSesion)(mesa.partida.sesionId);
+        // El botón sigue desactivado hasta que la tarjeta muestre el estado nuevo
+        await queryClient.invalidateQueries({ queryKey: CLAVE_SALON });
+      } catch (err) {
+        invalidarOperacion(queryClient);
+        await avisar({
+          titulo: `No se pudo ${accion} ${mesa.nombre}`,
+          mensaje: err instanceof Error ? err.message : 'Intenta de nuevo.',
+        });
+      } finally {
+        enPausa.current.delete(mesa.id);
+        setPausando(new Set(enPausa.current));
+      }
+    },
+    [queryClient],
+  );
+
+  const alAccionar = useCallback<AlAccionarMesa>(
+    (accion, mesa) => {
+      if (accion === 'pausar' || accion === 'reanudar') {
+        void pausarOReanudar(accion, mesa);
+        return;
+      }
+      origenFoco.current = { mesaId: mesa.id, elemento: document.activeElement };
+      if (accion === 'abrir') {
+        setDialogo({ tipo: 'abrir', mesa });
+        return;
+      }
+      const cuentaId = cuentaDeMesa(mesa);
+      if (cuentaId) {
+        setDialogo({ tipo: accion === 'agregar' ? 'consumo' : 'cobrar', cuentaId, nombreMesa: mesa.nombre });
+      }
+    },
+    [pausarOReanudar],
+  );
+
+  const alCobrar = useCallback(
+    async (nombreMesa: string, resultado: ResultadoCobro) => {
+      setDialogo(null);
+      const cambio = resultado.cambio > 0 ? ` Entrega ${formatoBs(resultado.cambio)} de cambio.` : '';
+      await avisar({
+        titulo: `${nombreMesa} cobrada`,
+        mensaje: `Cuenta N.º ${resultado.numero} · total ${formatoBs(resultado.total)}.${cambio}`,
+      });
+      // El aviso termina de cerrarse antes de mover el foco
+      window.setTimeout(devolverFoco, 100);
+    },
+    [devolverFoco],
+  );
 
   const mesas = useMemo(() => consulta.data?.mesas ?? [], [consulta.data?.mesas]);
   const zonas = useMemo(() => ['todas', ...zonasDesdeMesas(mesas)], [mesas]);
@@ -102,16 +208,52 @@ export function PantallaSalon() {
     return <EsqueletoSalon />;
   }
 
+  // Fuera del contenido: si falla una recarga del salón, un cobro a medias no se pierde
+  const dialogos =
+    dialogo === null ? null : dialogo.tipo === 'abrir' ? (
+      <DialogoAbrirMesa
+        mesa={dialogo.mesa}
+        onCerrar={cerrarDialogo}
+        onCuentaCreada={(cuentaId) => setDialogo({ tipo: 'consumo', cuentaId, nombreMesa: dialogo.mesa.nombre })}
+        alDevolverFoco={devolverFoco}
+      />
+    ) : dialogo.tipo === 'consumo' ? (
+      <DialogoConsumo
+        key={dialogo.cuentaId}
+        cuentaId={dialogo.cuentaId}
+        nombreMesa={dialogo.nombreMesa}
+        puedeAnular={puede('cuentas.anular_item')}
+        onCerrar={cerrarDialogo}
+        alDevolverFoco={devolverFoco}
+      />
+    ) : (
+      <DialogoCobrar
+        key={dialogo.cuentaId}
+        cuentaId={dialogo.cuentaId}
+        nombreMesa={dialogo.nombreMesa}
+        onCerrar={cerrarDialogo}
+        onCobrado={(resultado) => void alCobrar(dialogo.nombreMesa, resultado)}
+        alDevolverFoco={devolverFoco}
+      />
+    );
+
+  const conDialogos = (contenido: ReactNode) => (
+    <>
+      {contenido}
+      {dialogos}
+    </>
+  );
+
   if (consulta.isError) {
-    return (
+    return conDialogos(
       <EstadoErrorSalon
         mensaje={consulta.error instanceof Error ? consulta.error.message : 'No se pudo cargar el salón'}
         onReintentar={() => void consulta.refetch()}
-      />
+      />,
     );
   }
 
-  return (
+  return conDialogos(
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-x-clip px-4 py-4 lg:px-6 lg:py-[18px]">
       {sinConexionVivo ? (
         <p className="text-center text-xs text-[var(--sec)]" role="status">
@@ -195,7 +337,13 @@ export function PantallaSalon() {
           {mesasGrillaFiltradas.map((mesa) => (
             <div key={mesa.id} className="min-w-0">
               {/* Sin partida no hay reloj: así un nuevo desfase no redibuja las mesas libres */}
-              <TarjetaMesaViva mesa={mesa} desfaseMs={mesa.partida ? desfaseMs : 0} />
+              <TarjetaMesaViva
+                mesa={mesa}
+                desfaseMs={mesa.partida ? desfaseMs : 0}
+                permisos={permisos}
+                ocupado={pausando.has(mesa.id)}
+                onAccion={alAccionar}
+              />
             </div>
           ))}
         </div>
@@ -214,13 +362,19 @@ export function PantallaSalon() {
           >
             {mesasCompactasFiltradas.map((mesa) => (
               <div key={mesa.id} className="flex min-w-0" role="listitem">
-                <TarjetaCompacta mesa={mesa} desfaseMs={mesa.partida ? desfaseMs : 0} />
+                <TarjetaCompacta
+                  mesa={mesa}
+                  desfaseMs={mesa.partida ? desfaseMs : 0}
+                  permisos={permisos}
+                  ocupado={pausando.has(mesa.id)}
+                  onAccion={alAccionar}
+                />
               </div>
             ))}
           </div>
         </section>
       ) : null}
-    </div>
+    </div>,
   );
 }
 

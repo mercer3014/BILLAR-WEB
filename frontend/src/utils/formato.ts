@@ -7,6 +7,14 @@ export function formatoBs(monto: number): string {
   return `Bs ${conMiles},${dec}`;
 }
 
+/** Duración legible: 45 min, 1 h 11 min */
+export function formatoDuracion(minutos: number): string {
+  const h = Math.floor(minutos / 60);
+  const m = minutos % 60;
+  if (h === 0) return `${m} min`;
+  return m === 0 ? `${h} h` : `${h} h ${m} min`;
+}
+
 /** Cronómetro HH:MM:SS a partir de segundos transcurridos */
 export function formatoCronometro(segundosTotales: number): string {
   const h = Math.floor(segundosTotales / 3600);
