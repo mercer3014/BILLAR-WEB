@@ -8,17 +8,6 @@ export type ModuloPendiente = {
 
 /** Módulos del menú que aún no se construyen: qué incluirá cada uno. */
 export const modulosPendientes = {
-  caja: {
-    titulo: 'Caja',
-    icono: 'caja',
-    funciones: [
-      'Apertura de turno con fondo inicial',
-      'Arqueo ciego por denominación (billetes Bs 10–200, monedas Bs 0,10–5)',
-      'Sangrías a caja fuerte',
-      'Entrega de turno',
-      'Reportes X y Z',
-    ],
-  },
   productos: {
     titulo: 'Productos',
     icono: 'productos',

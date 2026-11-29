@@ -17,7 +17,11 @@ export class FiltroErrores implements ExceptionFilter {
     const res = host.switchToHttp().getResponse<Response>();
 
     if (error instanceof ErrorNegocio) {
-      res.status(error.estadoHttp).json({ codigo: error.codigo, mensaje: error.message } satisfies ErrorApi);
+      res.status(error.estadoHttp).json({
+        codigo: error.codigo,
+        mensaje: error.message,
+        ...(error.detalles ? { detalles: error.detalles } : {}),
+      } satisfies ErrorApi);
       return;
     }
 

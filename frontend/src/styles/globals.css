@@ -143,6 +143,111 @@
   }
 }
 
+/* Ticket de caja (reporte X / Z): papel de 80 mm, negro sobre blanco en los dos temas */
+.ticket {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 80mm;
+  max-width: 100%;
+  padding: 4mm;
+  background: #ffffff;
+  color: #000000;
+  font-family: var(--fuente-cifras), ui-monospace, monospace;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.ticket h4,
+.ticket p {
+  margin: 0;
+}
+
+.ticket h4 {
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.ticket-centro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.ticket-bloque {
+  border-top: 1px dashed #000000;
+  padding-top: 6px;
+}
+
+.ticket-linea {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ticket-linea > span:first-child,
+.ticket-texto {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ticket-linea > span:last-child {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.ticket-fuerte {
+  font-weight: 700;
+}
+
+.ticket-menor {
+  font-size: 11px;
+}
+
+.ticket-firmas {
+  display: flex;
+  gap: 8px;
+  padding-top: 14mm;
+}
+
+.ticket-firmas > span {
+  flex: 1;
+  border-top: 1px solid #000000;
+  text-align: center;
+}
+
+.ticket-pie {
+  border-top: 1px dashed #000000;
+  padding-top: 6px;
+}
+
+/* Copia para imprimir: en pantalla no se ve */
+.impresion-ticket {
+  display: none;
+}
+
+@media print {
+  html:has(.impresion-ticket),
+  html body:has(> .impresion-ticket) {
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    position: static !important;
+    background: #ffffff !important;
+  }
+
+  body:has(> .impresion-ticket) > :not(.impresion-ticket) {
+    display: none !important;
+  }
+
+  body > .impresion-ticket {
+    display: block !important;
+  }
+}
+
 .texto-secundario {
   color: var(--sec);
 }

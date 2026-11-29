@@ -9,6 +9,8 @@ export class ErrorNegocio extends Error {
     public readonly codigo: string,
     mensaje: string,
     public readonly estadoHttp: HttpStatus = HttpStatus.UNPROCESSABLE_ENTITY,
+    /** Listas que acompañan al mensaje, p. ej. las cuentas que impiden cerrar la caja */
+    public readonly detalles?: Record<string, string[]>,
   ) {
     super(mensaje);
   }

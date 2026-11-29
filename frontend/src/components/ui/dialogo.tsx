@@ -180,8 +180,9 @@ export function Dialogo({
             <Dialog.Description className="mt-2 text-sm text-[var(--sec)]">{mensaje}</Dialog.Description>
           </header>
           {children ? <div className="px-7 py-5">{children}</div> : null}
+          {/* flex-wrap: en 360 px dos botones largos no caben en una línea y el segundo baja */}
           {acciones ? (
-            <footer className="flex items-center justify-end gap-3 border-t border-[var(--lin)] bg-[var(--ele)] px-7 py-4">
+            <footer className="flex flex-wrap items-center justify-end gap-3 border-t border-[var(--lin)] bg-[var(--ele)] px-7 py-4">
               {acciones}
             </footer>
           ) : null}

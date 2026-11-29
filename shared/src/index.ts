@@ -8,3 +8,5 @@ export * from './schemas/campos.schema.js';
 export * from './schemas/salon.schema.js';
 export * from './rules/cobro.rule.js';
 export * from './schemas/cuentas.schema.js';
+export * from './rules/caja.rule.js';
+export * from './schemas/caja.schema.js';

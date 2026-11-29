@@ -124,5 +124,22 @@ describe('Permisos declarados en todos los controladores', () => {
     for (const [nombre, permiso] of Object.entries(flujoMesa)) {
       expect(permisoDe(nombre), nombre).toBe(permiso);
     }
+    // En caja también las lecturas exigen permiso: muestran dinero
+    const caja: Record<string, string> = {
+      'GET caja/turno-actual': 'caja.abrir_cerrar',
+      'GET caja/denominaciones': 'caja.abrir_cerrar',
+      'GET caja/motivos': 'caja.movimientos',
+      'POST caja/turnos': 'caja.abrir_cerrar',
+      'POST caja/movimientos': 'caja.movimientos',
+      'GET caja/reporte-x': 'caja.ver_esperado',
+      'POST caja/turnos/:id/arqueo': 'caja.abrir_cerrar',
+      'POST caja/turnos/:id/cerrar': 'caja.abrir_cerrar',
+    };
+    for (const [nombre, permiso] of Object.entries(caja)) {
+      expect(permisoDe(nombre), nombre).toBe(permiso);
+    }
+    expect(rutas.filter((r) => /^\w+ caja\//.test(r.nombre)).map((r) => r.nombre).sort()).toEqual(
+      Object.keys(caja).sort(),
+    );
   });
 });
