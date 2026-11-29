@@ -1,5 +1,7 @@
 # Encargo 03 — API: autenticación, sesiones, permisos y bloqueo progresivo
 
+> Nota (2026-11-28): encargo histórico. Las rutas `apps/api`, `apps/web` y `packages/shared` pasaron a `backend/`, `frontend/` y `shared/` con carpetas por capa (ver README).
+
 **Agente:** Antigravity (gemini-4-neon-high) · **Carpeta permitida:** solo `apps/api/src/modulos/auth/` (crear) y `packages/shared/src/esquemas/auth.ts` (crear). No toques `app.module.ts`, `package.json` ni el esquema Prisma; no instales nada.
 
 Lee primero `AGENTS.md` y copia el patrón de capas de `apps/api/src/modulos/mesas/`. El esquema de datos está en `apps/api/prisma/schema.prisma` (modelos `Usuario`, `UsuarioSucursal`, `Rol`, `Permiso`, `RolPermiso`, `Sesion`, `IntentoIngreso`, `Dispositivo`, `Bitacora`). Las reglas de bloqueo ya existen en `packages/shared/src/reglas/bloqueo.ts`: úsalas, no las reescribas.

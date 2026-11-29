@@ -8,14 +8,15 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "pnpm -r --parallel --filter ./apps/** dev",
-    "dev:api": "pnpm --filter @taco/api dev",
-    "dev:web": "pnpm --filter @taco/web dev",
-    "build": "pnpm -r build",
+    "dev": "pnpm -r --parallel --filter @taco/backend --filter @taco/frontend dev",
+    "dev:backend": "pnpm --filter @taco/backend dev",
+    "dev:frontend": "pnpm --filter @taco/frontend dev",
+    "build": "pnpm --filter @taco/shared build && pnpm --filter @taco/backend build && pnpm --filter @taco/frontend build",
     "typecheck": "pnpm -r typecheck",
     "lint": "pnpm -r lint",
     "test": "pnpm -r test",
-    "db:validar": "pnpm --filter @taco/api db:validar",
-    "db:generar": "pnpm --filter @taco/api db:generar"
+    "db:validar": "pnpm --filter @taco/backend db:validar",
+    "db:generar": "pnpm --filter @taco/backend db:generar",
+    "db:probar-reglas": "pnpm --filter @taco/backend db:probar-reglas"
   }
 }

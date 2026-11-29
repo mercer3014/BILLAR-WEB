@@ -1,5 +1,7 @@
 # Encargo 01 — Motor de cálculo del tiempo de mesa
 
+> Nota (2026-11-28): encargo histórico. Las rutas `apps/api`, `apps/web` y `packages/shared` pasaron a `backend/`, `frontend/` y `shared/` con carpetas por capa (ver README).
+
 **Agente:** Claude CLI (sonnet) · **Archivos que puede tocar:** `packages/shared/src/reglas/tarifa.ts`, `packages/shared/src/reglas/tarifa.test.ts` y nada más.
 
 ## Objetivo

@@ -1,6 +1,7 @@
 packages:
-  - apps/*
-  - packages/*
+  - backend
+  - frontend
+  - shared
 
 # Seguridad de la cadena de suministro:
 # - no se ejecutan scripts de instalación salvo los aprobados abajo;

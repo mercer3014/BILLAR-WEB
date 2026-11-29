@@ -1,5 +1,7 @@
 # Encargo 02 — Frontend base: tokens, temas, estructura adaptable y salón
 
+> Nota (2026-11-28): encargo histórico. Las rutas `apps/api`, `apps/web` y `packages/shared` pasaron a `backend/`, `frontend/` y `shared/` con carpetas por capa (ver README).
+
 **Agente:** Cursor (composer-2.5) · **Carpeta permitida:** solo `apps/web/` (no tocar `package.json` ni instalar nada; las dependencias ya están).
 
 Lee primero `AGENTS.md` (raíz) y mira el prototipo: `docs/prototipo/prototipo-sin-imagenes.html` (CSS completo en el `<style>`) y las capturas `docs/prototipo/s1.png`, `s3.png`, `s5.png`, `s10.png`.

@@ -1,5 +1,7 @@
 # Encargo 02b — Correcciones de la revisión del orquestador
 
+> Nota (2026-11-28): encargo histórico. Las rutas `apps/api`, `apps/web` y `packages/shared` pasaron a `backend/`, `frontend/` y `shared/` con carpetas por capa (ver README).
+
 **Agente:** Cursor (composer-2.5) · **Carpeta:** solo `apps/web/`.
 
 Revisión visual a 390, 1440 y 1920 px, en oscuro y en claro. Corregir:
