@@ -1,0 +1,608 @@
+'use client';
+
+import Image from 'next/image';
+import { useMemo, useState } from 'react';
+import { tienePermiso, type CodigoPermiso, type CompraDetalle, type FichaProducto, type ProveedorFicha } from '@taco/shared';
+import { DialogoAnularCompra, DialogoCompra } from '@/components/productos/dialogo-compra';
+import { DialogoAjuste } from '@/components/productos/dialogo-ajuste';
+import { DialogoCategoria } from '@/components/productos/dialogo-categoria';
+import { DialogoConteo } from '@/components/productos/dialogo-conteo';
+import { DialogoKardex } from '@/components/productos/dialogo-kardex';
+import { DialogoProducto } from '@/components/productos/dialogo-producto';
+import { DialogoProveedor } from '@/components/productos/dialogo-proveedor';
+import { CLASE_SELECT, ETIQUETA_TIPO, formatoStock, normalizar } from '@/components/productos/apoyo';
+import { useSesion } from '@/components/providers/contexto-sesion';
+import { Boton } from '@/components/ui/boton';
+import {
+  useAlertas,
+  useCategorias,
+  useCompras,
+  useFichas,
+  useProveedores,
+  useUnidades,
+} from '@/hooks/use-inventario';
+import { formatoBs } from '@/utils/formato';
+
+type Pestana = 'catalogo' | 'inventario' | 'compras' | 'proveedores';
+
+type Dialogo =
+  | { tipo: 'producto'; ficha: FichaProducto | null }
+  | { tipo: 'categorias' }
+  | { tipo: 'ajuste'; ficha: FichaProducto }
+  | { tipo: 'conteo' }
+  | { tipo: 'kardex'; ficha: FichaProducto }
+  | { tipo: 'compra' }
+  | { tipo: 'anular'; compra: CompraDetalle }
+  | { tipo: 'proveedor'; proveedor: ProveedorFicha | null };
+
+const PESTANAS: { id: Pestana; etiqueta: string }[] = [
+  { id: 'catalogo', etiqueta: 'Catálogo' },
+  { id: 'inventario', etiqueta: 'Inventario' },
+  { id: 'compras', etiqueta: 'Compras' },
+  { id: 'proveedores', etiqueta: 'Proveedores' },
+];
+
+export function PantallaProductos() {
+  const { usuario } = useSesion();
+  const puede = (codigo: CodigoPermiso) => usuario.usuario.esPropietario || tienePermiso(usuario.permisos, codigo);
+  const puedeCatalogo = puede('productos.editar');
+  const puedeStock = puede('inventario.ajustar');
+  const puedeCompras = puede('compras.registrar');
+  const puedeProveedores = puede('proveedores.editar');
+
+  const fichas = useFichas();
+  const categorias = useCategorias();
+  const unidades = useUnidades();
+  const alertas = useAlertas();
+  const compras = useCompras();
+  const proveedores = useProveedores();
+
+  const [pestana, setPestana] = useState<Pestana>('catalogo');
+  const [vista, setVista] = useState<'grilla' | 'lista'>('grilla');
+  const [busqueda, setBusqueda] = useState('');
+  const [categoriaId, setCategoriaId] = useState('');
+  const [dialogo, setDialogo] = useState<Dialogo | null>(null);
+
+  const idsAlerta = useMemo(() => new Set((alertas.data ?? []).map((a) => a.id)), [alertas.data]);
+  const filtrados = useMemo(
+    () => (fichas.data ?? []).filter((p) => coincide(p, busqueda, pestana === 'catalogo' ? categoriaId : '')),
+    [fichas.data, busqueda, categoriaId, pestana],
+  );
+  const conStock = filtrados.filter((p) => p.controlaStock);
+
+  const error = fichas.error ?? categorias.error ?? unidades.error;
+
+  return (
+    <div className="flex min-w-0 flex-1 flex-col gap-4 px-4 py-4 lg:px-6 lg:py-[18px]">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-semibold text-[var(--txt)]">Productos</h1>
+          <p className="text-sm text-[var(--sec)]">Catálogo, stock, compras y proveedores de esta sucursal.</p>
+        </div>
+        {alertas.data && alertas.data.length > 0 ? (
+          <p className="text-sm font-semibold text-[var(--ocupada)]" role="status">
+            {alertas.data.length} {alertas.data.length === 1 ? 'producto' : 'productos'} en o bajo el mínimo
+          </p>
+        ) : null}
+      </div>
+
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Secciones de productos">
+        {PESTANAS.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            role="tab"
+            aria-selected={pestana === p.id}
+            className={[
+              'min-h-[44px] px-4 text-sm font-semibold',
+              pestana === p.id
+                ? 'bg-[var(--txt)] text-[var(--bg)]'
+                : 'border border-[var(--linf)] text-[var(--txt)]',
+            ].join(' ')}
+            onClick={() => setPestana(p.id)}
+          >
+            {p.etiqueta}
+          </button>
+        ))}
+      </div>
+
+      {error ? (
+        <div className="flex flex-col items-center gap-4 py-16 text-center" role="alert">
+          <p className="text-[var(--sec)]">{error.message}</p>
+          <Boton
+            variante="primario"
+            onClick={() => {
+              void fichas.refetch();
+              void categorias.refetch();
+              void unidades.refetch();
+            }}
+          >
+            Reintentar
+          </Boton>
+        </div>
+      ) : !fichas.data || !categorias.data || !unidades.data ? (
+        <div className="h-64 bg-[var(--ele)]" aria-busy="true" aria-label="Cargando productos" />
+      ) : (
+        <>
+          {pestana === 'catalogo' || pestana === 'inventario' ? (
+            <div className="flex flex-wrap items-end gap-3">
+              <label className="flex min-w-[12rem] flex-1 flex-col gap-1.5">
+                <span className="etiqueta texto-secundario">Buscar</span>
+                <input
+                  className={CLASE_SELECT}
+                  value={busqueda}
+                  onChange={(e) => setBusqueda(e.target.value)}
+                  placeholder="Nombre o código"
+                />
+              </label>
+              {pestana === 'catalogo' ? (
+                <label className="flex min-w-[12rem] flex-col gap-1.5">
+                  <span className="etiqueta texto-secundario">Categoría</span>
+                  <select className={CLASE_SELECT} value={categoriaId} onChange={(e) => setCategoriaId(e.target.value)}>
+                    <option value="">Todas</option>
+                    {categorias.data.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.nombre}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : null}
+              {pestana === 'catalogo' ? (
+                <div className="flex gap-2">
+                  <Boton variante={vista === 'grilla' ? 'primario' : 'secundario'} onClick={() => setVista('grilla')}>
+                    Grilla
+                  </Boton>
+                  <Boton variante={vista === 'lista' ? 'primario' : 'secundario'} onClick={() => setVista('lista')}>
+                    Lista
+                  </Boton>
+                </div>
+              ) : null}
+              {pestana === 'catalogo' && puedeCatalogo ? (
+                <>
+                  <Boton variante="secundario" onClick={() => setDialogo({ tipo: 'categorias' })}>
+                    Categorías
+                  </Boton>
+                  <Boton variante="primario" onClick={() => setDialogo({ tipo: 'producto', ficha: null })}>
+                    Nuevo producto
+                  </Boton>
+                </>
+              ) : null}
+              {pestana === 'inventario' && puedeStock ? (
+                <Boton variante="primario" onClick={() => setDialogo({ tipo: 'conteo' })}>
+                  Conteo físico
+                </Boton>
+              ) : null}
+            </div>
+          ) : null}
+
+          {pestana === 'catalogo' ? (
+            filtrados.length === 0 ? (
+              <Vacio texto="No hay productos con ese filtro." />
+            ) : vista === 'grilla' ? (
+              <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {filtrados.map((p) => (
+                  <li key={p.id}>
+                    <Tarjeta
+                      producto={p}
+                      alerta={idsAlerta.has(p.id)}
+                      puedeEditar={puedeCatalogo}
+                      onEditar={() => setDialogo({ tipo: 'producto', ficha: p })}
+                    />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <TablaProductos
+                productos={filtrados}
+                alertas={idsAlerta}
+                puedeEditar={puedeCatalogo}
+                onEditar={(p) => setDialogo({ tipo: 'producto', ficha: p })}
+              />
+            )
+          ) : null}
+
+          {pestana === 'inventario' ? (
+            <Inventario
+              productos={conStock}
+              alertas={alertas.data ?? []}
+              puedeAjustar={puedeStock}
+              onAjuste={(p) => setDialogo({ tipo: 'ajuste', ficha: p })}
+              onKardex={(p) => setDialogo({ tipo: 'kardex', ficha: p })}
+              error={alertas.error?.message}
+            />
+          ) : null}
+
+          {pestana === 'compras' ? (
+            <Compras
+              consulta={compras}
+              puedeRegistrar={puedeCompras}
+              onNueva={() => setDialogo({ tipo: 'compra' })}
+              onAnular={(compra) => setDialogo({ tipo: 'anular', compra })}
+            />
+          ) : null}
+
+          {pestana === 'proveedores' ? (
+            <Proveedores
+              consulta={proveedores}
+              puedeEditar={puedeProveedores}
+              onEditar={(proveedor) => setDialogo({ tipo: 'proveedor', proveedor })}
+              onNuevo={() => setDialogo({ tipo: 'proveedor', proveedor: null })}
+            />
+          ) : null}
+        </>
+      )}
+
+      {dialogo?.tipo === 'producto' && categorias.data && unidades.data && fichas.data ? (
+        <DialogoProducto
+          ficha={dialogo.ficha}
+          categorias={categorias.data}
+          unidades={unidades.data}
+          productos={fichas.data}
+          onCerrar={() => setDialogo(null)}
+        />
+      ) : null}
+      {dialogo?.tipo === 'categorias' && categorias.data ? (
+        <DialogoCategoria categorias={categorias.data} onCerrar={() => setDialogo(null)} />
+      ) : null}
+      {dialogo?.tipo === 'ajuste' ? (
+        <DialogoAjuste producto={dialogo.ficha} onCerrar={() => setDialogo(null)} />
+      ) : null}
+      {dialogo?.tipo === 'conteo' && fichas.data ? (
+        <DialogoConteo productos={fichas.data} onCerrar={() => setDialogo(null)} />
+      ) : null}
+      {dialogo?.tipo === 'kardex' ? (
+        <DialogoKardex producto={dialogo.ficha} onCerrar={() => setDialogo(null)} />
+      ) : null}
+      {dialogo?.tipo === 'compra' && proveedores.data && fichas.data ? (
+        <DialogoCompra proveedores={proveedores.data} productos={fichas.data} onCerrar={() => setDialogo(null)} />
+      ) : null}
+      {dialogo?.tipo === 'anular' ? (
+        <DialogoAnularCompra compra={dialogo.compra} onCerrar={() => setDialogo(null)} />
+      ) : null}
+      {dialogo?.tipo === 'proveedor' && fichas.data ? (
+        <DialogoProveedor proveedor={dialogo.proveedor} productos={fichas.data} onCerrar={() => setDialogo(null)} />
+      ) : null}
+    </div>
+  );
+}
+
+function coincide(producto: FichaProducto, busqueda: string, categoriaId: string): boolean {
+  if (categoriaId && producto.categoria.id !== categoriaId) return false;
+  const q = normalizar(busqueda.trim());
+  if (!q) return true;
+  return (
+    normalizar(producto.nombre).includes(q) ||
+    normalizar(producto.codigo).includes(q) ||
+    normalizar(producto.codigoBarras ?? '').includes(q)
+  );
+}
+
+function Vacio({ texto }: { texto: string }) {
+  return <p className="py-12 text-center text-sm text-[var(--sec)]">{texto}</p>;
+}
+
+function Foto({ ruta, nombre }: { ruta: string | null; nombre: string }) {
+  if (!ruta || !ruta.startsWith('/')) {
+    return <div className="h-24 bg-[var(--ele)]" aria-hidden="true" />;
+  }
+  return (
+    <div className="relative h-24">
+      <Image src={ruta} alt={nombre} fill sizes="(min-width: 1280px) 33vw, (min-width: 640px) 50vw, 100vw" className="object-cover" />
+    </div>
+  );
+}
+
+function Tarjeta({
+  producto,
+  alerta,
+  puedeEditar,
+  onEditar,
+}: {
+  producto: FichaProducto;
+  alerta: boolean;
+  puedeEditar: boolean;
+  onEditar: () => void;
+}) {
+  return (
+    <article
+      className={[
+        'flex h-full flex-col border bg-[var(--bg)]',
+        alerta ? 'border-[var(--ocupada)]' : 'border-[var(--lin)]',
+      ].join(' ')}
+    >
+      <Foto ruta={producto.imagen} nombre={producto.nombre} />
+      <div className="flex flex-1 flex-col gap-1 p-3">
+        <p className="text-xs text-[var(--sec)]">
+          {producto.codigo} · {producto.categoria.nombre}
+        </p>
+        <h2 className="font-semibold text-[var(--txt)]">{producto.nombre}</h2>
+        <p className="text-sm text-[var(--sec)]">
+          {ETIQUETA_TIPO[producto.tipo]} · {formatoBs(producto.precio)}
+        </p>
+        {producto.controlaStock ? (
+          <p className={alerta ? 'text-sm font-semibold text-[var(--ocupada)]' : 'text-sm text-[var(--sec)]'}>
+            Stock {formatoStock(producto.stock)} {producto.unidad.abreviatura}
+            {alerta ? ' · bajo el mínimo' : ''}
+          </p>
+        ) : (
+          <p className="text-sm text-[var(--sec)]">Sin control de stock</p>
+        )}
+        {producto.estado === 'INACTIVO' ? <p className="text-sm text-[var(--sec)]">Inactivo</p> : null}
+        {puedeEditar ? (
+          <div className="mt-auto pt-2">
+            <Boton variante="secundario" onClick={onEditar}>
+              Editar
+            </Boton>
+          </div>
+        ) : null}
+      </div>
+    </article>
+  );
+}
+
+function TablaProductos({
+  productos,
+  alertas,
+  puedeEditar,
+  onEditar,
+}: {
+  productos: FichaProducto[];
+  alertas: Set<string>;
+  puedeEditar: boolean;
+  onEditar: (producto: FichaProducto) => void;
+}) {
+  return (
+    <div className="overflow-x-auto border border-[var(--lin)]">
+      <table className="w-full min-w-[40rem] text-left text-sm">
+        <thead className="bg-[var(--ele)] text-[var(--sec)]">
+          <tr>
+            <th className="px-3 py-3 font-semibold">Código</th>
+            <th className="px-3 py-3 font-semibold">Nombre</th>
+            <th className="px-3 py-3 font-semibold">Categoría</th>
+            <th className="px-3 py-3 font-semibold">Precio</th>
+            <th className="px-3 py-3 font-semibold">Stock</th>
+            {puedeEditar ? <th className="px-3 py-3 font-semibold">Acción</th> : null}
+          </tr>
+        </thead>
+        <tbody>
+          {productos.map((p) => (
+            <tr key={p.id} className={alertas.has(p.id) ? 'bg-[var(--sup)]' : undefined}>
+              <td className="px-3 py-2">{p.codigo}</td>
+              <td className="px-3 py-2 font-semibold">{p.nombre}</td>
+              <td className="px-3 py-2">{p.categoria.nombre}</td>
+              <td className="px-3 py-2">{formatoBs(p.precio)}</td>
+              <td className="px-3 py-2">
+                {p.controlaStock ? `${formatoStock(p.stock)} ${p.unidad.abreviatura}` : '—'}
+              </td>
+              {puedeEditar ? (
+                <td className="px-3 py-2">
+                  <Boton variante="fantasma" onClick={() => onEditar(p)}>
+                    Editar
+                  </Boton>
+                </td>
+              ) : null}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function Inventario({
+  productos,
+  alertas,
+  puedeAjustar,
+  onAjuste,
+  onKardex,
+  error,
+}: {
+  productos: FichaProducto[];
+  alertas: { id: string; nombre: string; stock: number; stockMinimo: number }[];
+  puedeAjustar: boolean;
+  onAjuste: (producto: FichaProducto) => void;
+  onKardex: (producto: FichaProducto) => void;
+  error?: string;
+}) {
+  const ids = new Set(alertas.map((a) => a.id));
+  return (
+    <div className="flex flex-col gap-4">
+      {error ? <p className="text-sm text-[var(--ocupada)]">{error}</p> : null}
+      {alertas.length > 0 ? (
+        <ul className="flex flex-col gap-2 border border-[var(--ocupada)] p-3">
+          {alertas.map((a) => (
+            <li key={a.id} className="text-sm">
+              <span className="font-semibold text-[var(--ocupada)]">{a.nombre}</span>
+              <span className="text-[var(--sec)]">
+                {' '}
+                · stock {formatoStock(a.stock)} · mínimo {formatoStock(a.stockMinimo)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-sm text-[var(--sec)]">Ningún producto está en o bajo su mínimo.</p>
+      )}
+      {productos.length === 0 ? (
+        <Vacio texto="No hay productos con control de stock." />
+      ) : (
+        <div className="overflow-x-auto border border-[var(--lin)]">
+          <table className="w-full min-w-[40rem] text-left text-sm">
+            <thead className="bg-[var(--ele)] text-[var(--sec)]">
+              <tr>
+                <th className="px-3 py-3 font-semibold">Producto</th>
+                <th className="px-3 py-3 font-semibold">Stock</th>
+                <th className="px-3 py-3 font-semibold">Mínimo</th>
+                <th className="px-3 py-3 font-semibold">Costo</th>
+                <th className="px-3 py-3 font-semibold">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              {productos.map((p) => (
+                <tr key={p.id} className={ids.has(p.id) ? 'bg-[var(--sup)]' : undefined}>
+                  <td className="px-3 py-2">
+                    <span className="font-semibold">{p.nombre}</span>
+                    <span className="text-[var(--sec)]"> · {p.codigo}</span>
+                  </td>
+                  <td className="px-3 py-2">
+                    {formatoStock(p.stock)} {p.unidad.abreviatura}
+                  </td>
+                  <td className="px-3 py-2">{formatoStock(p.stockMinimo)}</td>
+                  <td className="px-3 py-2">{formatoBs(p.costo)}</td>
+                  <td className="px-3 py-2">
+                    <div className="flex flex-wrap gap-1">
+                      <Boton variante="fantasma" onClick={() => onKardex(p)}>
+                        Kardex
+                      </Boton>
+                      {puedeAjustar ? (
+                        <Boton variante="secundario" onClick={() => onAjuste(p)}>
+                          Ajustar
+                        </Boton>
+                      ) : null}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Compras({
+  consulta,
+  puedeRegistrar,
+  onNueva,
+  onAnular,
+}: {
+  consulta: { data?: CompraDetalle[]; error: Error | null; isPending: boolean; refetch: () => unknown };
+  puedeRegistrar: boolean;
+  onNueva: () => void;
+  onAnular: (compra: CompraDetalle) => void;
+}) {
+  if (consulta.isPending) return <div className="h-40 bg-[var(--ele)]" aria-busy="true" aria-label="Cargando compras" />;
+  if (consulta.error) {
+    return (
+      <div className="flex flex-col items-center gap-4 py-10 text-center" role="alert">
+        <p className="text-[var(--sec)]">{consulta.error.message}</p>
+        <Boton variante="primario" onClick={() => consulta.refetch()}>
+          Reintentar
+        </Boton>
+      </div>
+    );
+  }
+  const filas = consulta.data ?? [];
+  return (
+    <div className="flex flex-col gap-4">
+      {puedeRegistrar ? (
+        <div>
+          <Boton variante="primario" onClick={onNueva}>
+            Nueva compra
+          </Boton>
+        </div>
+      ) : null}
+      {filas.length === 0 ? (
+        <Vacio texto="Todavía no hay compras registradas." />
+      ) : (
+        <div className="overflow-x-auto border border-[var(--lin)]">
+          <table className="w-full min-w-[40rem] text-left text-sm">
+            <thead className="bg-[var(--ele)] text-[var(--sec)]">
+              <tr>
+                <th className="px-3 py-3 font-semibold">N.º</th>
+                <th className="px-3 py-3 font-semibold">Fecha</th>
+                <th className="px-3 py-3 font-semibold">Proveedor</th>
+                <th className="px-3 py-3 font-semibold">Total</th>
+                <th className="px-3 py-3 font-semibold">Estado</th>
+                {puedeRegistrar ? <th className="px-3 py-3 font-semibold">Acción</th> : null}
+              </tr>
+            </thead>
+            <tbody>
+              {filas.map((c) => (
+                <tr key={c.id}>
+                  <td className="px-3 py-2">{c.numero}</td>
+                  <td className="px-3 py-2">{c.fecha}</td>
+                  <td className="px-3 py-2">{c.proveedor.razonSocial}</td>
+                  <td className="px-3 py-2">{formatoBs(c.total)}</td>
+                  <td className="px-3 py-2">{c.estado === 'ANULADA' ? 'Anulada' : 'Registrada'}</td>
+                  {puedeRegistrar ? (
+                    <td className="px-3 py-2">
+                      {c.estado === 'REGISTRADA' ? (
+                        <Boton variante="fantasma" onClick={() => onAnular(c)}>
+                          Anular
+                        </Boton>
+                      ) : null}
+                    </td>
+                  ) : null}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Proveedores({
+  consulta,
+  puedeEditar,
+  onEditar,
+  onNuevo,
+}: {
+  consulta: { data?: ProveedorFicha[]; error: Error | null; isPending: boolean; refetch: () => unknown };
+  puedeEditar: boolean;
+  onEditar: (proveedor: ProveedorFicha) => void;
+  onNuevo: () => void;
+}) {
+  if (consulta.isPending) {
+    return <div className="h-40 bg-[var(--ele)]" aria-busy="true" aria-label="Cargando proveedores" />;
+  }
+  if (consulta.error) {
+    return (
+      <div className="flex flex-col items-center gap-4 py-10 text-center" role="alert">
+        <p className="text-[var(--sec)]">{consulta.error.message}</p>
+        <Boton variante="primario" onClick={() => consulta.refetch()}>
+          Reintentar
+        </Boton>
+      </div>
+    );
+  }
+  const filas = consulta.data ?? [];
+  return (
+    <div className="flex flex-col gap-4">
+      {puedeEditar ? (
+        <div>
+          <Boton variante="primario" onClick={onNuevo}>
+            Nuevo proveedor
+          </Boton>
+        </div>
+      ) : null}
+      {filas.length === 0 ? (
+        <Vacio texto="No hay proveedores cargados." />
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {filas.map((p) => (
+            <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 border border-[var(--lin)] p-3">
+              <div>
+                <p className="font-semibold text-[var(--txt)]">{p.razonSocial}</p>
+                <p className="text-sm text-[var(--sec)]">
+                  {p.nit ? `NIT ${p.nit}` : 'Sin NIT'}
+                  {p.telefono ? ` · ${p.telefono}` : ''}
+                  {p.estado === 'INACTIVO' ? ' · inactivo' : ''}
+                </p>
+              </div>
+              {puedeEditar ? (
+                <Boton variante="secundario" onClick={() => onEditar(p)}>
+                  Editar
+                </Boton>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

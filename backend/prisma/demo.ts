@@ -282,6 +282,44 @@ async function main(): Promise<void> {
       // Fraccionamiento: los cigarrillos se compran por cajetilla de 20
       await tx.presentacion.create({ data: { producto_id: productos.P005!.id, nombre: 'Cajetilla x20', factor: '20' } });
 
+      // Combo: al venderlo salen la cerveza y las papas, no una ficha propia
+      const combo = await tx.producto.create({
+        data: {
+          sucursal_id: cen,
+          categoria_id: cats['Combos']!,
+          unidad_medida_id: und('UND'),
+          codigo: 'P013',
+          nombre: 'Combo cerveza y papas',
+          tipo: 'COMBO',
+          precio_venta: '25',
+          costo_promedio: '18.75',
+          controla_stock: false,
+          stock_actual: '0',
+          stock_minimo: '0',
+        },
+      });
+      await tx.componenteProducto.createMany({
+        data: [
+          { producto_id: combo.id, componente_id: productos.P001!.id, cantidad: '1' },
+          { producto_id: combo.id, componente_id: productos.P006!.id, cantidad: '1' },
+        ],
+      });
+      productos.P013 = { id: combo.id, precio: 25, costo: 18.75, controla: false };
+
+      const proveedor = await tx.proveedor.create({
+        data: {
+          sucursal_id: cen,
+          razon_social: 'Distribuidora Paceña',
+          nit: '1020304050',
+          contacto: 'Depósito',
+          telefono: '22110033',
+          dias_credito: 15,
+        },
+      });
+      await tx.proveedorProducto.create({
+        data: { proveedor_id: proveedor.id, producto_id: productos.P001!.id, costo_referencial: '12.75' },
+      });
+
       // ---- Jornada y turno abiertos en Centro
       const jornada = await tx.jornada.create({ data: { sucursal_id: cen, fecha_operativa: fechaOperativa(), abierta_en: minutos(180) } });
       await tx.correlativo.update({ where: { sucursal_id_tipo: { sucursal_id: cen, tipo: 'TURNO' } }, data: { ultimo_numero: 1 } });

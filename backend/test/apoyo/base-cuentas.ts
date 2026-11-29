@@ -236,8 +236,8 @@ function operaciones(base: Base): OperacionesCuenta {
       Object.assign(item, { estado: 'ANULADO', motivo_anulacion: d.motivo });
       return true;
     },
-    salidaDeItem: async (itemId: string) =>
-      (base.movimientos.find((m) => m.tipo === 'VENTA' && m.referencia_id === itemId) as any) ?? null,
+    salidasDeItem: async (itemId: string) =>
+      base.movimientos.filter((m) => m.tipo === 'VENTA' && m.referencia_id === itemId) as any[],
     crearMovimientoInventario: async (d: Fila) => void base.movimientos.push({ ...d, id: id('mov') }),
     crearDescuento: async (d: Fila) => void base.descuentos.push({ ...d, id: id('descuento') }),
     descontarItem: async (itemId: string, monto: Prisma.Decimal) => {

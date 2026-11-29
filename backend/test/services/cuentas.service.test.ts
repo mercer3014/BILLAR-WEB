@@ -14,6 +14,7 @@ import {
   SUC_ID,
   TARIFA,
   crearEntorno,
+  dec,
   enEfectivo,
   luego,
   mesaConCerveza,
@@ -88,6 +89,70 @@ describe('Consumo', () => {
       ['ANULACION_VENTA', 1],
     ]);
     expect(base.cuentas[0]!.total.toNumber()).toBe(0);
+  });
+
+  it('un combo descuenta los componentes y al anularlos los devuelve', async () => {
+    const papaId = '01950000-0000-7000-8000-000000000801';
+    const comboId = '01950000-0000-7000-8000-000000000802';
+    const { sesiones, cuentas, base } = crearEntorno();
+    base.productos.push({
+      id: papaId,
+      nombre: 'Papas fritas',
+      precio_venta: dec(9),
+      costo_promedio: dec(6),
+      controla_stock: true,
+      stock_actual: dec(10),
+      tipo: 'SIMPLE',
+      componentes: [],
+    });
+    base.productos.push({
+      id: comboId,
+      nombre: 'Combo cerveza y papas',
+      precio_venta: dec(25),
+      costo_promedio: dec(0),
+      controla_stock: false,
+      stock_actual: dec(0),
+      tipo: 'COMBO',
+      componentes: [
+        {
+          cantidad: dec(2),
+          componente: {
+            id: CERVEZA_ID,
+            nombre: 'Paceña 620 ml',
+            tipo: 'SIMPLE',
+            costo_promedio: dec('12.75'),
+            controla_stock: true,
+            stock_actual: dec(3),
+          },
+        },
+        {
+          cantidad: dec(1),
+          componente: {
+            id: papaId,
+            nombre: 'Papas fritas',
+            tipo: 'SIMPLE',
+            costo_promedio: dec(6),
+            controla_stock: true,
+            stock_actual: dec(10),
+          },
+        },
+      ],
+    });
+    const { cuentaId } = await sesiones.abrir(CTX, MESA_ID, { modalidad: 'LIBRE' }, INICIO);
+    await cuentas.agregarItem(CTX, cuentaId, { productoId: comboId, cantidad: 1 }, luego(5));
+
+    const stock = (id: string) => base.productos.find((p) => p.id === id)!.stock_actual.toNumber();
+    expect(stock(CERVEZA_ID)).toBe(1);
+    expect(stock(papaId)).toBe(9);
+    expect(stock(comboId)).toBe(0);
+    expect(base.movimientos.map((m) => [m.producto_id, m.tipo, m.cantidad.toNumber()])).toEqual([
+      [CERVEZA_ID, 'VENTA', -2],
+      [papaId, 'VENTA', -1],
+    ]);
+
+    await cuentas.anularItem(CTX, cuentaId, base.items[0]!.id, { motivo: 'No lo querían' }, luego(6));
+    expect(stock(CERVEZA_ID)).toBe(3);
+    expect(stock(papaId)).toBe(10);
   });
 });
 

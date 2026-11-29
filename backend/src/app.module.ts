@@ -11,13 +11,16 @@ import { BitacoraModule } from './modules/bitacora.module.js';
 import { BitacoraConsultaModule } from './modules/bitacora-consulta.module.js';
 import { CajaModule } from './modules/caja.module.js';
 import { ClientesModule } from './modules/clientes.module.js';
+import { ComprasModule } from './modules/compras.module.js';
 import { CuentasModule } from './modules/cuentas.module.js';
 import { DatabaseModule } from './modules/database.module.js';
 import { DispositivosModule } from './modules/dispositivos.module.js';
+import { InventarioModule } from './modules/inventario.module.js';
 import { MesasModule } from './modules/mesas.module.js';
 import { MetodosPagoModule } from './modules/metodos-pago.module.js';
 import { ProductosModule } from './modules/productos.module.js';
 import { ReportesModule } from './modules/reportes.module.js';
+import { ProveedoresModule } from './modules/proveedores.module.js';
 import { RealtimeModule } from './modules/realtime.module.js';
 import { ReservasModule } from './modules/reservas.module.js';
 import { SalonModule } from './modules/salon.module.js';
@@ -50,6 +53,9 @@ import { ZonasModule } from './modules/zonas.module.js';
     CuentasModule,
     CajaModule,
     ProductosModule,
+    InventarioModule,
+    ComprasModule,
+    ProveedoresModule,
     MetodosPagoModule,
     ClientesModule,
     ReportesModule,

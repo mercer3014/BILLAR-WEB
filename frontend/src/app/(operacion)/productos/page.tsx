@@ -1,9 +1,8 @@
 import type { Metadata } from 'next';
-import { modulosPendientes } from '@/constants/modulos-pendientes';
-import { PantallaModuloPendiente } from '@/views/pantalla-modulo-pendiente';
+import { PantallaProductos } from '@/views/pantalla-productos';
 
 export const metadata: Metadata = { title: 'Productos' };
 
 export default function PaginaProductos() {
-  return <PantallaModuloPendiente {...modulosPendientes.productos} />;
+  return <PantallaProductos />;
 }

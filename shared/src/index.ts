@@ -25,3 +25,5 @@ export * from './schemas/tarifas.schema.js';
 export * from './schemas/usuarios.schema.js';
 export * from './schemas/bitacora.schema.js';
 export * from './schemas/ticket.schema.js';
+export * from './rules/inventario.rule.js';
+export * from './schemas/inventario.schema.js';
