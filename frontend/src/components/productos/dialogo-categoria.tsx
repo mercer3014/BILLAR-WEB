@@ -79,6 +79,7 @@ export function DialogoCategoria({ categorias, onCerrar }: Props) {
   return (
     <Dialogo
       abierto
+      amplio
       titulo="Categorías"
       mensaje="El salón agrupa el consumo con estas categorías."
       onCerrar={() => {
@@ -96,31 +97,47 @@ export function DialogoCategoria({ categorias, onCerrar }: Props) {
         </Boton>
       }
     >
-      <form id={ID_FORMULARIO} noValidate className="mb-4 flex flex-col gap-3" onSubmit={(e) => void enviar(e)}>
+      <form
+        id={ID_FORMULARIO}
+        noValidate
+        className="mb-3 grid grid-cols-1 items-end gap-2.5 sm:grid-cols-[1fr_5.5rem_auto]"
+        onSubmit={(e) => void enviar(e)}
+      >
         <CampoTexto etiqueta="Nombre" valor={nombre} onCambio={setNombre} mensajeError={errores.nombre} />
         <CampoEntero etiqueta="Orden" valor={orden} onCambio={setOrden} mensajeError={errores.orden} />
-        <div className="flex flex-wrap gap-2">
-          <Boton variante="primario" type="submit" form={ID_FORMULARIO} disabled={enviando}>
-            {editando ? 'Guardar cambios' : 'Agregar'}
+        <div className="flex flex-wrap gap-1.5">
+          <Boton
+            variante="primario"
+            type="submit"
+            form={ID_FORMULARIO}
+            className="!min-h-[40px] !px-3.5 [@media(pointer:coarse)]:!min-h-[44px]"
+            disabled={enviando}
+          >
+            {editando ? 'Guardar' : 'Agregar'}
           </Boton>
           {editando ? (
-            <Boton variante="fantasma" onClick={limpiar}>
-              Cancelar edición
+            <Boton
+              variante="fantasma"
+              className="!min-h-[40px] !px-2.5 [@media(pointer:coarse)]:!min-h-[44px]"
+              onClick={limpiar}
+            >
+              Cancelar
             </Boton>
           ) : null}
         </div>
       </form>
-      <ul className="flex flex-col gap-2">
+      <ul className="grid max-h-[42dvh] grid-cols-1 gap-1.5 overflow-y-auto sm:grid-cols-2">
         {categorias.length === 0 ? <li className="text-sm text-[var(--sec)]">Todavía no hay categorías.</li> : null}
         {categorias.map((c) => (
-          <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 border border-[var(--lin)] px-3 py-2">
-            <span>
-              {c.nombre}
-              <span className="ml-2 text-sm text-[var(--sec)]">orden {c.orden}</span>
+          <li key={c.id} className="flex items-center justify-between gap-2 border border-[var(--lin)] px-2.5 py-1.5 text-sm">
+            <span className="min-w-0 truncate">
+              <strong className="font-semibold">{c.nombre}</strong>
+              <span className="ml-1.5 text-xs text-[var(--sec)]">#{c.orden}</span>
             </span>
-            <span className="flex gap-2">
+            <span className="flex shrink-0 gap-1">
               <Boton
                 variante="secundario"
+                className="!min-h-[34px] !px-2.5 text-xs [@media(pointer:coarse)]:!min-h-[44px]"
                 aria-label={`Editar categoría ${c.nombre}`}
                 onClick={() => {
                   setEditando(c);
@@ -130,7 +147,12 @@ export function DialogoCategoria({ categorias, onCerrar }: Props) {
               >
                 Editar
               </Boton>
-              <Boton variante="fantasma" aria-label={`Eliminar categoría ${c.nombre}`} onClick={() => void quitar(c)}>
+              <Boton
+                variante="fantasma"
+                className="!min-h-[34px] !px-2 text-xs [@media(pointer:coarse)]:!min-h-[44px]"
+                aria-label={`Eliminar categoría ${c.nombre}`}
+                onClick={() => void quitar(c)}
+              >
                 Eliminar
               </Boton>
             </span>

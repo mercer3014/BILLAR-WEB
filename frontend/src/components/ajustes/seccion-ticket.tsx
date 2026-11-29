@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { guardarTicketSchema, type ConfiguracionTicketDetalle } from '@taco/shared';
 import { Boton } from '@/components/ui/boton';
+import { CamposCompactos } from '@/components/ui/campo';
 import { CampoTexto } from '@/components/ui/campos';
 import { avisar } from '@/components/ui/dialogo';
 import { CLAVE_TICKET, useInvalidarAjustes, useTicketConfig } from '@/hooks/use-ajustes';
@@ -20,10 +21,10 @@ function Casilla({
   onCambio: (v: boolean) => void;
 }) {
   return (
-    <label className="flex min-h-[44px] cursor-pointer items-center gap-3 text-sm">
+    <label className="flex min-h-[38px] cursor-pointer items-center gap-2 text-xs font-medium [@media(pointer:coarse)]:min-h-[44px]">
       <input
         type="checkbox"
-        className="h-5 w-5 accent-[var(--neon)]"
+        className="h-4 w-4 shrink-0 accent-[var(--neon)]"
         checked={activo}
         onChange={(e) => onCambio(e.target.checked)}
       />
@@ -96,26 +97,30 @@ export function SeccionTicket() {
             void guardar();
           }}
         >
-          <div className="flex flex-col gap-3 p-4">
-            <CampoTexto
-              etiqueta="Nombre del negocio"
-              variante="textoLibre"
-              valor={datos.nombreNegocio}
-              onCambio={(v) => cambiar('nombreNegocio', v)}
-              mensajeError={errores.nombreNegocio}
-            />
+          <CamposCompactos>
+            <div className="grid grid-cols-1 gap-2.5 p-3.5 sm:grid-cols-12">
+              <div className="sm:col-span-6">
+                <CampoTexto
+                  etiqueta="Nombre del negocio"
+                  variante="textoLibre"
+                  valor={datos.nombreNegocio}
+                  onCambio={(v) => cambiar('nombreNegocio', v)}
+                  mensajeError={errores.nombreNegocio}
+                />
+              </div>
 
-            <CampoTexto
-              etiqueta="Encabezado"
-              variante="textoLibre"
-              valor={datos.encabezado ?? ''}
-              onCambio={(v) => cambiar('encabezado', v || null)}
-              mensajeError={errores.encabezado}
-            />
+              <div className="sm:col-span-6">
+                <CampoTexto
+                  etiqueta="Encabezado"
+                  variante="textoLibre"
+                  valor={datos.encabezado ?? ''}
+                  onCambio={(v) => cambiar('encabezado', v || null)}
+                  mensajeError={errores.encabezado}
+                />
+              </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
-              <div className="flex flex-col gap-1.5 sm:col-span-5">
-                <span className="etiqueta texto-secundario">Ancho de papel</span>
+              <div className="flex flex-col gap-0.5 sm:col-span-4">
+                <span className="etiqueta texto-secundario text-[10px] leading-tight">Ancho de papel</span>
                 <div className="grid grid-cols-2 border border-[var(--linf)] bg-[var(--bg)]" role="group" aria-label="Ancho de papel">
                   {(
                     [
@@ -131,7 +136,7 @@ export function SeccionTicket() {
                         aria-pressed={activo}
                         onClick={() => cambiar('anchoPapel', valor)}
                         className={[
-                          'min-h-[44px] border-l border-[var(--linf)] px-2 text-sm font-semibold first:border-l-0',
+                          'min-h-[40px] border-l border-[var(--linf)] px-2 text-xs font-semibold first:border-l-0 [@media(pointer:coarse)]:min-h-[44px]',
                           activo ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
                         ].join(' ')}
                       >
@@ -142,7 +147,7 @@ export function SeccionTicket() {
                 </div>
               </div>
 
-              <div className="sm:col-span-7">
+              <div className="sm:col-span-4">
                 <CampoTexto
                   etiqueta="Impresora"
                   valor={datos.nombreImpresora ?? ''}
@@ -150,34 +155,36 @@ export function SeccionTicket() {
                   mensajeError={errores.nombreImpresora}
                 />
               </div>
-            </div>
 
-            <CampoTexto
-              etiqueta="Pie del ticket"
-              variante="textoLibre"
-              valor={datos.pie ?? ''}
-              onCambio={(v) => cambiar('pie', v || null)}
-              mensajeError={errores.pie}
-            />
+              <div className="sm:col-span-4">
+                <CampoTexto
+                  etiqueta="Pie del ticket"
+                  variante="textoLibre"
+                  valor={datos.pie ?? ''}
+                  onCambio={(v) => cambiar('pie', v || null)}
+                  mensajeError={errores.pie}
+                />
+              </div>
 
-            <div className="divide-y divide-[var(--lin)] border border-[var(--lin)] bg-[var(--bg)] px-3">
-              <Casilla
-                etiqueta="Mostrar documento en el ticket"
-                activo={datos.mostrarDocumento}
-                onCambio={(v) => cambiar('mostrarDocumento', v)}
-              />
-              <Casilla
-                etiqueta="Abrir gaveta al cobrar"
-                activo={datos.abrirGaveta}
-                onCambio={(v) => cambiar('abrirGaveta', v)}
-              />
-              <Casilla
-                etiqueta="Imprimir al cobrar"
-                activo={datos.imprimirAlCobrar}
-                onCambio={(v) => cambiar('imprimirAlCobrar', v)}
-              />
+              <div className="grid grid-cols-1 gap-1.5 border border-[var(--lin)] bg-[var(--bg)] px-3 py-1.5 sm:col-span-12 sm:grid-cols-3">
+                <Casilla
+                  etiqueta="Mostrar documento"
+                  activo={datos.mostrarDocumento}
+                  onCambio={(v) => cambiar('mostrarDocumento', v)}
+                />
+                <Casilla
+                  etiqueta="Abrir gaveta al cobrar"
+                  activo={datos.abrirGaveta}
+                  onCambio={(v) => cambiar('abrirGaveta', v)}
+                />
+                <Casilla
+                  etiqueta="Imprimir al cobrar"
+                  activo={datos.imprimirAlCobrar}
+                  onCambio={(v) => cambiar('imprimirAlCobrar', v)}
+                />
+              </div>
             </div>
-          </div>
+          </CamposCompactos>
 
           <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--lin)] bg-[var(--ele)] px-4 py-2.5">
             <Boton

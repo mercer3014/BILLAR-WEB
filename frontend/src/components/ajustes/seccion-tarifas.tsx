@@ -12,6 +12,7 @@ import {
 } from '@taco/shared';
 import { useSesion } from '@/components/providers/contexto-sesion';
 import { Boton } from '@/components/ui/boton';
+import { CLASE_CONTROL_COMPACTO, CamposCompactos } from '@/components/ui/campo';
 import { CampoEntero, CampoMonto, CampoTexto } from '@/components/ui/campos';
 import { Dialogo, avisar, confirmar } from '@/components/ui/dialogo';
 import { CLAVE_TARIFAS, useInvalidarAjustes, useTarifas } from '@/hooks/use-ajustes';
@@ -361,41 +362,42 @@ export function SeccionTarifas() {
                 </Boton>
               </header>
 
-              <div className="flex flex-col gap-3 p-3.5">
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
-                  <div className="sm:col-span-7">
-                    <CampoTexto
-                      etiqueta="Nombre"
-                      valor={datosEditor.nombre}
-                      onCambio={(v) => actualizarEditor((p) => ({ ...p, nombre: v }))}
-                      mensajeError={erroresEdicion.nombre}
-                      disabled={guardandoEdicion}
-                    />
+              <CamposCompactos>
+                <div className="flex flex-col gap-2.5 p-3">
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
+                    <div className="sm:col-span-7">
+                      <CampoTexto
+                        etiqueta="Nombre"
+                        valor={datosEditor.nombre}
+                        onCambio={(v) => actualizarEditor((p) => ({ ...p, nombre: v }))}
+                        mensajeError={erroresEdicion.nombre}
+                        disabled={guardandoEdicion}
+                      />
+                    </div>
+                    <label className="flex flex-col gap-0.5 text-sm sm:col-span-5">
+                      <span className="etiqueta texto-secundario text-[10px] leading-tight">Modalidad</span>
+                      <select
+                        className={CLASE_CONTROL_COMPACTO}
+                        value={datosEditor.modalidad}
+                        disabled={guardandoEdicion}
+                        onChange={(e) => {
+                          const nuevaModalidad = e.target.value as ActualizarTarifa['modalidad'];
+                          actualizarEditor((p) => ({
+                            ...p,
+                            modalidad: nuevaModalidad,
+                            franjas:
+                              nuevaModalidad !== 'SIN_TIEMPO' && p.franjas.length === 0
+                                ? TARIFA_VACIA.franjas.map((f) => ({ ...f, diasSemana: [...f.diasSemana] }))
+                                : p.franjas,
+                          }));
+                        }}
+                      >
+                        <option value="POR_HORA">Por hora</option>
+                        <option value="PAQUETE">Paquete</option>
+                        <option value="SIN_TIEMPO">Sin tiempo</option>
+                      </select>
+                    </label>
                   </div>
-                  <label className="flex min-h-[44px] flex-col gap-1.5 text-sm sm:col-span-5">
-                    <span className="etiqueta texto-secundario">Modalidad</span>
-                    <select
-                      className="min-h-[44px] border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)]"
-                      value={datosEditor.modalidad}
-                      disabled={guardandoEdicion}
-                      onChange={(e) => {
-                        const nuevaModalidad = e.target.value as ActualizarTarifa['modalidad'];
-                        actualizarEditor((p) => ({
-                          ...p,
-                          modalidad: nuevaModalidad,
-                          franjas:
-                            nuevaModalidad !== 'SIN_TIEMPO' && p.franjas.length === 0
-                              ? TARIFA_VACIA.franjas.map((f) => ({ ...f, diasSemana: [...f.diasSemana] }))
-                              : p.franjas,
-                        }));
-                      }}
-                    >
-                      <option value="POR_HORA">Por hora</option>
-                      <option value="PAQUETE">Paquete</option>
-                      <option value="SIN_TIEMPO">Sin tiempo</option>
-                    </select>
-                  </label>
-                </div>
 
                 {datosEditor.modalidad !== 'SIN_TIEMPO' ? (
                   <>
@@ -613,7 +615,8 @@ export function SeccionTarifas() {
                     Esta tarifa no cobra tiempo: las mesas asignadas solo suman consumo de productos.
                   </p>
                 )}
-              </div>
+                </div>
+              </CamposCompactos>
 
               <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--lin)] bg-[var(--ele)] px-3.5 py-2.5">
                 <Boton
@@ -753,8 +756,8 @@ export function SeccionTarifas() {
           </>
         }
       >
-        <form id={ID_TARIFA} noValidate className="flex flex-col gap-3" onSubmit={(e) => void guardarNueva(e)}>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
+        <form id={ID_TARIFA} noValidate className="flex flex-col gap-2.5" onSubmit={(e) => void guardarNueva(e)}>
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
             <div className="sm:col-span-7">
               <CampoTexto
                 etiqueta="Nombre"
@@ -764,10 +767,10 @@ export function SeccionTarifas() {
                 disabled={enviando}
               />
             </div>
-            <label className="flex min-h-[44px] flex-col gap-1.5 text-sm sm:col-span-5">
-              <span className="etiqueta texto-secundario">Modalidad</span>
+            <label className="flex flex-col gap-0.5 text-sm sm:col-span-5">
+              <span className="etiqueta texto-secundario text-[10px] leading-tight">Modalidad</span>
               <select
-                className="min-h-[44px] border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)]"
+                className={CLASE_CONTROL_COMPACTO}
                 value={borrador.modalidad}
                 onChange={(e) =>
                   setBorrador((p) => ({
@@ -783,7 +786,7 @@ export function SeccionTarifas() {
             </label>
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <CampoEntero
               etiqueta="Bloque (min)"
               valor={ediEnterosTarifa.bloque ?? String(borrador.minutosBloque)}
@@ -820,7 +823,7 @@ export function SeccionTarifas() {
           </div>
 
           {borrador.modalidad === 'PAQUETE' ? (
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-2.5">
               <CampoMonto
                 etiqueta="Precio paquete (Bs)"
                 valor={borrador.precioPaquete}
@@ -842,10 +845,10 @@ export function SeccionTarifas() {
           ) : null}
 
           {borrador.modalidad !== 'SIN_TIEMPO' ? (
-            <div className="border-t border-[var(--lin)] pt-3">
-              <p className="etiqueta texto-secundario mb-2">Franja inicial</p>
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
-                <div className="sm:col-span-5">
+            <div className="border-t border-[var(--lin)] pt-2.5">
+              <p className="etiqueta texto-secundario mb-1.5 text-[10px]">Franja inicial</p>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
+                <div className="sm:col-span-4">
                   <CampoTexto
                     etiqueta="Nombre franja"
                     valor={borrador.franjas[0]?.nombre ?? ''}
@@ -857,9 +860,9 @@ export function SeccionTarifas() {
                     }
                   />
                 </div>
-                <div className="sm:col-span-3">
+                <div className="sm:col-span-2">
                   <CampoMonto
-                    etiqueta="Bs / hora"
+                    etiqueta="Bs / h"
                     valor={borrador.franjas[0]?.precioHora ?? null}
                     onCambio={(v) =>
                       setBorrador((p) => ({
@@ -869,8 +872,8 @@ export function SeccionTarifas() {
                     }
                   />
                 </div>
-                <div className="flex flex-col gap-1.5 sm:col-span-2">
-                  <label htmlFor={idHoraInicio} className="etiqueta texto-secundario">
+                <div className="flex flex-col gap-0.5 sm:col-span-3">
+                  <label htmlFor={idHoraInicio} className="etiqueta texto-secundario text-[10px] leading-tight">
                     Desde
                   </label>
                   <input
@@ -884,11 +887,11 @@ export function SeccionTarifas() {
                         franjas: [{ ...p.franjas[0]!, horaInicio: e.target.value }],
                       }))
                     }
-                    className="min-h-[44px] w-full border border-[var(--linf)] bg-[var(--bg)] px-2 text-xs text-[var(--txt)]"
+                    className={`${CLASE_CONTROL_COMPACTO} px-2`}
                   />
                 </div>
-                <div className="flex flex-col gap-1.5 sm:col-span-2">
-                  <label htmlFor={idHoraFin} className="etiqueta texto-secundario">
+                <div className="flex flex-col gap-0.5 sm:col-span-3">
+                  <label htmlFor={idHoraFin} className="etiqueta texto-secundario text-[10px] leading-tight">
                     Hasta
                   </label>
                   <input
@@ -902,7 +905,7 @@ export function SeccionTarifas() {
                         franjas: [{ ...p.franjas[0]!, horaFin: e.target.value }],
                       }))
                     }
-                    className="min-h-[44px] w-full border border-[var(--linf)] bg-[var(--bg)] px-2 text-xs text-[var(--txt)]"
+                    className={`${CLASE_CONTROL_COMPACTO} px-2`}
                   />
                 </div>
               </div>

@@ -3,13 +3,14 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { anularCompraSchema, registrarCompraSchema, type CompraDetalle, type FichaProducto, type ProveedorFicha } from '@taco/shared';
 import { Boton } from '@/components/ui/boton';
+import { CLASE_CONTROL_COMPACTO } from '@/components/ui/campo';
 import { CampoCodigo, CampoEntero, CampoMonto, CampoTexto } from '@/components/ui/campos';
 import { Dialogo, avisar, confirmar } from '@/components/ui/dialogo';
 import { useInvalidarInventario } from '@/hooks/use-inventario';
 import { anularCompra, registrarCompra } from '@/services/inventario.service';
 import { fechaHoyLocal } from '@/utils/fecha';
 import { formatoBs } from '@/utils/formato';
-import { CLASE_SELECT, erroresZod, mensajeDe } from './apoyo';
+import { erroresZod, mensajeDe } from './apoyo';
 
 const ID_FORMULARIO = 'formulario-compra';
 
@@ -89,7 +90,7 @@ export function DialogoCompra({ proveedores, productos, onCerrar }: PropsCompra)
   return (
     <Dialogo
       abierto
-      amplio
+      extraAncho
       titulo="Nueva compra"
       mensaje="La cantidad es de la presentación. El stock entra en unidades de venta."
       onCerrar={cerrarSiLibre}
@@ -113,114 +114,141 @@ export function DialogoCompra({ proveedores, productos, onCerrar }: PropsCompra)
       <form
         id={ID_FORMULARIO}
         noValidate
-        className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-6"
+        className="flex flex-col gap-3"
         onSubmit={(e) => void enviar(e)}
       >
-        <label className="flex flex-col gap-1.5 sm:col-span-2 lg:col-span-2">
-          <span className="etiqueta texto-secundario">Proveedor</span>
-          <select
-            className={CLASE_SELECT}
-            value={proveedorId}
-            disabled={enviando}
-            onChange={(e) => setProveedorId(e.target.value)}
-          >
-            {proveedores.filter((p) => p.estado === 'ACTIVO').map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.razonSocial}
-              </option>
-            ))}
-          </select>
-          {errores.proveedorId ? <span className="text-sm text-[var(--ocupada)]">{errores.proveedorId}</span> : null}
-        </label>
-        <label className="flex flex-col gap-1.5 sm:col-span-1 lg:col-span-2">
-          <span className="etiqueta texto-secundario">Fecha</span>
-          <input
-            className={CLASE_SELECT}
-            type="date"
-            value={fecha}
-            disabled={enviando}
-            onChange={(e) => setFecha(e.target.value)}
-            aria-invalid={Boolean(errores.fecha)}
-          />
-          {errores.fecha ? <span className="text-sm text-[var(--ocupada)]">{errores.fecha}</span> : null}
-        </label>
-        <div className="sm:col-span-1 lg:col-span-2">
-        <CampoCodigo
-          etiqueta="N.º de documento"
-          valor={documento}
-          onCambio={setDocumento}
-          mensajeError={errores.numeroDocumento}
-          disabled={enviando}
-        />
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-6 lg:grid-cols-12">
+          <label className="flex flex-col gap-0.5 sm:col-span-3 lg:col-span-4">
+            <span className="etiqueta texto-secundario text-[10px] leading-tight">Proveedor</span>
+            <select
+              className={CLASE_CONTROL_COMPACTO}
+              value={proveedorId}
+              disabled={enviando}
+              onChange={(e) => setProveedorId(e.target.value)}
+            >
+              {proveedores.filter((p) => p.estado === 'ACTIVO').map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.razonSocial}
+                </option>
+              ))}
+            </select>
+            {errores.proveedorId ? <span className="text-xs text-[var(--ocupada)]">{errores.proveedorId}</span> : null}
+          </label>
+          <label className="flex flex-col gap-0.5 sm:col-span-3 lg:col-span-2">
+            <span className="etiqueta texto-secundario text-[10px] leading-tight">Fecha</span>
+            <input
+              className={CLASE_CONTROL_COMPACTO}
+              type="date"
+              value={fecha}
+              disabled={enviando}
+              onChange={(e) => setFecha(e.target.value)}
+              aria-invalid={Boolean(errores.fecha)}
+            />
+            {errores.fecha ? <span className="text-xs text-[var(--ocupada)]">{errores.fecha}</span> : null}
+          </label>
+          <div className="sm:col-span-2 lg:col-span-2">
+            <CampoCodigo
+              etiqueta="N.º documento"
+              valor={documento}
+              onCambio={setDocumento}
+              mensajeError={errores.numeroDocumento}
+              disabled={enviando}
+            />
+          </div>
+          <label className="flex flex-col gap-0.5 sm:col-span-2 lg:col-span-2">
+            <span className="etiqueta texto-secundario text-[10px] leading-tight">Condición</span>
+            <select
+              className={CLASE_CONTROL_COMPACTO}
+              value={condicion}
+              disabled={enviando}
+              onChange={(e) => setCondicion(e.target.value as 'CONTADO' | 'CREDITO')}
+            >
+              <option value="CONTADO">Contado</option>
+              <option value="CREDITO">Crédito</option>
+            </select>
+          </label>
+          <div className="sm:col-span-2 lg:col-span-2">
+            <CampoMonto etiqueta="Descuento" valor={descuento} onCambio={setDescuento} mensajeError={errores.descuento} />
+          </div>
         </div>
-        <label className="flex flex-col gap-1.5 sm:col-span-1 lg:col-span-2">
-          <span className="etiqueta texto-secundario">Condición</span>
-          <select
-            className={CLASE_SELECT}
-            value={condicion}
-            disabled={enviando}
-            onChange={(e) => setCondicion(e.target.value as 'CONTADO' | 'CREDITO')}
-          >
-            <option value="CONTADO">Contado</option>
-            <option value="CREDITO">Crédito</option>
-          </select>
-        </label>
-        <div className="sm:col-span-1 lg:col-span-2">
-        <CampoMonto etiqueta="Descuento" valor={descuento} onCambio={setDescuento} mensajeError={errores.descuento} />
-        </div>
-        {errores.items ? <p className="text-sm text-[var(--ocupada)] sm:col-span-3 lg:col-span-6">{errores.items}</p> : null}
-        <ul className="flex flex-col gap-3 sm:col-span-3 lg:col-span-6">
-          {filas.map((fila, indice) => {
-            const producto = comprables.find((p) => p.id === fila.productoId);
-            return (
-              <li key={indice} className="grid grid-cols-1 items-end gap-2 border border-[var(--lin)] p-3">
-                <select
-                  className={CLASE_SELECT}
-                  aria-label="Producto"
-                  value={fila.productoId}
-                  onChange={(e) => cambiar(indice, { productoId: e.target.value, presentacionId: '' })}
+
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="etiqueta text-[10px] text-[var(--sec)]">Ítems ({filas.length})</span>
+            <Boton
+              variante="secundario"
+              className="!min-h-[34px] !px-3 text-xs [@media(pointer:coarse)]:!min-h-[44px]"
+              onClick={() => setFilas((prev) => [...prev, { productoId: '', presentacionId: '', cantidad: '1', costo: null }])}
+            >
+              + Agregar ítem
+            </Boton>
+          </div>
+          {errores.items ? <p className="text-xs text-[var(--ocupada)]">{errores.items}</p> : null}
+          <ul className="flex max-h-[38dvh] flex-col gap-2 overflow-y-auto pr-0.5">
+            {filas.map((fila, indice) => {
+              const producto = comprables.find((p) => p.id === fila.productoId);
+              const tienePres = Boolean(producto && producto.presentaciones.length > 0);
+              return (
+                <li
+                  key={indice}
+                  className="grid grid-cols-1 items-end gap-2 border border-[var(--lin)] bg-[var(--bg)]/40 p-2 sm:grid-cols-12"
                 >
-                  <option value="">Elegir producto</option>
-                  {comprables.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.codigo} · {p.nombre}
-                    </option>
-                  ))}
-                </select>
-                {producto && producto.presentaciones.length > 0 ? (
-                  <select
-                    className={CLASE_SELECT}
-                    aria-label="Presentación"
-                    value={fila.presentacionId}
-                    onChange={(e) => cambiar(indice, { presentacionId: e.target.value })}
-                  >
-                    <option value="">Unidad</option>
-                    {producto.presentaciones.map((pr) => (
-                      <option key={pr.id} value={pr.id}>
-                        {pr.nombre} (×{pr.factor})
-                      </option>
-                    ))}
-                  </select>
-                ) : null}
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  <CampoEntero etiqueta="Cantidad" valor={fila.cantidad} onCambio={(v) => cambiar(indice, { cantidad: v })} />
-                  <CampoMonto etiqueta="Costo" valor={fila.costo} onCambio={(v) => cambiar(indice, { costo: v })} />
-                </div>
-                {filas.length > 1 ? (
-                  <Boton variante="fantasma" onClick={() => setFilas((prev) => prev.filter((_, i) => i !== indice))}>
-                    Quitar ítem
-                  </Boton>
-                ) : null}
-              </li>
-            );
-          })}
-        </ul>
-        <Boton
-          variante="secundario"
-          onClick={() => setFilas((prev) => [...prev, { productoId: '', presentacionId: '', cantidad: '1', costo: null }])}
-        >
-          Agregar ítem
-        </Boton>
+                  <label className={`flex flex-col gap-0.5 ${tienePres ? 'sm:col-span-4' : 'sm:col-span-6'}`}>
+                    <span className="etiqueta texto-secundario text-[10px] leading-tight">Producto</span>
+                    <select
+                      className={CLASE_CONTROL_COMPACTO}
+                      aria-label="Producto"
+                      value={fila.productoId}
+                      onChange={(e) => cambiar(indice, { productoId: e.target.value, presentacionId: '' })}
+                    >
+                      <option value="">Elegir producto</option>
+                      {comprables.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.codigo} · {p.nombre}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  {tienePres && producto ? (
+                    <label className="flex flex-col gap-0.5 sm:col-span-3">
+                      <span className="etiqueta texto-secundario text-[10px] leading-tight">Presentación</span>
+                      <select
+                        className={CLASE_CONTROL_COMPACTO}
+                        aria-label="Presentación"
+                        value={fila.presentacionId}
+                        onChange={(e) => cambiar(indice, { presentacionId: e.target.value })}
+                      >
+                        <option value="">Unidad</option>
+                        {producto.presentaciones.map((pr) => (
+                          <option key={pr.id} value={pr.id}>
+                            {pr.nombre} (×{pr.factor})
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  ) : null}
+                  <div className="sm:col-span-2">
+                    <CampoEntero etiqueta="Cant." valor={fila.cantidad} onCambio={(v) => cambiar(indice, { cantidad: v })} />
+                  </div>
+                  <div className={filas.length > 1 ? (tienePres ? 'sm:col-span-2' : 'sm:col-span-3') : (tienePres ? 'sm:col-span-3' : 'sm:col-span-4')}>
+                    <CampoMonto etiqueta="Costo" valor={fila.costo} onCambio={(v) => cambiar(indice, { costo: v })} />
+                  </div>
+                  {filas.length > 1 ? (
+                    <div className="flex justify-end sm:col-span-1">
+                      <Boton
+                        variante="fantasma"
+                        className="!min-h-[40px] !px-2 text-xs [@media(pointer:coarse)]:!min-h-[44px]"
+                        onClick={() => setFilas((prev) => prev.filter((_, i) => i !== indice))}
+                      >
+                        Quitar
+                      </Boton>
+                    </div>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       </form>
     </Dialogo>
   );

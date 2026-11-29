@@ -11,6 +11,7 @@ import {
   type ZonaDetalle,
 } from '@taco/shared';
 import { Boton } from '@/components/ui/boton';
+import { CLASE_CONTROL_COMPACTO, CamposCompactos } from '@/components/ui/campo';
 import { CampoCodigo, CampoEntero, CampoTexto } from '@/components/ui/campos';
 import { Dialogo, avisar, confirmar } from '@/components/ui/dialogo';
 import { Insignia } from '@/components/ui/insignia';
@@ -213,24 +214,32 @@ export function SeccionMesasZonas() {
             <li className="px-4 py-6 text-center text-sm text-[var(--sec)]">Aún no hay zonas.</li>
           ) : null}
         </ul>
-        <form
-          id={ID_ZONA_NUEVA}
-          className="flex flex-col gap-3 border-t border-[var(--lin)] p-4 sm:flex-row sm:items-end"
-          onSubmit={(e) => void crearZonaHandler(e)}
-        >
-          <div className="min-w-0 flex-1">
-            <CampoTexto
-              etiqueta="Nueva zona"
-              valor={nombreZona}
-              onCambio={setNombreZona}
-              mensajeError={erroresZona.nombre}
+        <CamposCompactos>
+          <form
+            id={ID_ZONA_NUEVA}
+            className="flex flex-col gap-2.5 border-t border-[var(--lin)] p-3 sm:flex-row sm:items-end"
+            onSubmit={(e) => void crearZonaHandler(e)}
+          >
+            <div className="min-w-0 flex-1">
+              <CampoTexto
+                etiqueta="Nueva zona"
+                valor={nombreZona}
+                onCambio={setNombreZona}
+                mensajeError={erroresZona.nombre}
+                disabled={enviandoZona}
+              />
+            </div>
+            <Boton
+              type="submit"
+              variante="secundario"
+              className="!min-h-[40px] [@media(pointer:coarse)]:!min-h-[44px]"
               disabled={enviandoZona}
-            />
-          </div>
-          <Boton type="submit" variante="secundario" disabled={enviandoZona} aria-busy={enviandoZona}>
-            Agregar zona
-          </Boton>
-        </form>
+              aria-busy={enviandoZona}
+            >
+              Agregar zona
+            </Boton>
+          </form>
+        </CamposCompactos>
       </div>
 
       <div className="border border-[var(--linf)] bg-[var(--sup)]">
@@ -380,25 +389,29 @@ export function SeccionMesasZonas() {
           </>
         }
       >
-        <form id={ID_MESA_NUEVA} className="grid gap-4 sm:grid-cols-2" onSubmit={(e) => void guardarMesa(e)}>
-          <CampoCodigo
-            etiqueta="Código"
-            valor={mesaNueva.codigo ?? ''}
-            onCambio={(v) => setMesaNueva((p) => ({ ...p, codigo: v }))}
-            mensajeError={erroresMesa.codigo}
-            disabled={enviandoMesa}
-          />
-          <CampoTexto
-            etiqueta="Nombre"
-            valor={mesaNueva.nombre ?? ''}
-            onCambio={(v) => setMesaNueva((p) => ({ ...p, nombre: v }))}
-            mensajeError={erroresMesa.nombre}
-            disabled={enviandoMesa}
-          />
-          <label className="flex min-h-[44px] flex-col gap-1 text-sm sm:col-span-2">
-            <span className="etiqueta texto-secundario">Tipo de mesa</span>
+        <form id={ID_MESA_NUEVA} className="grid grid-cols-1 gap-2.5 sm:grid-cols-12" onSubmit={(e) => void guardarMesa(e)}>
+          <div className="sm:col-span-3">
+            <CampoCodigo
+              etiqueta="Código"
+              valor={mesaNueva.codigo ?? ''}
+              onCambio={(v) => setMesaNueva((p) => ({ ...p, codigo: v }))}
+              mensajeError={erroresMesa.codigo}
+              disabled={enviandoMesa}
+            />
+          </div>
+          <div className="sm:col-span-5">
+            <CampoTexto
+              etiqueta="Nombre"
+              valor={mesaNueva.nombre ?? ''}
+              onCambio={(v) => setMesaNueva((p) => ({ ...p, nombre: v }))}
+              mensajeError={erroresMesa.nombre}
+              disabled={enviandoMesa}
+            />
+          </div>
+          <label className="flex flex-col gap-0.5 text-sm sm:col-span-4">
+            <span className="etiqueta texto-secundario text-[10px] leading-tight">Tipo de mesa</span>
             <select
-              className="min-h-[44px] border border-[var(--linf)] bg-[var(--bg)] px-3 text-[var(--txt)]"
+              className={CLASE_CONTROL_COMPACTO}
               value={mesaNueva.tipoMesaId ?? ''}
               onChange={(e) => setMesaNueva((p) => ({ ...p, tipoMesaId: e.target.value }))}
             >
@@ -409,10 +422,10 @@ export function SeccionMesasZonas() {
               ))}
             </select>
           </label>
-          <label className="flex min-h-[44px] flex-col gap-1 text-sm">
-            <span className="etiqueta texto-secundario">Zona</span>
+          <label className="flex flex-col gap-0.5 text-sm sm:col-span-4">
+            <span className="etiqueta texto-secundario text-[10px] leading-tight">Zona</span>
             <select
-              className="min-h-[44px] border border-[var(--linf)] bg-[var(--bg)] px-3 text-[var(--txt)]"
+              className={CLASE_CONTROL_COMPACTO}
               value={mesaNueva.zonaId ?? ''}
               onChange={(e) => setMesaNueva((p) => ({ ...p, zonaId: e.target.value || null }))}
             >
@@ -424,10 +437,10 @@ export function SeccionMesasZonas() {
               ))}
             </select>
           </label>
-          <label className="flex min-h-[44px] flex-col gap-1 text-sm">
-            <span className="etiqueta texto-secundario">Tarifa</span>
+          <label className="flex flex-col gap-0.5 text-sm sm:col-span-4">
+            <span className="etiqueta texto-secundario text-[10px] leading-tight">Tarifa</span>
             <select
-              className="min-h-[44px] border border-[var(--linf)] bg-[var(--bg)] px-3 text-[var(--txt)]"
+              className={CLASE_CONTROL_COMPACTO}
               value={mesaNueva.tarifaId ?? ''}
               onChange={(e) => setMesaNueva((p) => ({ ...p, tarifaId: e.target.value || null }))}
             >
@@ -439,17 +452,25 @@ export function SeccionMesasZonas() {
               ))}
             </select>
           </label>
-          <CampoEntero
-            etiqueta="Capacidad"
-            valor={mesaNueva.capacidad != null ? String(mesaNueva.capacidad) : ''}
-            onCambio={(v) =>
-              setMesaNueva((p) => ({
-                ...p,
-                capacidad: v.trim() === '' ? null : Number(v) || null,
-              }))
-            }
-          />
-          <CampoTexto etiqueta="Color insignia (#RRGGBB)" valor={mesaNueva.colorInsignia ?? ''} onCambio={(v) => setMesaNueva((p) => ({ ...p, colorInsignia: v }))} />
+          <div className="sm:col-span-2">
+            <CampoEntero
+              etiqueta="Capacidad"
+              valor={mesaNueva.capacidad != null ? String(mesaNueva.capacidad) : ''}
+              onCambio={(v) =>
+                setMesaNueva((p) => ({
+                  ...p,
+                  capacidad: v.trim() === '' ? null : Number(v) || null,
+                }))
+              }
+            />
+          </div>
+          <div className="sm:col-span-2" title="Color de insignia en formato #RRGGBB">
+            <CampoTexto
+              etiqueta="Color (#)"
+              valor={mesaNueva.colorInsignia ?? ''}
+              onCambio={(v) => setMesaNueva((p) => ({ ...p, colorInsignia: v }))}
+            />
+          </div>
         </form>
       </Dialogo>
     </MarcoAjustes>
