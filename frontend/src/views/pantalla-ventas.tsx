@@ -24,7 +24,6 @@ import { FilaDesplazable } from '@/components/ui/fila-desplazable';
 import { CampoTexto } from '@/components/ui/campos';
 import { useInvalidarOperacion, useProductos } from '@/hooks/use-cuenta';
 import { anularCuenta, obtenerCuenta, reimprimirTicket } from '@/services/cuentas.service';
-import { ChipEstadoBarra } from '@/components/barra/chip-estado-barra';
 import { crearVenta, listarVentas } from '@/services/ventas.service';
 import { nuevaClaveIdempotencia } from '@/utils/clave-idempotencia';
 import { formatoFechaHoraCorta, formatoHora } from '@/utils/fecha';
@@ -297,7 +296,7 @@ export function PantallaVentas() {
                 if (c.estado === 'ABIERTA') {
                   await avisar({
                     titulo: 'Venta en «Por cobrar»',
-                    mensaje: `La cuenta N.º ${c.numero} quedó abierta. Puedes cobrarla en «Ventas de hoy», la barra superior o Caja.`,
+                    mensaje: `La cuenta N.º ${c.numero} quedó abierta. Puedes cobrarla en «Ventas de hoy» o en Caja.`,
                   });
                 }
               } catch {
@@ -490,7 +489,6 @@ function DetalleVentaDialogo({
                     <span>
                       {item.cantidad} × {item.descripcion}
                     </span>
-                    {item.estadoBarra ? <ChipEstadoBarra estado={item.estadoBarra} /> : null}
                   </li>
                 ))}
               </ul>
