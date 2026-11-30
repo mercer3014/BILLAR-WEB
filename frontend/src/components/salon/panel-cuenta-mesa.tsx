@@ -75,50 +75,50 @@ export function PanelCuentaMesa({
 
         <ul className="divide-y divide-[var(--lin)]">
           {consumos.map((item) => (
-            <li key={item.id} className="flex items-center gap-2 py-2">
+            <li key={item.id} className="flex flex-wrap items-center gap-2 py-2">
               <div className="relative h-10 w-10 shrink-0 bg-[var(--ele)]">
                 <Image src={IMAGEN_PRODUCTO} alt="" fill sizes="40px" className="object-cover" />
               </div>
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-1 basis-[calc(100%-3rem)] sm:basis-auto">
                 <p className="truncate text-sm font-semibold">{item.descripcion}</p>
                 <p className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--sec)]">
                   <span>{formatoBs(item.precioUnitario)} c/u</span>
                   {item.estadoBarra ? <ChipEstadoBarra estado={item.estadoBarra} /> : null}
                 </p>
               </div>
-              <div className="flex items-center gap-1">
+              <div className="ml-auto flex w-full shrink-0 items-center justify-end gap-1 sm:w-auto">
                 <button
                   type="button"
-                  className="flex h-9 w-9 items-center justify-center border border-[var(--linf)] disabled:opacity-40"
+                  className="flex min-h-[44px] min-w-[44px] items-center justify-center border border-[var(--linf)] disabled:opacity-40"
                   disabled={enviando}
                   aria-label="Quitar una unidad"
                   onClick={() => onRestar(item)}
                 >
                   <Icono nombre="menos" tamano={14} />
                 </button>
-                <span className="cifras-sm min-w-6 text-center">{item.cantidad}</span>
+                <span className="cifras-sm min-w-6 text-center tabular-nums">{item.cantidad}</span>
                 <button
                   type="button"
-                  className="flex h-9 w-9 items-center justify-center border border-[var(--linf)] disabled:opacity-40"
+                  className="flex min-h-[44px] min-w-[44px] items-center justify-center border border-[var(--linf)] disabled:opacity-40"
                   disabled={enviando}
                   aria-label="Sumar una unidad"
                   onClick={() => onSumar(item)}
                 >
                   <Icono nombre="mas" tamano={14} />
                 </button>
+                <span className="cifras-sm min-w-16 shrink-0 text-right tabular-nums">{formatoBs(item.subtotal)}</span>
+                {puedeAnular ? (
+                  <button
+                    type="button"
+                    className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center text-[var(--sec)]"
+                    disabled={enviando}
+                    aria-label={`Quitar ${item.descripcion}`}
+                    onClick={() => onAnular(item)}
+                  >
+                    <Icono nombre="basurero" tamano={18} aria-hidden />
+                  </button>
+                ) : null}
               </div>
-              <span className="cifras-sm w-16 shrink-0 text-right">{formatoBs(item.subtotal)}</span>
-              {puedeAnular ? (
-                <button
-                  type="button"
-                  className="flex h-11 w-11 min-h-[44px] min-w-[44px] shrink-0 items-center justify-center text-[var(--sec)]"
-                  disabled={enviando}
-                  aria-label={`Quitar ${item.descripcion}`}
-                  onClick={() => onAnular(item)}
-                >
-                  <Icono nombre="basurero" tamano={18} aria-hidden />
-                </button>
-              ) : null}
             </li>
           ))}
         </ul>

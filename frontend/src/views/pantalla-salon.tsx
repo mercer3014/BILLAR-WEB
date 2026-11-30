@@ -258,7 +258,7 @@ export function PantallaSalon() {
   }
 
   return conDialogos(
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-x-clip px-4 py-4 lg:px-6 lg:py-[18px]">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-x-clip px-4 py-4 lg:h-[calc(100dvh-64px)] lg:max-h-[calc(100dvh-64px)] lg:overflow-hidden lg:px-6 lg:py-[18px]">
       {sinConexionVivo ? (
         <p className="text-center text-xs text-[var(--sec)]" role="status">
           Sin conexión en vivo
@@ -336,7 +336,7 @@ export function PantallaSalon() {
       ) : null}
 
       {mostrarGrilla ? (
-        <div className="salon-grilla grid min-h-0 min-w-0 flex-1 gap-4 min-[1920px]:gap-5">
+        <div className="salon-grilla grid min-h-0 min-w-0 flex-1 gap-4 overflow-y-auto min-[1920px]:gap-5">
           {mesasGrillaFiltradas.map((mesa) => (
             <div key={mesa.id} className="flex min-w-0 flex-col">
               {/* Sin partida no hay reloj: así un nuevo desfase no redibuja las mesas libres */}
