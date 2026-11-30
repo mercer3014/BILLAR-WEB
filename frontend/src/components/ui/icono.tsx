@@ -36,6 +36,7 @@ export type NombreIcono =
   | 'excel'
   | 'cancelar'
   | 'ventas'
+  | 'barra'
   | 'inventario'
   | 'compras'
   | 'proveedores'
@@ -45,7 +46,14 @@ export type NombreIcono =
   | 'panel-contraer'
   | 'panel-expandir'
   | 'menu-mas'
-  | 'cerrar';
+  | 'cerrar'
+  | 'panel'
+  | 'campana'
+  | 'merma-rotura'
+  | 'merma-cortesia'
+  | 'merma-personal'
+  | 'merma-vencido'
+  | 'merma-otra';
 
 type PropsIcono = {
   nombre: NombreIcono;
@@ -96,6 +104,15 @@ export function Icono({
             <circle cx="12" cy="11.5" r="1.6" />
             <circle cx="9.3" cy="16.8" r="1.6" />
             <circle className={a || 'stroke-[var(--neon)]'} cx="14.7" cy="16.8" r="1.6" />
+          </>
+        );
+      case 'barra':
+        return (
+          <>
+            <path d="M6 3h12v4H6z" />
+            <path d="M8 7v12M16 7v12" />
+            <path className={a || 'stroke-[var(--neon)]'} d="M5 19h14" />
+            <path d="M10 11h1M13 11h1" />
           </>
         );
       case 'caja':
@@ -389,6 +406,62 @@ export function Icono({
         );
       case 'cerrar':
         return <path d="M6 6l12 12M18 6L6 18" />;
+      case 'panel':
+        return (
+          <>
+            <path d="M3 3h8v8H3z" />
+            <path d="M13 3h8v5h-8z" />
+            <path className={a || 'stroke-[var(--neon)]'} d="M13 10h8v11h-8z" />
+            <path d="M3 13h8v8H3z" />
+          </>
+        );
+      case 'campana':
+        return (
+          <>
+            <path d="M6 16V10a6 6 0 0 1 12 0v6l2 2H4z" />
+            <path className={a || 'stroke-[var(--neon)]'} d="M10 20a2 2 0 0 0 4 0" />
+          </>
+        );
+      case 'merma-rotura':
+        return (
+          <>
+            <path d="M9 3h6v4l3 4v10H6V11l3-4z" />
+            <path className={a} d="M10 11l3 3-2 2 3 3" />
+          </>
+        );
+      case 'merma-cortesia':
+        return (
+          <>
+            <path d="M3 9h18v12H3z" />
+            <path d="M2 6h20v3H2z" />
+            <path className={a} d="M12 6v15" />
+            <path d="M12 6c0-2-2-3-3.5-3S6 4 6 5.5 7.5 6 12 6zm0 0c0-2 2-3 3.5-3S18 4 18 5.5 16.5 6 12 6z" />
+          </>
+        );
+      case 'merma-personal':
+        return (
+          <>
+            <circle cx="12" cy="7.5" r="3.5" />
+            <path d="M4 21v-3l3-3h10l3 3v3z" />
+            <path className={a} d="M9 18h6" />
+          </>
+        );
+      case 'merma-vencido':
+        return (
+          <>
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 7v5l3 2" />
+            <path className={a} d="M4 4l16 16" />
+          </>
+        );
+      case 'merma-otra':
+        return (
+          <>
+            <path d="M4 5h16v14H4z" />
+            <path d="M8 9h8M8 13h5" />
+            <path className={a} d="M16 15h.01" />
+          </>
+        );
       default:
         return null;
     }

@@ -6,6 +6,7 @@ import {
   crearProductoSchema,
   eliminarProductoSchema,
   guardarCategoriaSchema,
+  marcarCategoriaBarraSchema,
   kardexQuerySchema,
   type ActualizarProducto,
   type BuscarFichas,
@@ -13,6 +14,7 @@ import {
   type CrearProducto,
   type EliminarProducto,
   type GuardarCategoria,
+  type MarcarCategoriaBarra,
 } from '@taco/shared';
 import { Contexto } from '../decorators/contexto.decorator.js';
 import { Requiere } from '../decorators/requiere.decorator.js';
@@ -70,6 +72,16 @@ export class ProductosController {
   @Delete('categorias/:id')
   eliminarCategoria(@Contexto() ctx: ContextoSolicitud, @Param('id', ParseUUIDPipe) id: string) {
     return this.productos.eliminarCategoria(ctx, id);
+  }
+
+  @Requiere('productos.editar')
+  @Post('categorias/:id/va-a-barra')
+  marcarCategoriaVaABarra(
+    @Contexto() ctx: ContextoSolicitud,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ValidacionZod(marcarCategoriaBarraSchema)) d: MarcarCategoriaBarra,
+  ) {
+    return this.productos.marcarCategoriaVaABarra(ctx, id, d);
   }
 
   @Requiere('productos.editar')

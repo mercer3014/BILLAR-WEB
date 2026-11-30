@@ -267,6 +267,8 @@ export interface ReporteCaja {
   movimientos: MovimientoCajaDetalle[];
   efectivo: EfectivoCaja;
   cuentasAbiertas: number;
+  /** Costo valorizado de mermas registradas en este turno (no afecta el efectivo en gaveta). */
+  mermasCosto: number;
   cierre: CierreReporte | null;
 }
 

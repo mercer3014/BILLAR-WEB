@@ -22,6 +22,7 @@ export const PERMISOS = [
   { codigo: 'cuentas.fiar', modulo: 'salon', descripcion: 'Dejar cuentas a crédito (fiado)', tipo: 'BOOLEANO' },
   { codigo: 'comprobantes.reimprimir', modulo: 'salon', descripcion: 'Reimprimir tickets', tipo: 'BOOLEANO' },
   { codigo: 'reservas.gestionar', modulo: 'salon', descripcion: 'Crear y cancelar reservas', tipo: 'BOOLEANO' },
+  { codigo: 'barra.ver', modulo: 'salon', descripcion: 'Ver y operar la pantalla de barra', tipo: 'BOOLEANO' },
   // Caja
   { codigo: 'caja.abrir_cerrar', modulo: 'caja', descripcion: 'Abrir y cerrar su turno de caja', tipo: 'BOOLEANO' },
   { codigo: 'caja.movimientos', modulo: 'caja', descripcion: 'Registrar ingresos y egresos (límite en Bs)', tipo: 'MONTO' },
@@ -33,6 +34,7 @@ export const PERMISOS = [
   // Inventario y compras
   { codigo: 'productos.editar', modulo: 'inventario', descripcion: 'Crear y editar productos y precios', tipo: 'BOOLEANO' },
   { codigo: 'inventario.ajustar', modulo: 'inventario', descripcion: 'Ajustes, mermas y conteos', tipo: 'BOOLEANO' },
+  { codigo: 'inventario.merma', modulo: 'inventario', descripcion: 'Registrar mermas, roturas y cortesías', tipo: 'BOOLEANO' },
   { codigo: 'compras.registrar', modulo: 'inventario', descripcion: 'Registrar y anular compras', tipo: 'BOOLEANO' },
   { codigo: 'proveedores.editar', modulo: 'inventario', descripcion: 'Gestionar proveedores y pagos', tipo: 'BOOLEANO' },
   // Clientes
@@ -59,16 +61,21 @@ export function tienePermiso(permisos: Record<string, string>, codigo: CodigoPer
 }
 
 /** Roles con los que nace cada organización (editables después) */
+/** Rol de sistema para la tablet de barra (se crea por organización). */
+export const ROL_BARRA: Partial<Record<CodigoPermiso, string>> = {
+  'barra.ver': 'true',
+};
+
 export const ROLES_INICIALES: Record<'Cajero' | 'Encargado' | 'Dueño', Partial<Record<CodigoPermiso, string>>> = {
   Cajero: {
     'mesas.abrir': 'true', 'cuentas.agregar_item': 'true', 'cuentas.descuento': '5', 'cuentas.cobrar': 'true',
-    'reservas.gestionar': 'true', 'caja.abrir_cerrar': 'true', 'caja.movimientos': '100',
+    'reservas.gestionar': 'true', 'barra.ver': 'true', 'caja.abrir_cerrar': 'true', 'caja.movimientos': '100', 'inventario.merma': 'true',
   },
   Encargado: {
     'mesas.abrir': 'true', 'cuentas.agregar_item': 'true', 'cuentas.anular_item': 'true', 'cuentas.anular': 'true', 'cuentas.descuento': '20',
-    'cuentas.cobrar': 'true', 'cuentas.fiar': 'true', 'comprobantes.reimprimir': 'true', 'reservas.gestionar': 'true',
+    'cuentas.cobrar': 'true', 'cuentas.fiar': 'true', 'comprobantes.reimprimir': 'true', 'reservas.gestionar': 'true', 'barra.ver': 'true',
     'caja.abrir_cerrar': 'true', 'caja.movimientos': '1000', 'caja.ver_esperado': 'true', 'caja.aprobar_diferencia': 'true',
-    'caja.confirmar_qr': 'true', 'productos.editar': 'true', 'inventario.ajustar': 'true', 'compras.registrar': 'true',
+    'caja.confirmar_qr': 'true', 'productos.editar': 'true', 'inventario.ajustar': 'true', 'inventario.merma': 'true', 'compras.registrar': 'true',
     'proveedores.editar': 'true', 'clientes.editar': 'true', 'reportes.ver': 'SUCURSAL', 'mesas.editar': 'true',
     'tarifas.editar': 'true', 'configuracion.editar': 'true', 'bitacora.ver': 'SUCURSAL',
   },

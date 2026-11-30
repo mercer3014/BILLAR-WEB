@@ -46,10 +46,13 @@ export class InventarioService {
           HttpStatus.CONFLICT,
         );
       }
+      const turno = await op.turnoAbierto(ctx.usuarioId);
       await op.fijarSaldo(producto.id, stock, producto.costo_promedio);
       await op.movimiento({
         producto_id: producto.id,
         tipo: regla.tipo,
+        clase_ajuste: d.clase,
+        turno_id: turno?.id ?? null,
         cantidad: regla.entra ? cantidad : cantidad.neg(),
         costo_unitario: producto.costo_promedio,
         saldo_resultante: stock,

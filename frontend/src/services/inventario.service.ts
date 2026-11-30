@@ -9,6 +9,7 @@ import type {
   CrearProducto,
   FichaProducto,
   GuardarCategoria,
+  MarcarCategoriaBarra,
   GuardarProveedor,
   LineaKardex,
   ProveedorFicha,
@@ -61,6 +62,10 @@ export function actualizarCategoria(id: string, datos: GuardarCategoria): Promis
 
 export function eliminarCategoria(id: string): Promise<{ id: string }> {
   return api<{ id: string }>(`/productos/categorias/${id}`, { method: 'DELETE' });
+}
+
+export function marcarCategoriaVaABarra(id: string, datos: MarcarCategoriaBarra): Promise<{ actualizados: number }> {
+  return api<{ actualizados: number }>(`/productos/categorias/${id}/va-a-barra`, { method: 'POST', body: datos });
 }
 
 export function ajustarStock(datos: AjusteInventario): Promise<ResultadoAjuste> {

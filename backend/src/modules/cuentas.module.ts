@@ -23,6 +23,6 @@ import { SesionesMesaService } from '../services/sesiones-mesa.service.js';
     CuentasModel,
     ComprobantesModel,
   ],
-  exports: [CuentasService],
+  exports: [CuentasService, PagosService],
 })
 export class CuentasModule {}

@@ -69,7 +69,6 @@ export function DialogoCobrar({
   const [enviando, setEnviando] = useState(false);
   const [nit, setNit] = useState('');
   const [razonSocial, setRazonSocial] = useState('');
-  const [marcarSiat, setMarcarSiat] = useState(true);
   /** Envío del que no hubo respuesta: no se sabe si se cobró, así que solo se puede repetir igual */
   const [sinRespuesta, setSinRespuesta] = useState<CobrarCuenta | null>(null);
   const enCurso = useRef(false);
@@ -250,17 +249,6 @@ export function DialogoCobrar({
                       <CampoTexto etiqueta="Razón social" valor={razonSocial} onCambio={setRazonSocial} autoComplete="off" disabled={bloqueado} />
                     </div>
                   </div>
-
-                  <label className="flex min-h-[36px] cursor-pointer items-center gap-2 text-xs [@media(pointer:coarse)]:min-h-[44px]">
-                    <input
-                      type="checkbox"
-                      className="h-4 w-4 shrink-0"
-                      checked={marcarSiat}
-                      disabled={bloqueado}
-                      onChange={(e) => setMarcarSiat(e.target.checked)}
-                    />
-                    <span>Marcar para SIAT (no es factura)</span>
-                  </label>
 
                   {(puede('cuentas.descuento') && abierta && total > 0) || puedeAnular ? (
                     <div className="flex flex-wrap items-center gap-2 pt-0.5">

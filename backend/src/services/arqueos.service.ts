@@ -306,6 +306,7 @@ async function construirReporte(
 ): Promise<ReporteCaja> {
   const pagos = await op.pagosDelTurno(turno.id);
   const movimientos = await op.movimientosDelTurno(turno.id, turno.caja_id);
+  const mermasCosto = await op.costoMermasDelTurno(turno.id);
   return {
     tipo,
     negocio: turno.sucursal.configuracion_ticket?.nombre_negocio ?? turno.sucursal.nombre,
@@ -328,6 +329,7 @@ async function construirReporte(
     movimientos: movimientos.map(aMovimiento),
     efectivo: aEfectivo(calcularEfectivo(turno.fondo_inicial, pagos, movimientos)),
     cuentasAbiertas: (await op.cuentasAbiertasDelTurno(turno.id)).length,
+    mermasCosto: Number(mermasCosto.toDecimalPlaces(2)),
     cierre: null,
   };
 }

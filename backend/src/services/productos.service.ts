@@ -1,14 +1,18 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
+  CLASES_MERMA,
+  ETIQUETA_CLASE_MERMA,
   recetaTieneCiclo,
   type ActualizarProducto,
   type AlertaStock,
   type BuscarFichas,
   type BuscarProductos,
   type CategoriaProductoApi,
+  type ClaseMerma,
   type CrearProducto,
   type FichaProducto,
   type GuardarCategoria,
+  type MarcarCategoriaBarra,
   type LineaKardex,
   type ProductoCatalogo,
   type UnidadMedidaApi,
@@ -88,7 +92,7 @@ export class ProductosService {
       cantidad: Number(f.cantidad),
       costoUnitario: Number(f.costo_unitario),
       saldoResultante: Number(f.saldo_resultante),
-      motivo: f.motivo,
+      motivo: motivoKardex(f.clase_ajuste, f.motivo),
     }));
   }
 
@@ -202,6 +206,22 @@ export class ProductosService {
     return categoria;
   }
 
+  async marcarCategoriaVaABarra(ctx: ContextoSolicitud, id: string, d: MarcarCategoriaBarra): Promise<{ actualizados: number }> {
+    const n = await this.productos.transaccion(ctx.sucursalId, async (op) => {
+      const cat = await op.buscarCategoria(id);
+      if (!cat) throw new NoEncontrado('La categoría');
+      return op.marcarVaABarraCategoria(id, d.vaABarra);
+    });
+    await this.bitacora.registrar(ctx, {
+      modulo: 'inventario',
+      accion: d.vaABarra ? 'categoria_va_barra' : 'categoria_sin_barra',
+      entidad: 'categoria_producto',
+      entidad_id: id,
+      descripcion: `${n} producto(s)`,
+    });
+    return { actualizados: n };
+  }
+
   async actualizarCategoria(ctx: ContextoSolicitud, id: string, d: GuardarCategoria): Promise<CategoriaProductoApi> {
     const categoria = await this.productos.transaccion(ctx.sucursalId, async (op) => {
       const actual = await op.buscarCategoria(id);
@@ -276,6 +296,7 @@ export class ProductosService {
       precio_venta: new Prisma.Decimal(d.precio),
       costo_promedio: costo,
       controla_stock: compuesto ? false : d.controlaStock,
+      va_a_barra: d.vaABarra ?? false,
       stock_minimo: new Prisma.Decimal(d.stockMinimo),
       estado: 'estado' in d ? d.estado : 'ACTIVO',
     };
@@ -331,6 +352,7 @@ function aFicha(p: FichaFila): FichaProducto {
     precio: Number(p.precio_venta),
     costo: Number(p.costo_promedio),
     controlaStock: p.controla_stock,
+    vaABarra: p.va_a_barra,
     stock: Number(p.stock_actual),
     stockMinimo: Number(p.stock_minimo),
     categoria: p.categoria,
@@ -363,6 +385,16 @@ function vacio(valor: string | null | undefined): string | null {
   if (valor == null) return null;
   const texto = valor.trim();
   return texto.length > 0 ? texto : null;
+}
+
+const CLASES_MERMA_SET = new Set<string>(CLASES_MERMA);
+
+function motivoKardex(claseAjuste: string | null | undefined, motivo: string | null): string | null {
+  if (!claseAjuste || !CLASES_MERMA_SET.has(claseAjuste)) return motivo;
+  const etiqueta = ETIQUETA_CLASE_MERMA[claseAjuste as ClaseMerma];
+  if (!motivo) return etiqueta;
+  if (motivo.toLocaleLowerCase('es').startsWith(etiqueta.toLocaleLowerCase('es'))) return motivo;
+  return `${etiqueta} · ${motivo}`;
 }
 
 function codigoDuplicado(): never {

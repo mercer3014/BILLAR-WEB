@@ -177,6 +177,8 @@ export interface MetodoPagoDisponible {
   disponibleAlCobrar: boolean;
 }
 
+export type EstadoBarraItem = 'PENDIENTE' | 'LISTO' | 'ENTREGADO';
+
 export interface ItemCuentaDetalle {
   id: string;
   tipo: 'PRODUCTO' | 'TIEMPO' | 'SERVICIO';
@@ -189,6 +191,8 @@ export interface ItemCuentaDetalle {
   /** Descuento aplicado a este ítem */
   descuento: number;
   agregadoEn: string;
+  /** null si el producto no va a barra */
+  estadoBarra: EstadoBarraItem | null;
 }
 
 export interface DescuentoDetalle {

@@ -56,6 +56,14 @@ export class ReportesModel {
     });
   }
 
+  async zonaHorariaSucursal(sucursalId: string): Promise<string> {
+    const suc = await this.db.sucursal.findFirst({
+      where: { id: sucursalId },
+      select: { zona_horaria: true },
+    });
+    return suc?.zona_horaria ?? 'America/La_Paz';
+  }
+
   pagosPorJornada(r: RangoJornada): Promise<PagoReporteFila[]> {
     return this.db.pago.findMany({
       where: {
@@ -201,6 +209,32 @@ export class ReportesModel {
       },
       orderBy: [{ jornada: { fecha_operativa: 'desc' } }, { numero: 'desc' }],
       take: 200,
+    });
+  }
+
+  mermasEnRango(r: RangoJornada, desdeFecha: Date, hastaFechaExclusiva: Date) {
+    return this.db.movimientoInventario.findMany({
+      where: {
+        sucursal_id: { in: r.sucursalIds },
+        tipo: { in: ['MERMA', 'CONSUMO_INTERNO'] },
+        cantidad: { lt: 0 },
+        OR: [
+          { turno: { jornada: whereJornada(r) } },
+          {
+            turno_id: null,
+            fecha: { gte: desdeFecha, lt: hastaFechaExclusiva },
+          },
+        ],
+      },
+      select: {
+        id: true,
+        tipo: true,
+        clase_ajuste: true,
+        cantidad: true,
+        costo_unitario: true,
+        motivo: true,
+        producto: { select: { id: true, codigo: true, nombre: true } },
+      },
     });
   }
 }

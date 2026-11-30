@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../database/prisma.service.js';
-import type { Prisma } from '../generated/prisma/client.js';
+import { Prisma } from '../generated/prisma/client.js';
 
 const persona = { select: { persona: { select: { nombres: true, apellidos: true } } } } satisfies Prisma.UsuarioDefaultArgs;
 
@@ -145,6 +145,8 @@ export interface OperacionesCaja {
   pagosDelTurno(turnoId: string): Promise<PagoTurnoFila[]>;
   /** Movimientos que cambian la gaveta del turno (no la entrada en la caja fuerte) */
   movimientosDelTurno(turnoId: string, cajaId: string): Promise<MovimientoFila[]>;
+  /** Costo valorizado total de mermas y consumos internos registrados en este turno. */
+  costoMermasDelTurno(turnoId: string): Promise<Prisma.Decimal>;
   cuentasAbiertasDelTurno(turnoId: string): Promise<CuentaAbiertaFila[]>;
   motivos(organizacionId: string): Promise<MotivoFila[]>;
   crearMovimiento(datos: DatosMovimiento): Promise<MovimientoFila>;
@@ -334,6 +336,22 @@ function operaciones(tx: Prisma.TransactionClient, sucursalId: string): Operacio
         select: seleccionMovimiento,
         orderBy: [{ fecha: 'asc' }, { id: 'asc' }],
       });
+    },
+
+    async costoMermasDelTurno(turnoId) {
+      const filas = await tx.movimientoInventario.findMany({
+        where: {
+          sucursal_id: sucursalId,
+          turno_id: turnoId,
+          tipo: { in: ['MERMA', 'CONSUMO_INTERNO'] },
+          cantidad: { lt: 0 },
+        },
+        select: { cantidad: true, costo_unitario: true },
+      });
+      return filas.reduce(
+        (suma, f) => suma.plus(f.cantidad.abs().mul(f.costo_unitario)),
+        new Prisma.Decimal(0),
+      );
     },
 
     cuentasAbiertasDelTurno(turnoId) {

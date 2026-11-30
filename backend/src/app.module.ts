@@ -6,8 +6,10 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { validarEntorno } from './config/entorno.config.js';
 import { SaludController } from './controllers/salud.controller.js';
 import { LimiteSolicitudesGuard } from './guards/limite-solicitudes.guard.js';
+import { AlertasModule } from './modules/alertas.module.js';
 import { ArchivosModule } from './modules/archivos.module.js';
 import { AuthModule } from './modules/auth.module.js';
+import { BarraModule } from './modules/barra.module.js';
 import { BitacoraModule } from './modules/bitacora.module.js';
 import { BitacoraConsultaModule } from './modules/bitacora-consulta.module.js';
 import { CajaModule } from './modules/caja.module.js';
@@ -17,6 +19,7 @@ import { CuentasModule } from './modules/cuentas.module.js';
 import { DatabaseModule } from './modules/database.module.js';
 import { DispositivosModule } from './modules/dispositivos.module.js';
 import { InventarioModule } from './modules/inventario.module.js';
+import { MermasModule } from './modules/mermas.module.js';
 import { MesasModule } from './modules/mesas.module.js';
 import { MetodosPagoModule } from './modules/metodos-pago.module.js';
 import { ProductosModule } from './modules/productos.module.js';
@@ -54,10 +57,12 @@ import { ZonasModule } from './modules/zonas.module.js';
     DispositivosModule,
     UsuariosModule,
     CuentasModule,
+    BarraModule,
     CajaModule,
     ArchivosModule,
     ProductosModule,
     InventarioModule,
+    MermasModule,
     ComprasModule,
     ProveedoresModule,
     MetodosPagoModule,
@@ -70,6 +75,7 @@ import { ZonasModule } from './modules/zonas.module.js';
     TicketModule,
     ReservasModule,
     VentasModule,
+    AlertasModule,
   ],
   controllers: [SaludController],
   providers: [
