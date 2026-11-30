@@ -33,9 +33,9 @@ export function GraficoBarrasMetodos({ ventas }: { ventas: VentaMetodo[] }) {
           const pctPend = (v.pendiente.total / max) * 100;
           return (
             <li key={v.codigo} className="flex flex-col gap-1">
-              <div className="flex items-baseline justify-between gap-2 text-xs">
-                <span className="truncate font-semibold text-[var(--txt)]">{v.nombre}</span>
-                <span className="cifras-sm shrink-0 tabular-nums text-[var(--sec)]">
+              <div className="flex min-w-0 flex-col gap-0.5 text-xs sm:flex-row sm:items-baseline sm:justify-between sm:gap-2">
+                <span className="min-w-0 truncate font-semibold text-[var(--txt)]">{v.nombre}</span>
+                <span className="cifras-sm min-w-0 break-words tabular-nums text-[var(--sec)] sm:text-right">
                   <strong className="text-[var(--txt)]">{formatoBs(total)}</strong>
                   {v.pendiente.cantidad > 0 ? ` (${formatoBs(v.pendiente.total)} pend.)` : ''}
                 </span>

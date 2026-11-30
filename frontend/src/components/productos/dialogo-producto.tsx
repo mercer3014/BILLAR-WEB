@@ -181,7 +181,7 @@ export function DialogoProducto({ ficha, categorias, unidades, productos, onCerr
       <form
         id={ID_FORMULARIO}
         noValidate
-        className="grid grid-cols-1 gap-3.5 md:grid-cols-[185px_1fr] md:gap-4"
+        className="grid min-w-0 grid-cols-1 gap-3.5 md:grid-cols-[minmax(0,185px)_minmax(0,1fr)] md:gap-4 [&>*]:min-w-0"
         onSubmit={(e) => void enviar(e)}
       >
         <SelectorImagen
@@ -194,7 +194,7 @@ export function DialogoProducto({ ficha, categorias, unidades, productos, onCerr
             setVistaImagen(vista);
           }}
         />
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
+        <div className="grid min-w-0 grid-cols-1 gap-2.5 sm:grid-cols-12 [&>*]:min-w-0">
           <div className="sm:col-span-3">
             <CampoCodigo etiqueta="Código" valor={codigo} onCambio={setCodigo} mensajeError={errores.codigo} disabled={enviando} />
           </div>
@@ -342,7 +342,7 @@ export function DialogoProducto({ ficha, categorias, unidades, productos, onCerr
               {componentes.length > 0 ? (
                 <div className="flex max-h-32 flex-col gap-2 overflow-y-auto pr-1">
                   {componentes.map((fila, indice) => (
-                    <div key={`${fila.productoId}-${indice}`} className="grid grid-cols-1 items-end gap-2 sm:grid-cols-[1fr_6rem_auto]">
+                    <div key={`${fila.productoId}-${indice}`} className="grid grid-cols-1 items-end gap-2 sm:grid-cols-[minmax(0,1fr)_6rem_auto] [&>*]:min-w-0">
                       <select
                         className={CLASE_CONTROL_COMPACTO}
                         aria-label="Componente"
@@ -391,7 +391,7 @@ export function DialogoProducto({ ficha, categorias, unidades, productos, onCerr
             </summary>
             <div className="flex flex-col gap-2 border-t border-[var(--lin)] p-2.5">
               {presentaciones.map((fila, indice) => (
-                <div key={indice} className="grid grid-cols-1 items-end gap-2 sm:grid-cols-[1fr_6rem_auto]">
+                <div key={indice} className="grid grid-cols-1 items-end gap-2 sm:grid-cols-[minmax(0,1fr)_6rem_auto] [&>*]:min-w-0">
                   <CampoTexto
                     etiqueta="Presentación"
                     valor={fila.nombre}

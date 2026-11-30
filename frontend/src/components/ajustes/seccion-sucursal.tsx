@@ -112,8 +112,8 @@ export function SeccionSucursal() {
             void guardar();
           }}
         >
-          <div className="grid grid-cols-1 gap-4 border border-[var(--linf)] bg-[var(--sup)] p-4 lg:grid-cols-[1fr_210px]">
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
+          <div className="grid min-w-0 grid-cols-1 gap-4 border border-[var(--linf)] bg-[var(--sup)] p-4 lg:grid-cols-[minmax(0,1fr)_210px] [&>*]:min-w-0">
+            <div className="grid min-w-0 grid-cols-1 gap-2.5 sm:grid-cols-12 [&>*]:min-w-0">
               <div className="sm:col-span-3">
                 <CampoCodigo etiqueta="Código" valor={datos.codigo} onCambio={(v) => cambiar('codigo', v)} mensajeError={errores.codigo} />
               </div>

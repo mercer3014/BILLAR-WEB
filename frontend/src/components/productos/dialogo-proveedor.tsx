@@ -117,7 +117,7 @@ export function DialogoProveedor({ proveedor, productos, onCerrar }: Props) {
         </>
       }
     >
-      <form id={ID_FORMULARIO} noValidate className="grid grid-cols-1 gap-2.5 sm:grid-cols-12" onSubmit={(e) => void enviar(e)}>
+      <form id={ID_FORMULARIO} noValidate className="grid min-w-0 grid-cols-1 gap-2.5 sm:grid-cols-12 [&>*]:min-w-0" onSubmit={(e) => void enviar(e)}>
         <div className="sm:col-span-8">
           <CampoTexto
             etiqueta="Razón social"
@@ -165,7 +165,7 @@ export function DialogoProveedor({ proveedor, productos, onCerrar }: Props) {
             {filas.length > 0 ? (
               <div className="flex max-h-36 flex-col gap-2 overflow-y-auto pr-0.5">
                 {filas.map((fila, indice) => (
-                  <div key={indice} className="grid grid-cols-1 items-end gap-2 sm:grid-cols-[1fr_7.5rem_auto]">
+                  <div key={indice} className="grid grid-cols-1 items-end gap-2 sm:grid-cols-[minmax(0,1fr)_7.5rem_auto] [&>*]:min-w-0">
                     <select
                       className={CLASE_CONTROL_COMPACTO}
                       aria-label="Producto"
