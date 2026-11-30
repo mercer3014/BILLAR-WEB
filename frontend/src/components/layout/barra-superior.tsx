@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { formatoHora } from '@/utils/fecha';
 import { InterruptorTema } from '@/components/theme/interruptor-tema';
+import { CampanaAlertas } from '@/components/layout/campana-alertas';
 import { MenuUsuario } from '@/components/layout/menu-usuario';
 import { SelectorSucursal } from '@/components/layout/selector-sucursal';
 import { useReloj } from '@/hooks/use-reloj';
@@ -59,6 +60,7 @@ export function BarraSuperior({ titulo }: PropsBarraSuperior) {
       </div>
 
       <div className="ml-auto flex shrink-0 items-center gap-2">
+        <CampanaAlertas />
         <MenuUsuario />
         <InterruptorTema />
         <time className="cifras-md hidden pl-2 sm:block" dateTime={hora || undefined}>

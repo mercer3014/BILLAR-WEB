@@ -6,5 +6,6 @@ import { ReservasService } from '../services/reservas.service.js';
 @Module({
   controllers: [ReservasController],
   providers: [ReservasService, ReservasModel],
+  exports: [ReservasService],
 })
 export class ReservasModule {}

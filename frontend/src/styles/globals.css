@@ -397,6 +397,17 @@
   animation: pop-insignia 0.2s ease-out 1;
 }
 
+/* Una sola pulsación cuando entra una alerta urgente. No se repite. */
+.insignia-alerta {
+  animation: pop-insignia 0.6s ease-out 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .insignia-alerta {
+    animation: none;
+  }
+}
+
 @keyframes destello-borde-tarjeta {
   0%,
   100% {

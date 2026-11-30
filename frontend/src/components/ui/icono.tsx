@@ -46,7 +46,9 @@ export type NombreIcono =
   | 'panel-contraer'
   | 'panel-expandir'
   | 'menu-mas'
-  | 'cerrar';
+  | 'cerrar'
+  | 'panel'
+  | 'campana';
 
 type PropsIcono = {
   nombre: NombreIcono;
@@ -399,6 +401,22 @@ export function Icono({
         );
       case 'cerrar':
         return <path d="M6 6l12 12M18 6L6 18" />;
+      case 'panel':
+        return (
+          <>
+            <path d="M3 3h8v8H3z" />
+            <path d="M13 3h8v5h-8z" />
+            <path className={a || 'stroke-[var(--neon)]'} d="M13 10h8v11h-8z" />
+            <path d="M3 13h8v8H3z" />
+          </>
+        );
+      case 'campana':
+        return (
+          <>
+            <path d="M6 16V10a6 6 0 0 1 12 0v6l2 2H4z" />
+            <path className={a || 'stroke-[var(--neon)]'} d="M10 20a2 2 0 0 0 4 0" />
+          </>
+        );
       default:
         return null;
     }
