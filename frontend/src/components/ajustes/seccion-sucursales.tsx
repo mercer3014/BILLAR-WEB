@@ -82,7 +82,7 @@ export function SeccionSucursales() {
       titulo="Sucursales"
       descripcion="Cada local tiene su caja, mesas, stock, usuarios y ticket."
     >
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-[repeat(4,minmax(0,1fr))_auto]">
+      <div className="grid grid-cols-2 gap-3 [&>*]:min-w-0 xl:grid-cols-[repeat(4,minmax(0,1fr))_auto]">
         <Indicador etiqueta="Ventas hoy" valor={formatoBs(totales.ventasHoy)} />
         <Indicador etiqueta="Mesas en uso" valor={`${totales.mesasEnUso} de ${totales.mesasTotal}`} />
         <Indicador etiqueta="Por cobrar" valor={formatoBs(totales.porCobrar)} acento />
@@ -149,9 +149,9 @@ export function SeccionSucursales() {
 
 function Indicador({ etiqueta, valor, acento = false }: { etiqueta: string; valor: string; acento?: boolean }) {
   return (
-    <div className="flex min-h-[4.5rem] flex-col justify-between border border-[var(--linf)] bg-[var(--sup)] px-3 py-3">
+    <div className="flex min-h-[4.5rem] min-w-0 flex-col justify-between border border-[var(--linf)] bg-[var(--sup)] px-3 py-3">
       <p className="etiqueta texto-secundario">{etiqueta}</p>
-      <p className={['cifras-lg mt-2', acento ? 'text-[var(--neon)]' : 'text-[var(--txt)]'].join(' ')}>{valor}</p>
+      <p className={['cifras-lg mt-2 break-words', acento ? 'text-[var(--neon)]' : 'text-[var(--txt)]'].join(' ')}>{valor}</p>
     </div>
   );
 }

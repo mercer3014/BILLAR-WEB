@@ -197,8 +197,8 @@ export function SeccionMesasZonas() {
           {zonas.map((z) => (
             <li key={z.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
               <div>
-                <p className="font-semibold text-[var(--txt)]">{z.nombre}</p>
-                <p className="text-sm text-[var(--sec)]">
+                <p className="break-words font-semibold text-[var(--txt)]">{z.nombre}</p>
+                <p className="break-words text-sm text-[var(--sec)]">
                   {z.mesas} mesa{z.mesas === 1 ? '' : 's'} · {z.estado === 'ACTIVO' ? 'Activa' : 'Inactiva'}
                 </p>
               </div>
@@ -252,8 +252,8 @@ export function SeccionMesasZonas() {
             <li key={m.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
               <Insignia numero={m.codigo} color={m.color_insignia} tamano="sm" />
               <div className="min-w-0 flex-1">
-                <p className="font-semibold text-[var(--txt)]">{m.nombre}</p>
-                <p className="text-sm text-[var(--sec)]">
+                <p className="break-words font-semibold text-[var(--txt)]">{m.nombre}</p>
+                <p className="break-words text-sm text-[var(--sec)]">
                   {m.zona?.nombre ?? 'Sin zona'} · {m.tipo_mesa.nombre}
                   {m.tarifa ? ` · ${m.tarifa.nombre}` : ''} · {m.estado_fisico}
                 </p>
@@ -316,7 +316,7 @@ export function SeccionMesasZonas() {
         {mesaEditar ? (
           <form
             id={ID_MESA_EDITAR}
-            className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(200px,240px)_1fr]"
+            className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,240px)_minmax(0,1fr)] [&>*]:min-w-0"
             onSubmit={(e) => {
               e.preventDefault();
               void (async () => {
@@ -389,7 +389,7 @@ export function SeccionMesasZonas() {
           </>
         }
       >
-        <form id={ID_MESA_NUEVA} className="grid grid-cols-1 gap-2.5 sm:grid-cols-12" onSubmit={(e) => void guardarMesa(e)}>
+        <form id={ID_MESA_NUEVA} className="grid min-w-0 grid-cols-1 gap-2.5 sm:grid-cols-12 [&>*]:min-w-0" onSubmit={(e) => void guardarMesa(e)}>
           <div className="sm:col-span-3">
             <CampoCodigo
               etiqueta="Código"
