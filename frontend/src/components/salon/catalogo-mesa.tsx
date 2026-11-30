@@ -3,13 +3,10 @@
 import Image from 'next/image';
 import { useCallback, useMemo, useState, type RefObject } from 'react';
 import type { ProductoCatalogo } from '@taco/shared';
+import { FilaDesplazable } from '@/components/ui/fila-desplazable';
 import { Icono } from '@/components/ui/icono';
 import { formatoBs } from '@/utils/formato';
-import {
-  CATEGORIAS_CATALOGO,
-  filtrarCatalogo,
-  type FiltroCatalogo,
-} from '@/utils/catalogo-categorias';
+import { CATEGORIAS_CATALOGO, filtrarCatalogo, type FiltroCatalogo } from '@/utils/catalogo-categorias';
 
 type Props = {
   productos: ProductoCatalogo[];
@@ -28,10 +25,7 @@ export function CatalogoMesa({ productos, cantidades, onAgregar, buscarRef, onEn
   const [soloCombos, setSoloCombos] = useState(false);
 
   const filtroActivo = soloCombos ? 'combos' : filtro;
-  const visibles = useMemo(
-    () => filtrarCatalogo(productos, buscar, filtroActivo),
-    [productos, buscar, filtroActivo],
-  );
+  const visibles = useMemo(() => filtrarCatalogo(productos, buscar, filtroActivo), [productos, buscar, filtroActivo]);
 
   return (
     <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 p-4 lg:p-[18px_20px]">
@@ -56,26 +50,28 @@ export function CatalogoMesa({ productos, cantidades, onAgregar, buscarRef, onEn
         <kbd className="cifras-sm hidden border border-[var(--linf)] px-1.5 py-0 text-[var(--sec)] sm:inline">F2</kbd>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          className={[
-            'btn-chip-catalogo min-h-11 border px-3 text-sm font-semibold',
-            soloCombos ? 'border-[var(--txt)] bg-[var(--ele)]' : 'border-[var(--linf)]',
-          ].join(' ')}
-          onClick={() => setSoloCombos((v) => !v)}
-        >
-          Combos
-        </button>
-        <div className="flex min-w-0 flex-1 flex-wrap gap-2">
+      <FilaDesplazable etiqueta="Categorías de productos">
+        <div className="flex items-center gap-2 pr-1">
+          <button
+            type="button"
+            aria-pressed={soloCombos}
+            className={[
+              'btn-chip-catalogo min-h-11 border px-3 text-sm font-semibold',
+              soloCombos ? 'border-[var(--txt)] bg-[var(--ele)]' : 'border-[var(--linf)]',
+            ].join(' ')}
+            onClick={() => setSoloCombos((v) => !v)}
+          >
+            Combos
+          </button>
           {CATEGORIAS_CATALOGO.map((c) => {
             const activo = !soloCombos && filtro === c.id;
             return (
               <button
                 key={c.id}
                 type="button"
+                aria-pressed={activo}
                 className={[
-                  'btn-chip-catalogo flex min-h-[60px] w-[66px] flex-col items-center justify-center gap-1 border px-1 text-center text-xs font-semibold leading-tight',
+                  'btn-chip-catalogo flex min-h-[60px] w-[66px] whitespace-normal flex-col items-center justify-center gap-1 border px-1 text-center text-xs font-semibold leading-tight',
                   activo ? 'border-2 border-[var(--txt)] bg-[var(--ele)]' : 'border-[var(--lin)] text-[var(--sec)]',
                 ].join(' ')}
                 onClick={() => {
@@ -89,7 +85,7 @@ export function CatalogoMesa({ productos, cantidades, onAgregar, buscarRef, onEn
             );
           })}
         </div>
-      </div>
+      </FilaDesplazable>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
         {visibles.length === 0 ? (
