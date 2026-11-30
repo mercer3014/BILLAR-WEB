@@ -12,19 +12,10 @@ import { CampoClave, CampoCorreo, CampoPin } from '@/components/ui/campos';
 import { avisar } from '@/components/ui/dialogo';
 import { InterruptorTema } from '@/components/theme/interruptor-tema';
 import { ingresar, ingresarPin, usuariosPin } from '@/services/auth.service';
-import { useReloj } from '@/hooks/use-reloj';
-import { formatoFechaHoraCorta } from '@/utils/fecha';
 import { ErrorApiCliente } from '@/services/api';
 import { textoPoliticaBloqueo } from '@/utils/texto-bloqueo';
 
 type ModoIngreso = 'pin' | 'correo';
-
-/** Lo que el sistema controla, mostrado como marcador del salón (no son datos inventados). */
-const MARCADOR = [
-  { valor: '1 min', texto: 'Tiempo cobrado al minuto' },
-  { valor: 'En vivo', texto: 'Mesas y cuentas sin recargar' },
-  { valor: 'Z', texto: 'Arqueo y cierre de caja' },
-] as const;
 
 export function PantallaIngreso() {
   const router = useRouter();
@@ -62,8 +53,6 @@ export function PantallaIngreso() {
     setUsuarioSucursalId(id);
     setPin('');
   }, []);
-
-  const fecha = useReloj(formatoFechaHoraCorta);
 
   const manejarError = async (err: unknown) => {
     const mensaje =
@@ -113,78 +102,50 @@ export function PantallaIngreso() {
   };
 
   return (
-    <div className="flex min-h-dvh flex-col bg-[var(--bg)] lg:flex-row">
-      {/* ---- Escena: foto del salón (banda arriba en teléfono, columna en escritorio) */}
-      <aside
-        className="relative flex h-44 shrink-0 flex-col justify-between overflow-hidden p-5 sm:h-56 sm:p-8 lg:h-auto lg:flex-1 lg:p-14"
-        style={{ backgroundColor: '#13202c' }}
-      >
-        <Image
-          src="/demo/fondos/ingreso.webp"
-          alt=""
-          fill
-          priority
-          sizes="(max-width: 1024px) 100vw, 55vw"
-          className="object-cover object-[50%_35%]"
-        />
-        <div className="pointer-events-none absolute inset-0 bg-[rgba(0,0,0,0.55)]" aria-hidden />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-[rgba(0,0,0,0.35)] lg:h-1/2" aria-hidden />
+    <div className="relative isolate flex min-h-dvh flex-col overflow-hidden bg-[#0b1118] text-white">
+      {/* Fondo: la foto del salón a pantalla completa */}
+      <Image
+        src="/demo/fondos/ingreso.webp"
+        alt=""
+        fill
+        priority
+        sizes="100vw"
+        className="-z-20 object-cover object-[30%_35%]"
+      />
+      <div
+        className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(5,9,14,0.55)_0%,rgba(5,9,14,0.85)_100%)] lg:bg-[linear-gradient(90deg,rgba(5,9,14,0.35)_0%,rgba(5,9,14,0.6)_45%,rgba(5,9,14,0.92)_100%)]"
+        aria-hidden
+      />
 
-        <div className="relative z-[1] flex items-center gap-3">
+      <header className="flex items-center justify-between gap-4 px-5 py-4 sm:px-10 sm:py-6">
+        <div className="flex items-center gap-3">
           <Insignia numero="8" color="#0b0b0b" tamano="lg" />
           <div className="flex flex-col leading-none">
-            <span className="titulo-lg text-white">TACO</span>
-            <span className="mt-1 text-sm text-white/80">Billar El Junte</span>
+            <span className="text-lg font-extrabold tracking-wide">TACO</span>
+            <span className="mt-1 text-sm text-white/75">Billar El Junte</span>
           </div>
         </div>
-
-        <div className="relative z-[1] hidden flex-col gap-8 lg:flex">
-          <div className="flex flex-col gap-3">
-            <span className="etiqueta text-[var(--sobre-foto)]">Operación en vivo</span>
-            <h2 className="titulo-xl text-white">
-              Cada mesa.
-              <br />
-              Cada minuto.
-            </h2>
-          </div>
-          <dl className="grid max-w-xl grid-cols-3 border-t border-white/25">
-            {MARCADOR.map((m, i) => (
-              <div key={m.texto} className={['flex flex-col gap-1 pt-4', i > 0 ? 'border-l border-white/25 pl-4' : 'pr-4'].join(' ')}>
-                <dt className="order-2 text-sm leading-snug text-white/75">{m.texto}</dt>
-                <dd className="cifras-lg order-1 text-white">{m.valor}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-
-        <p className="relative z-[1] text-sm text-white/85 lg:hidden">Cada mesa. Cada minuto.</p>
-      </aside>
-
-      {/* ---- Acceso */}
-      <main className="flex w-full flex-1 flex-col bg-[var(--sup)] lg:w-[min(620px,46%)] lg:flex-none lg:border-l lg:border-[var(--linf)]">
-        <div className="flex items-center justify-between gap-4 border-b border-[var(--lin)] px-5 py-3 sm:px-10">
-          <span className="etiqueta texto-secundario" suppressHydrationWarning>
-            {fecha}
-          </span>
+        <span className="rounded-full bg-[var(--sup)] shadow-[0_4px_16px_rgba(0,0,0,0.35)]">
           <InterruptorTema />
-        </div>
+        </span>
+      </header>
 
-        <div className="flex flex-1 items-start justify-center px-5 py-8 sm:px-10 sm:py-12 lg:items-center">
-          <div className="flex w-full max-w-[440px] flex-col gap-7">
-            <header className="flex flex-col gap-2">
-              <span className="etiqueta texto-acento">Acceso al sistema</span>
-              <h1 className="titulo-lg">{modoEfectivo === 'pin' ? '¿Quién abre la caja?' : 'Iniciar sesión'}</h1>
-              <p className="text-sm leading-relaxed text-[var(--sec)]">
-                {modoEfectivo === 'pin'
-                  ? 'Elige tu nombre y marca tu PIN de caja.'
-                  : 'Entra con el correo y la contraseña de tu cuenta.'}
+      <div className="mx-auto grid w-full max-w-[1280px] flex-1 items-center gap-10 px-5 pb-8 sm:px-10 lg:grid-cols-[1fr_440px] lg:gap-16">
+        <section className="hidden flex-col gap-4 lg:flex" aria-hidden>
+          <h2 className="titulo-xl max-w-[12ch] text-white">Cada mesa. Cada minuto.</h2>
+          <p className="max-w-md text-base leading-relaxed text-white/75">
+            Tiempo al minuto, cuentas en vivo y caja cuadrada al cierre.
+          </p>
+        </section>
+
+        <main className="w-full justify-self-center sm:max-w-[440px] lg:justify-self-end">
+          <div className="flex flex-col gap-6 rounded-[var(--radio-dialogo)] border border-[var(--linf)] bg-[var(--sup)] p-6 text-[var(--txt)] shadow-[0_24px_64px_rgba(0,0,0,0.45)] sm:p-8">
+            <header className="flex flex-col gap-1.5">
+              <h1 className="titulo-lg">{modoEfectivo === 'pin' ? '¿Quién abre la caja?' : 'Bienvenido'}</h1>
+              <p className="text-sm text-[var(--sec)]">
+                {modoEfectivo === 'pin' ? 'Elige tu nombre y marca tu PIN.' : 'Ingresa con tu correo y contraseña.'}
               </p>
             </header>
-
-            <SelectorModo
-              modo={modoEfectivo}
-              onModo={setModo}
-            />
 
             {modoEfectivo === 'correo' ? (
               <FormularioCorreo
@@ -206,47 +167,38 @@ export function PantallaIngreso() {
                 onPin={setPin}
                 enviando={enviando}
                 onEntrar={() => void entrarConPin()}
-                onUsarCorreo={() => setModo('correo')}
               />
             )}
-          </div>
-        </div>
 
-        <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--lin)] px-5 py-4 text-xs text-[var(--sec)] sm:px-10">
-          <span>TACO · Sistema de gestión de billares</span>
-          <span>Conexión protegida</span>
-        </footer>
-      </main>
+            <SelectorModo modo={modoEfectivo} onModo={setModo} />
+          </div>
+        </main>
+      </div>
+
+      <footer className="flex flex-wrap items-center justify-between gap-2 px-5 pb-5 text-xs text-white/60 sm:px-10">
+        <span>TACO · Gestión de billares</span>
+        <span className="inline-flex items-center gap-1.5">
+          <Icono nombre="candado" tamano={14} />
+          Conexión protegida
+        </span>
+      </footer>
     </div>
   );
 }
 
 function SelectorModo({ modo, onModo }: { modo: ModoIngreso; onModo: (m: ModoIngreso) => void }) {
-  const opciones: { id: ModoIngreso; texto: string; icono: 'correo' | 'teclado' }[] = [
-    { id: 'correo', texto: 'Correo', icono: 'correo' },
-    { id: 'pin', texto: 'PIN de caja', icono: 'teclado' },
-  ];
+  const otro: ModoIngreso = modo === 'pin' ? 'correo' : 'pin';
   return (
-    <div className="grid grid-cols-2 border border-[var(--linf)] bg-[var(--bg)] p-1" role="group" aria-label="Forma de ingreso">
-      {opciones.map((o) => {
-        const activo = modo === o.id;
-        return (
-          <button
-            key={o.id}
-            type="button"
-            aria-pressed={activo}
-            onClick={() => onModo(o.id)}
-            className={[
-              'flex min-h-[44px] items-center justify-center gap-2 text-sm font-semibold',
-              'focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--pano)]',
-              activo ? 'bg-[var(--ele)] text-[var(--txt)] shadow-[inset_0_-2px_0_var(--neon)]' : 'text-[var(--sec)] hover:text-[var(--txt)]',
-            ].join(' ')}
-          >
-            <Icono nombre={o.icono} tamano={18} />
-            {o.texto}
-          </button>
-        );
-      })}
+    <div className="flex items-center gap-3 border-t border-[var(--lin)] pt-5">
+      <span className="text-sm text-[var(--sec)]">{otro === 'pin' ? '¿Eres cajero?' : '¿Tienes cuenta con correo?'}</span>
+      <button
+        type="button"
+        onClick={() => onModo(otro)}
+        className="ml-auto inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-[var(--radio-chico)] border border-[var(--linf)] px-3 text-sm font-semibold transition-colors hover:bg-[var(--ele)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--pano)]"
+      >
+        <Icono nombre={otro === 'pin' ? 'teclado' : 'correo'} tamano={16} />
+        {otro === 'pin' ? 'Entrar con PIN' : 'Entrar con correo'}
+      </button>
     </div>
   );
 }
@@ -286,11 +238,10 @@ function FormularioCorreo({
         disabled={enviando}
       />
       <CampoClave etiqueta="Contraseña" valor={clave} onCambio={onClave} conIcono disabled={enviando} />
-      <p className="text-sm leading-snug text-[var(--sec)]">{textoPoliticaBloqueo()}</p>
-      <Boton type="submit" variante="primario" altoExtra className="w-full" disabled={enviando} aria-busy={enviando}>
-        <Icono nombre="candado" tamano={20} />
+      <Boton type="submit" variante="primario" altoExtra className="mt-1 w-full" disabled={enviando} aria-busy={enviando}>
         {enviando ? 'Verificando…' : 'Iniciar sesión'}
       </Boton>
+      <p className="text-center text-xs leading-snug text-[var(--sec)]">{textoPoliticaBloqueo()}</p>
     </form>
   );
 }
@@ -305,7 +256,6 @@ function PanelPin({
   onPin,
   enviando,
   onEntrar,
-  onUsarCorreo,
 }: {
   cargando: boolean;
   equipoSinRegistrar: boolean;
@@ -316,7 +266,6 @@ function PanelPin({
   onPin: (v: string) => void;
   enviando: boolean;
   onEntrar: () => void;
-  onUsarCorreo: () => void;
 }) {
   if (cargando) {
     return <p className="text-sm text-[var(--sec)]">Comprobando este equipo…</p>;
@@ -324,7 +273,7 @@ function PanelPin({
 
   if (usuarios.length === 0) {
     return (
-      <div className="flex flex-col gap-4 border border-[var(--linf)] bg-[var(--bg)] p-5">
+      <div className="flex flex-col gap-4 rounded-[var(--radio-chico)] border border-[var(--linf)] bg-[var(--bg)] p-4">
         <div className="flex items-start gap-3">
           <Icono nombre="teclado" tamano={22} className="mt-0.5 text-[var(--sec)]" />
           <div className="flex flex-col gap-1">
@@ -338,10 +287,6 @@ function PanelPin({
             </p>
           </div>
         </div>
-        <Boton variante="secundario" onClick={onUsarCorreo}>
-          <Icono nombre="correo" tamano={18} />
-          Ingresar con correo
-        </Boton>
       </div>
     );
   }
@@ -354,11 +299,10 @@ function PanelPin({
         ))}
       </div>
       <CampoPin valor={pin} onCambio={onPin} deshabilitado={enviando} onConfirmar={onEntrar} />
-      <p className="text-sm leading-snug text-[var(--sec)]">{textoPoliticaBloqueo('PIN')}</p>
       <Boton variante="primario" altoExtra className="w-full" disabled={enviando} aria-busy={enviando} onClick={onEntrar}>
-        <Icono nombre="candado" tamano={20} />
         {enviando ? 'Verificando…' : 'Abrir caja'}
       </Boton>
+      <p className="text-center text-xs leading-snug text-[var(--sec)]">{textoPoliticaBloqueo('PIN')}</p>
     </div>
   );
 }
