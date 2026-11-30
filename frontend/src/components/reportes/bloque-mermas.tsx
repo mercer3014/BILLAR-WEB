@@ -70,8 +70,8 @@ export function BloqueMermas({ mermas, filtro }: Props) {
                     <div className="flex items-center justify-between gap-2 text-xs">
                       <span className="flex min-w-0 items-center gap-1.5 text-[var(--txt)]">
                         <Icono nombre={ICONO_CLASE_MERMA[c.clase]} tamano={14} className="text-[var(--sec)]" />
-                        <span className="truncate font-semibold">{ETIQUETA_CLASE_MERMA[c.clase]}</span>
-                        <span className="text-[var(--sec)]">({formatoStock(c.unidades)} u)</span>
+                        <span className="min-w-0 truncate font-semibold">{ETIQUETA_CLASE_MERMA[c.clase]}</span>
+                        <span className="shrink-0 text-[var(--sec)]">({formatoStock(c.unidades)} u)</span>
                       </span>
                       <span className="cifras-sm shrink-0 tabular-nums">{formatoBs(c.costoTotal)}</span>
                     </div>

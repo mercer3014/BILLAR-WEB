@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState, type ReactNode } from 'react';
+import { FilaDesplazable } from '@/components/ui/fila-desplazable';
 
 export type ColumnaTabla<T> = {
   id: string;
@@ -44,8 +45,51 @@ export function TablaReporte<T extends object>({
     setOrden((prev) => (prev?.id === id ? { id, asc: !prev.asc } : { id, asc: false }));
   };
 
+  const ordenables = columnas.filter((c) => c.orden);
+
   return (
-    <div className="overflow-x-auto border border-[var(--lin)]">
+    <div className="min-w-0">
+      {ordenables.length > 0 ? (
+        <FilaDesplazable etiqueta="Ordenar filas" className="mb-2 md:hidden">
+          <div className="inline-flex flex-nowrap border border-[var(--linf)]" role="group" aria-label="Ordenar filas">
+            {ordenables.map((c) => {
+              const activo = orden?.id === c.id;
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  aria-pressed={activo}
+                  className={[
+                    'min-h-[44px] shrink-0 whitespace-nowrap border-l border-[var(--linf)] px-3 text-sm font-semibold first:border-l-0',
+                    activo ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
+                  ].join(' ')}
+                  onClick={() => alternar(c.id, c)}
+                >
+                  {c.titulo}
+                  {activo ? (orden.asc ? ' ↑' : ' ↓') : ''}
+                </button>
+              );
+            })}
+          </div>
+        </FilaDesplazable>
+      ) : null}
+
+      <ul className="flex flex-col gap-2 md:hidden">
+        {listado.map((fila, i) => (
+          <li key={i} className="flex min-w-0 flex-col gap-1 border border-[var(--lin)] bg-[var(--sup)] px-3 py-2.5">
+            {columnas.map((c) => (
+              <div key={c.id} className="flex min-w-0 items-baseline justify-between gap-3 text-sm">
+                <span className="etiqueta shrink-0 text-[var(--sec)]">{c.titulo}</span>
+                <span className={`min-w-0 break-words text-right ${c.alinear === 'derecha' ? 'tabular-nums' : ''}`}>
+                  {c.valor(fila)}
+                </span>
+              </div>
+            ))}
+          </li>
+        ))}
+      </ul>
+
+      <div className="hidden overflow-x-auto border border-[var(--lin)] md:block">
       <table
         className="w-full border-collapse text-sm"
         style={{ minWidth: minAnchoTabla }}
@@ -103,6 +147,7 @@ export function TablaReporte<T extends object>({
           ))}
         </tbody>
       </table>
+      </div>
     </div>
   );
 }
