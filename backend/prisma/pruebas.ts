@@ -470,7 +470,7 @@ async function sembrarOrganizacion(): Promise<void> {
 
       for (const [codigo, nombre, cat, precio, costo, stock, minimo, foto, unidad] of DEFS_PROD) {
         const preparado = stock === 0;
-        const vaABarra = cat === 'Cervezas' || cat === 'Tragos' || preparado;
+        const vaABarra = false; // La pantalla de barra se retiró del sistema
         const img = await asegurarArchivo(tx, org.id, `/demo/productos/${foto}.webp`);
 
         let p = await tx.producto.findFirst({ where: { sucursal_id: sucursal.id, codigo, eliminado_en: null } });
@@ -554,7 +554,7 @@ async function sembrarOrganizacion(): Promise<void> {
             precio_venta: '25',
             costo_promedio: '18.75',
             controla_stock: false,
-            va_a_barra: true,
+            va_a_barra: false,
             stock_actual: '0',
             stock_minimo: '0',
           },

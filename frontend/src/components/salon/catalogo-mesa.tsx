@@ -195,7 +195,7 @@ function TarjetaProducto({
         <button
           type="button"
           className={[
-            'absolute bottom-2 right-2 z-[2] flex h-9 w-9 items-center justify-center bg-[var(--txt)] text-[var(--bg)]',
+            'absolute bottom-2 right-2 z-[2] flex min-h-[44px] min-w-[44px] items-center justify-center bg-[var(--txt)] text-[var(--bg)]',
             'transition-opacity duration-150 hover:opacity-90 active:scale-[0.97] motion-reduce:active:scale-100',
             'disabled:cursor-not-allowed disabled:opacity-50',
           ].join(' ')}

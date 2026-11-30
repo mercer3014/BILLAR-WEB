@@ -33,7 +33,7 @@ export function TableroPanel({ panel, ahora }: Props) {
           <Variacion direccion={panel.hoy.direccion} pct={panel.hoy.variacionPct} />
           <span className="text-[var(--sec)]">vs ayer a esta hora ({formatoBs(panel.hoy.ventasAyerMismaHora)})</span>
         </p>
-        <dl className="mt-3 grid grid-cols-3 gap-2 text-sm">
+        <dl className="mt-3 grid grid-cols-1 gap-2 text-sm min-[400px]:grid-cols-3">
           <Dato etiqueta="Ticket" valor={formatoBs(panel.hoy.ticketPromedio)} />
           <Dato etiqueta="Tiempo" valor={formatoBs(panel.hoy.tiempo)} />
           <Dato etiqueta="Consumo" valor={formatoBs(panel.hoy.consumo)} />
@@ -118,9 +118,11 @@ function Tarjeta({ titulo, children, className = '' }: { titulo: string; childre
 
 function Dato({ etiqueta, valor }: { etiqueta: string; valor: string }) {
   return (
-    <div>
+    <div className="min-w-0">
       <dt className="text-xs text-[var(--sec)]">{etiqueta}</dt>
-      <dd className="cifras-md">{valor}</dd>
+      <dd className="cifras-md truncate tabular-nums" title={valor}>
+        {valor}
+      </dd>
     </div>
   );
 }
@@ -163,7 +165,7 @@ function Cierre({ cierre, varias }: { cierre: PanelDueno['cajas']['ultimoCierre'
 
 function FilaAlerta({ alerta, ahora }: { alerta: Alerta; ahora: Date }) {
   return (
-    <li className="flex items-start justify-between gap-3 border border-[var(--lin)] px-3 py-3">
+    <li className="flex flex-wrap items-start justify-between gap-3 border border-[var(--lin)] px-3 py-3">
       <div className="min-w-0">
         <p className={alerta.gravedad === 'urgente' ? 'font-semibold text-[var(--peligro)]' : 'font-semibold'}>{alerta.titulo}</p>
         <p className="mt-1 text-sm text-[var(--sec)]">{alerta.detalle}</p>

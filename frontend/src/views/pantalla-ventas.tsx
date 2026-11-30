@@ -24,7 +24,6 @@ import { FilaDesplazable } from '@/components/ui/fila-desplazable';
 import { CampoTexto } from '@/components/ui/campos';
 import { useInvalidarOperacion, useProductos } from '@/hooks/use-cuenta';
 import { anularCuenta, obtenerCuenta, reimprimirTicket } from '@/services/cuentas.service';
-import { ChipEstadoBarra } from '@/components/barra/chip-estado-barra';
 import { crearVenta, listarVentas } from '@/services/ventas.service';
 import { nuevaClaveIdempotencia } from '@/utils/clave-idempotencia';
 import { formatoFechaHoraCorta, formatoHora } from '@/utils/fecha';
@@ -171,18 +170,20 @@ export function PantallaVentas() {
           <li className="px-4 py-6 text-center text-sm text-[var(--sec)]">Toca productos para armar la venta.</li>
         ) : (
           ticket.lineas.map((l) => (
-            <li key={l.productoId} className="flex items-center gap-2 px-3 py-2">
-              <div className="min-w-0 flex-1">
+            <li key={l.productoId} className="flex flex-wrap items-center gap-2 px-3 py-2">
+              <div className="min-w-0 flex-1 basis-[calc(100%-8rem)] sm:basis-auto">
                 <p className="truncate text-sm font-semibold">{l.nombre}</p>
                 <p className="text-xs text-[var(--sec)]">{formatoBs(l.precio)} c/u</p>
               </div>
-              <ControlCantidad
-                cantidad={l.cantidad}
-                onMenos={() => ajustarCantidad(l.productoId, -1)}
-                onMas={() => ajustarCantidad(l.productoId, 1)}
-                onQuitar={() => ajustarCantidad(l.productoId, -l.cantidad)}
-              />
-              <span className="cifras-sm w-16 shrink-0 text-right tabular-nums">{formatoBs(l.precio * l.cantidad)}</span>
+              <div className="flex w-full items-center justify-between gap-2 sm:ml-auto sm:w-auto sm:justify-end">
+                <ControlCantidad
+                  cantidad={l.cantidad}
+                  onMenos={() => ajustarCantidad(l.productoId, -1)}
+                  onMas={() => ajustarCantidad(l.productoId, 1)}
+                  onQuitar={() => ajustarCantidad(l.productoId, -l.cantidad)}
+                />
+                <span className="cifras-sm shrink-0 text-right tabular-nums">{formatoBs(l.precio * l.cantidad)}</span>
+              </div>
             </li>
           ))
         )}
@@ -246,7 +247,7 @@ export function PantallaVentas() {
       </FilaDesplazable>
 
       {pestaña === 'venta' ? (
-        <div className="relative flex min-h-0 flex-1 flex-col lg:flex-row">
+        <div className="relative flex min-h-0 flex-1 flex-col pb-14 lg:flex-row lg:pb-0">
           <CatalogoMesa
             productos={productos.data ?? []}
             cantidades={cantidades}
@@ -295,7 +296,7 @@ export function PantallaVentas() {
                 if (c.estado === 'ABIERTA') {
                   await avisar({
                     titulo: 'Venta en «Por cobrar»',
-                    mensaje: `La cuenta N.º ${c.numero} quedó abierta. Puedes cobrarla en «Ventas de hoy», la barra superior o Caja.`,
+                    mensaje: `La cuenta N.º ${c.numero} quedó abierta. Puedes cobrarla en «Ventas de hoy» o en Caja.`,
                   });
                 }
               } catch {
@@ -488,7 +489,6 @@ function DetalleVentaDialogo({
                     <span>
                       {item.cantidad} × {item.descripcion}
                     </span>
-                    {item.estadoBarra ? <ChipEstadoBarra estado={item.estadoBarra} /> : null}
                   </li>
                 ))}
               </ul>

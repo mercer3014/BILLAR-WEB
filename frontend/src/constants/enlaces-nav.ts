@@ -41,13 +41,6 @@ export const enlacesOperacion: readonly EnlaceNav[] = [
   // Operación
   { href: '/salon', etiqueta: 'Salón', icono: 'salon', grupo: 'operacion' },
   {
-    href: '/barra',
-    etiqueta: 'Barra',
-    icono: 'barra',
-    grupo: 'operacion',
-    permisosAlguno: ['barra.ver'],
-  },
-  {
     href: '/ventas',
     etiqueta: 'Ventas',
     icono: 'ventas',

@@ -177,7 +177,7 @@ export function TarjetaMesa({ mesa, ahora, ahoraMsVivo, destacada, permisos, ocu
           src={imagenMesa(mesa)}
           alt={`Mesa ${mesa.nombre}`}
           fill
-          sizes="(max-width: 640px) 50vw, (max-width: 1280px) 25vw, (max-width: 1920px) 20vw, 280px"
+          sizes="(max-width: 480px) 100vw, (max-width: 640px) 50vw, (max-width: 1280px) 25vw, (max-width: 1920px) 20vw, 280px"
           className="object-cover"
         />
         {oscurecerFoto ? (
