@@ -6,6 +6,7 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { validarEntorno } from './config/entorno.config.js';
 import { SaludController } from './controllers/salud.controller.js';
 import { LimiteSolicitudesGuard } from './guards/limite-solicitudes.guard.js';
+import { AlertasModule } from './modules/alertas.module.js';
 import { ArchivosModule } from './modules/archivos.module.js';
 import { AuthModule } from './modules/auth.module.js';
 import { BitacoraModule } from './modules/bitacora.module.js';
@@ -70,6 +71,7 @@ import { ZonasModule } from './modules/zonas.module.js';
     TicketModule,
     ReservasModule,
     VentasModule,
+    AlertasModule,
   ],
   controllers: [SaludController],
   providers: [
