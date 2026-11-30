@@ -19,7 +19,7 @@ const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.
 const ORG_NOMBRE = 'Billar El Junte';
 const SUCURSAL_CODIGO = 'CEN';
 const ADMIN_CORREO = 'admin@gmail.com';
-const ADMIN_CLAVE = process.env.ADMIN_CLAVE_PRUEBAS ?? 'admin123454321';
+const ADMIN_CLAVE = process.env.ADMIN_CLAVE_PRUEBAS?.trim() || 'admin123454321';
 const ZONA = 'America/La_Paz';
 const MOTIVO_STOCK_INICIAL = 'Inventario inicial (pruebas)';
 
