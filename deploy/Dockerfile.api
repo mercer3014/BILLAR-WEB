@@ -6,7 +6,7 @@ RUN apt-get update -y && apt-get install -y --no-install-recommends openssl ca-c
 RUN corepack enable && corepack prepare pnpm@10.18.3 --activate
 
 # Dependencias primero (capa cacheable)
-COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+COPY pnpm-lock.yaml pnpm-workspace.yaml package.json tsconfig.base.json ./
 COPY shared/package.json shared/
 COPY backend/package.json backend/prisma.config.ts backend/
 # El postinstall del backend corre `prisma generate`: necesita el esquema antes de instalar
