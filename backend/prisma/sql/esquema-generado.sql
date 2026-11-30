@@ -101,6 +101,9 @@ CREATE TYPE "tipo_item_cuenta" AS ENUM ('PRODUCTO', 'TIEMPO', 'SERVICIO');
 CREATE TYPE "estado_item" AS ENUM ('ACTIVO', 'ANULADO');
 
 -- CreateEnum
+CREATE TYPE "estado_barra" AS ENUM ('PENDIENTE', 'LISTO', 'ENTREGADO');
+
+-- CreateEnum
 CREATE TYPE "tipo_descuento" AS ENUM ('PORCENTAJE', 'MONTO');
 
 -- CreateEnum
@@ -846,6 +849,10 @@ CREATE TABLE "item_cuenta" (
     "anulado_por_id" UUID,
     "anulado_en" TIMESTAMPTZ(6),
     "motivo_anulacion" VARCHAR(300),
+    "estado_barra" "estado_barra",
+    "listo_en" TIMESTAMPTZ(6),
+    "entregado_en" TIMESTAMPTZ(6),
+    "listo_por_id" UUID,
 
     CONSTRAINT "item_cuenta_pkey" PRIMARY KEY ("id")
 );
@@ -975,6 +982,7 @@ CREATE TABLE "producto" (
     "precio_venta" DECIMAL(12,2) NOT NULL,
     "costo_promedio" DECIMAL(12,4) NOT NULL DEFAULT 0,
     "controla_stock" BOOLEAN NOT NULL DEFAULT true,
+    "va_a_barra" BOOLEAN NOT NULL DEFAULT false,
     "stock_actual" DECIMAL(12,3) NOT NULL DEFAULT 0,
     "stock_minimo" DECIMAL(12,3) NOT NULL DEFAULT 0,
     "maneja_vencimiento" BOOLEAN NOT NULL DEFAULT false,
@@ -1029,7 +1037,9 @@ CREATE TABLE "movimiento_inventario" (
     "sucursal_id" UUID NOT NULL,
     "producto_id" UUID NOT NULL,
     "lote_id" UUID,
+    "turno_id" UUID,
     "tipo" "tipo_movimiento_inventario" NOT NULL,
+    "clase_ajuste" VARCHAR(30),
     "cantidad" DECIMAL(12,3) NOT NULL,
     "costo_unitario" DECIMAL(12,4) NOT NULL,
     "saldo_resultante" DECIMAL(12,3) NOT NULL,
@@ -1429,6 +1439,9 @@ CREATE INDEX "item_cuenta_cuenta_id_estado_idx" ON "item_cuenta"("cuenta_id", "e
 CREATE INDEX "item_cuenta_producto_id_idx" ON "item_cuenta"("producto_id");
 
 -- CreateIndex
+CREATE INDEX "item_cuenta_sucursal_id_estado_barra_idx" ON "item_cuenta"("sucursal_id", "estado_barra");
+
+-- CreateIndex
 CREATE INDEX "descuento_cuenta_id_idx" ON "descuento"("cuenta_id");
 
 -- CreateIndex
@@ -1484,6 +1497,12 @@ CREATE INDEX "movimiento_inventario_producto_id_fecha_idx" ON "movimiento_invent
 
 -- CreateIndex
 CREATE INDEX "movimiento_inventario_sucursal_id_fecha_idx" ON "movimiento_inventario"("sucursal_id", "fecha");
+
+-- CreateIndex
+CREATE INDEX "movimiento_inventario_sucursal_id_turno_id_idx" ON "movimiento_inventario"("sucursal_id", "turno_id");
+
+-- CreateIndex
+CREATE INDEX "movimiento_inventario_sucursal_id_clase_ajuste_fecha_idx" ON "movimiento_inventario"("sucursal_id", "clase_ajuste", "fecha");
 
 -- CreateIndex
 CREATE INDEX "movimiento_inventario_referencia_tipo_referencia_id_idx" ON "movimiento_inventario"("referencia_tipo", "referencia_id");
@@ -1849,6 +1868,9 @@ ALTER TABLE "item_cuenta" ADD CONSTRAINT "item_cuenta_agregado_por_id_fkey" FORE
 ALTER TABLE "item_cuenta" ADD CONSTRAINT "item_cuenta_anulado_por_id_fkey" FOREIGN KEY ("anulado_por_id") REFERENCES "usuario"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
+ALTER TABLE "item_cuenta" ADD CONSTRAINT "item_cuenta_listo_por_id_fkey" FOREIGN KEY ("listo_por_id") REFERENCES "usuario"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "descuento" ADD CONSTRAINT "descuento_cuenta_id_fkey" FOREIGN KEY ("cuenta_id") REFERENCES "cuenta"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
@@ -1940,6 +1962,9 @@ ALTER TABLE "movimiento_inventario" ADD CONSTRAINT "movimiento_inventario_produc
 
 -- AddForeignKey
 ALTER TABLE "movimiento_inventario" ADD CONSTRAINT "movimiento_inventario_lote_id_fkey" FOREIGN KEY ("lote_id") REFERENCES "lote"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "movimiento_inventario" ADD CONSTRAINT "movimiento_inventario_turno_id_fkey" FOREIGN KEY ("turno_id") REFERENCES "turno_caja"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "movimiento_inventario" ADD CONSTRAINT "movimiento_inventario_usuario_id_fkey" FOREIGN KEY ("usuario_id") REFERENCES "usuario"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
