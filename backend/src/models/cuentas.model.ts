@@ -56,6 +56,10 @@ const seleccionCuenta = {
       subtotal: true,
       agregado_por_id: true,
       agregado_en: true,
+      estado_barra: true,
+      listo_en: true,
+      entregado_en: true,
+      listo_por_id: true,
     },
     orderBy: { agregado_en: 'asc' },
   },
@@ -110,6 +114,7 @@ const seleccionProductoVenta = {
   precio_venta: true,
   costo_promedio: true,
   controla_stock: true,
+  va_a_barra: true,
   stock_actual: true,
   componentes: {
     select: {

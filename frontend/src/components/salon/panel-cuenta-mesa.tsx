@@ -7,6 +7,7 @@ import { Icono } from '@/components/ui/icono';
 import { formatoHora } from '@/utils/fecha';
 import { formatoBs } from '@/utils/formato';
 import { BloqueDetalleTiempo } from '@/components/salon/bloque-detalle-tiempo';
+import { ChipEstadoBarra } from '@/components/barra/chip-estado-barra';
 import { numeroInsignia } from '@/utils/salon-vista';
 
 type Props = {
@@ -80,7 +81,10 @@ export function PanelCuentaMesa({
               </div>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold">{item.descripcion}</p>
-                <p className="text-xs text-[var(--sec)]">{formatoBs(item.precioUnitario)} c/u</p>
+                <p className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--sec)]">
+                  <span>{formatoBs(item.precioUnitario)} c/u</span>
+                  {item.estadoBarra ? <ChipEstadoBarra estado={item.estadoBarra} /> : null}
+                </p>
               </div>
               <div className="flex items-center gap-1">
                 <button

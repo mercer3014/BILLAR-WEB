@@ -17,7 +17,7 @@ import 'dotenv/config';
 import { createHash } from 'node:crypto';
 import { PrismaPg } from '@prisma/adapter-pg';
 import * as argon2 from 'argon2';
-import { PERMISOS, ROLES_INICIALES, type TarifaAplicada } from '@taco/shared';
+import { PERMISOS, ROL_BARRA, ROLES_INICIALES, type TarifaAplicada } from '@taco/shared';
 import { Prisma, PrismaClient } from '../src/generated/prisma/client.js';
 
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL ?? '' }) });
@@ -60,7 +60,8 @@ async function main(): Promise<void> {
       const permisos = await tx.permiso.findMany();
       const idPermiso = new Map(permisos.map((p) => [p.codigo, p.id]));
       if (idPermiso.size < PERMISOS.length) throw new Error('Falta la semilla de catálogos: pnpm --filter @taco/backend db:semilla');
-      for (const [nombre, valores] of Object.entries(ROLES_INICIALES)) {
+      const rolesConPermisos = { ...ROLES_INICIALES, Barra: ROL_BARRA };
+      for (const [nombre, valores] of Object.entries(rolesConPermisos)) {
         const rol = await tx.rol.create({ data: { organizacion_id: org.id, nombre, es_sistema: true } });
         rolesCreados[nombre] = rol.id;
         await tx.rolPermiso.createMany({
@@ -264,12 +265,13 @@ async function main(): Promise<void> {
       const productos: Record<string, { id: string; precio: number; costo: number; controla: boolean }> = {};
       for (const [codigo, nombre, cat, precio, costo, stock, minimo, foto, unidad] of defsProd) {
         const preparado = stock === 0;
+        const vaABarra = cat === 'Cervezas' || cat === 'Tragos' || preparado;
         const img = await archivo(`/demo/productos/${foto}.webp`);
         const p = await tx.producto.create({
           data: {
             sucursal_id: cen, categoria_id: cats[cat]!, unidad_medida_id: und(unidad), codigo, nombre, imagen_id: img.id,
             tipo: preparado ? 'PREPARADO' : 'SIMPLE', precio_venta: String(precio), costo_promedio: String(costo),
-            controla_stock: !preparado, stock_actual: String(stock), stock_minimo: String(minimo),
+            controla_stock: !preparado, va_a_barra: vaABarra, stock_actual: String(stock), stock_minimo: String(minimo),
           },
         });
         productos[codigo] = { id: p.id, precio, costo, controla: !preparado };
@@ -294,6 +296,7 @@ async function main(): Promise<void> {
           precio_venta: '25',
           costo_promedio: '18.75',
           controla_stock: false,
+          va_a_barra: true,
           stock_actual: '0',
           stock_minimo: '0',
         },

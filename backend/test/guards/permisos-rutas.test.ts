@@ -146,6 +146,10 @@ describe('Permisos declarados en todos los controladores', () => {
       'POST reservas/:id/no-show': 'reservas.gestionar',
       'POST ventas': 'cuentas.agregar_item',
       'GET ventas': 'cuentas.cobrar',
+      'GET barra': 'barra.ver',
+      'POST barra/items/:id/listo': 'barra.ver',
+      'POST barra/items/:id/entregado': 'barra.ver',
+      'POST barra/cuentas/:id/todo-listo': 'barra.ver',
     };
     for (const [nombre, permiso] of Object.entries(flujoMesa)) {
       expect(permisoDe(nombre), nombre).toBe(permiso);

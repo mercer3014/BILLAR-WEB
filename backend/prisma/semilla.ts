@@ -6,7 +6,7 @@
  */
 import 'dotenv/config';
 import { PrismaPg } from '@prisma/adapter-pg';
-import { PERMISOS, ROLES_INICIALES, type CodigoPermiso } from '@taco/shared';
+import { PERMISOS, ROL_BARRA, ROLES_INICIALES, type CodigoPermiso } from '@taco/shared';
 import { PrismaClient } from '../src/generated/prisma/client.js';
 
 const db = new PrismaClient({
@@ -60,10 +60,17 @@ async function sembrarPermisos(): Promise<number> {
       }
 
       let asignados = 0;
-      for (const [nombre, valores] of Object.entries(ROLES_INICIALES)) {
-        const roles = await tx.rol.findMany({ where: { nombre, es_sistema: true }, select: { id: true } });
+      const rolesConPermisos = { ...ROLES_INICIALES, Barra: ROL_BARRA } as Record<string, Partial<Record<CodigoPermiso, string>>>;
+      for (const [nombre, valores] of Object.entries(rolesConPermisos)) {
+        const roles = await tx.rol.findMany({
+          where: { nombre, es_sistema: true },
+          select: { id: true, _count: { select: { permisos: true } } },
+        });
+        // Un rol de sistema recién creado (sin permisos) recibe su plantilla completa;
+        // los demás, solo los permisos que aparecen por primera vez.
+        const todos = await tx.permiso.findMany({ select: { id: true, codigo: true } });
         const filas = roles.flatMap((rol) =>
-          nuevos.flatMap((p) => {
+          (rol._count.permisos === 0 ? (todos as { id: string; codigo: CodigoPermiso }[]) : nuevos).flatMap((p) => {
             const valor = valores[p.codigo];
             return valor === undefined ? [] : [{ rol_id: rol.id, permiso_id: p.id, valor }];
           }),

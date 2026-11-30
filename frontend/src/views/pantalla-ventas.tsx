@@ -24,6 +24,7 @@ import { FilaDesplazable } from '@/components/ui/fila-desplazable';
 import { CampoTexto } from '@/components/ui/campos';
 import { useInvalidarOperacion, useProductos } from '@/hooks/use-cuenta';
 import { anularCuenta, obtenerCuenta, reimprimirTicket } from '@/services/cuentas.service';
+import { ChipEstadoBarra } from '@/components/barra/chip-estado-barra';
 import { crearVenta, listarVentas } from '@/services/ventas.service';
 import { nuevaClaveIdempotencia } from '@/utils/clave-idempotencia';
 import { formatoFechaHoraCorta, formatoHora } from '@/utils/fecha';
@@ -453,6 +454,7 @@ function DetalleVentaDialogo({
   onAnular: () => void;
   onReimprimir: () => void;
 }) {
+  const detalle = useQuery({ queryKey: ['cuentas', venta.id], queryFn: () => obtenerCuenta(venta.id) });
   const metodos = venta.metodosPago.length ? venta.metodosPago.join(', ') : '—';
   return (
     <Dialogo
@@ -476,7 +478,22 @@ function DetalleVentaDialogo({
       <dl className="grid gap-2 text-sm">
         <div>
           <dt className="text-[var(--sec)]">Ítems</dt>
-          <dd>{venta.itemsResumen}</dd>
+          <dd>
+            {detalle.data ? (
+              <ul className="mt-1 space-y-1">
+                {detalle.data.items.map((item) => (
+                  <li key={item.id} className="flex flex-wrap items-center gap-2">
+                    <span>
+                      {item.cantidad} × {item.descripcion}
+                    </span>
+                    {item.estadoBarra ? <ChipEstadoBarra estado={item.estadoBarra} /> : null}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              venta.itemsResumen
+            )}
+          </dd>
         </div>
         <div>
           <dt className="text-[var(--sec)]">Total</dt>
