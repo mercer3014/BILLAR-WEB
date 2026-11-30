@@ -1,0 +1,81 @@
+'use client';
+
+import { useState } from 'react';
+import { tienePermiso, type ProveedorFicha } from '@taco/shared';
+import { DialogoProveedor } from '@/components/productos/dialogo-proveedor';
+import { ExportarProveedores } from '@/components/productos/exportar-proveedores';
+import { useSesion } from '@/components/providers/contexto-sesion';
+import { Boton } from '@/components/ui/boton';
+import { BotonIcono } from '@/components/ui/boton-icono';
+import { useFichas, useProveedores } from '@/hooks/use-inventario';
+
+export function PantallaProveedores() {
+  const { usuario } = useSesion();
+  const puedeEditar = usuario.usuario.esPropietario || tienePermiso(usuario.permisos, 'proveedores.editar');
+
+  const proveedores = useProveedores(puedeEditar);
+  const fichas = useFichas(puedeEditar);
+
+  const [dialogo, setDialogo] = useState<{ abierto: true; proveedor: ProveedorFicha | null } | null>(null);
+
+  if (!puedeEditar) {
+    return (
+      <div className="flex min-w-0 flex-1 flex-col px-4 py-16 text-center lg:px-6">
+        <p className="text-[var(--sec)]">No tienes permiso para gestionar proveedores en esta sucursal.</p>
+      </div>
+    );
+  }
+
+  const filas = proveedores.data ?? [];
+
+  return (
+    <div className="flex min-w-0 flex-1 flex-col gap-4 px-4 py-4 lg:px-6 lg:py-[18px]">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-[var(--sec)]">Proveedores, contacto y artículos suministrados.</p>
+        <div className="flex flex-wrap gap-2">
+          <ExportarProveedores visible={puedeEditar} />
+          <Boton variante="primario" onClick={() => setDialogo({ abierto: true, proveedor: null })}>
+            Nuevo proveedor
+          </Boton>
+        </div>
+      </div>
+
+      {proveedores.isPending ? (
+        <div className="h-40 bg-[var(--ele)]" aria-busy="true" aria-label="Cargando proveedores" />
+      ) : proveedores.error ? (
+        <div className="flex flex-col items-center gap-4 py-10 text-center" role="alert">
+          <p className="text-[var(--sec)]">{proveedores.error.message}</p>
+          <Boton variante="primario" onClick={() => void proveedores.refetch()}>
+            Reintentar
+          </Boton>
+        </div>
+      ) : filas.length === 0 ? (
+        <p className="py-12 text-center text-sm text-[var(--sec)]">No hay proveedores cargados.</p>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {filas.map((p) => (
+            <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 border border-[var(--lin)] p-3">
+              <div className="min-w-0">
+                <p className="font-semibold text-[var(--txt)]">{p.razonSocial}</p>
+                <p className="text-sm text-[var(--sec)]">
+                  {p.nit ? `NIT ${p.nit}` : 'Sin NIT'}
+                  {p.telefono ? ` · ${p.telefono}` : ''}
+                  {p.estado === 'INACTIVO' ? ' · inactivo' : ''}
+                </p>
+              </div>
+              <BotonIcono
+                icono="lapiz"
+                etiqueta={`Editar ${p.razonSocial}`}
+                onClick={() => setDialogo({ abierto: true, proveedor: p })}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {dialogo && fichas.data ? (
+        <DialogoProveedor proveedor={dialogo.proveedor} productos={fichas.data} onCerrar={() => setDialogo(null)} />
+      ) : null}
+    </div>
+  );
+}

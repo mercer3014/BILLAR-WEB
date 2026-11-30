@@ -2,28 +2,17 @@
 
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { tienePermiso, type CodigoPermiso } from '@taco/shared';
-import { SeccionBitacora } from '@/components/ajustes/seccion-bitacora';
-import { SeccionDispositivos } from '@/components/ajustes/seccion-dispositivos';
 import { SeccionMesasZonas } from '@/components/ajustes/seccion-mesas-zonas';
 import { SeccionSucursal } from '@/components/ajustes/seccion-sucursal';
 import { SeccionSucursales } from '@/components/ajustes/seccion-sucursales';
 import { SeccionTarifas } from '@/components/ajustes/seccion-tarifas';
 import { SeccionTicket } from '@/components/ajustes/seccion-ticket';
-import { SeccionUsuariosRoles } from '@/components/ajustes/seccion-usuarios-roles';
 import { useSesion } from '@/components/providers/contexto-sesion';
 import { FilaDesplazable } from '@/components/ui/fila-desplazable';
 import { Icono } from '@/components/ui/icono';
 import { useFlechasPestanas } from '@/hooks/use-pestanas-teclado';
 
-type IdSeccion =
-  | 'sucursal'
-  | 'sucursales'
-  | 'mesas'
-  | 'tarifas'
-  | 'usuarios'
-  | 'dispositivos'
-  | 'ticket'
-  | 'bitacora';
+type IdSeccion = 'sucursal' | 'sucursales' | 'mesas' | 'tarifas' | 'ticket';
 
 type SeccionAjustes = {
   id: IdSeccion;
@@ -71,32 +60,11 @@ export function PantallaAjustes() {
         contenido: <SeccionTarifas />,
       },
       {
-        id: 'usuarios',
-        titulo: 'Usuarios y roles',
-        descripcion: 'Acceso y permisos',
-        visible: puede('usuarios.gestionar'),
-        contenido: <SeccionUsuariosRoles />,
-      },
-      {
-        id: 'dispositivos',
-        titulo: 'Dispositivos',
-        descripcion: 'Equipos con PIN',
-        visible: puede('dispositivos.gestionar'),
-        contenido: <SeccionDispositivos />,
-      },
-      {
         id: 'ticket',
         titulo: 'Ticket',
         descripcion: 'Impresión y texto',
         visible: puede('configuracion.editar'),
         contenido: <SeccionTicket />,
-      },
-      {
-        id: 'bitacora',
-        titulo: 'Bitácora',
-        descripcion: 'Historial de cambios',
-        visible: puede('bitacora.ver'),
-        contenido: <SeccionBitacora />,
       },
     ],
     [puede, usuario.usuario.esPropietario],
@@ -128,7 +96,7 @@ export function PantallaAjustes() {
     <MarcoPantalla>
       <header className="flex items-center gap-2">
         <Icono nombre="ajustes" tamano={28} className="text-[var(--sec)]" aria-hidden />
-        <p className="text-sm text-[var(--sec)]">Configuración de la sucursal y del sistema.</p>
+        <p className="text-sm text-[var(--sec)]">Configuración de la sucursal.</p>
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col gap-4 lg:flex-row lg:gap-6">

@@ -1,0 +1,168 @@
+'use client';
+
+import { useMemo, useState } from 'react';
+import { tienePermiso, type FichaProducto } from '@taco/shared';
+import { coincideProducto, formatoStock } from '@/components/productos/apoyo';
+import { DialogoAjuste } from '@/components/productos/dialogo-ajuste';
+import { DialogoConteo } from '@/components/productos/dialogo-conteo';
+import { DialogoKardex } from '@/components/productos/dialogo-kardex';
+import { ExportarInventario } from '@/components/productos/exportar-inventario';
+import { useSesion } from '@/components/providers/contexto-sesion';
+import { Boton } from '@/components/ui/boton';
+import { CampoTexto } from '@/components/ui/campos';
+import { useAlertas, useFichas } from '@/hooks/use-inventario';
+import { formatoBs } from '@/utils/formato';
+
+type DialogoInventario =
+  | { tipo: 'ajuste'; ficha: FichaProducto }
+  | { tipo: 'conteo' }
+  | { tipo: 'kardex'; ficha: FichaProducto };
+
+export function PantallaInventario() {
+  const { usuario } = useSesion();
+  const puedeStock = usuario.usuario.esPropietario || tienePermiso(usuario.permisos, 'inventario.ajustar');
+
+  const fichas = useFichas(puedeStock);
+  const alertas = useAlertas(puedeStock);
+
+  const [busqueda, setBusqueda] = useState('');
+  const [dialogo, setDialogo] = useState<DialogoInventario | null>(null);
+
+  const idsAlerta = useMemo(() => new Set((alertas.data ?? []).map((a) => a.id)), [alertas.data]);
+  const conStock = useMemo(
+    () => (fichas.data ?? []).filter((p) => p.controlaStock && coincideProducto(p, busqueda)),
+    [fichas.data, busqueda],
+  );
+
+  if (!puedeStock) {
+    return (
+      <div className="flex min-w-0 flex-1 flex-col px-4 py-16 text-center lg:px-6">
+        <p className="text-[var(--sec)]">No tienes permiso para gestionar el inventario en esta sucursal.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex min-w-0 flex-1 flex-col gap-4 px-4 py-4 lg:px-6 lg:py-[18px]">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <p className="text-sm text-[var(--sec)]">Existencias, alertas de mínimo, ajustes, conteo y kardex.</p>
+        {alertas.data && alertas.data.length > 0 ? (
+          <p className="text-sm font-semibold text-[var(--ocupada)]" role="status">
+            {alertas.data.length} {alertas.data.length === 1 ? 'producto' : 'productos'} en o bajo el mínimo
+          </p>
+        ) : null}
+      </div>
+
+      {fichas.error ? (
+        <div className="flex flex-col items-center gap-4 py-16 text-center" role="alert">
+          <p className="text-[var(--sec)]">{fichas.error.message}</p>
+          <Boton variante="primario" onClick={() => void fichas.refetch()}>
+            Reintentar
+          </Boton>
+        </div>
+      ) : !fichas.data ? (
+        <div className="h-64 bg-[var(--ele)]" aria-busy="true" aria-label="Cargando inventario" />
+      ) : (
+        <>
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="min-w-0 flex-1 sm:min-w-[12rem]">
+              <CampoTexto etiqueta="Buscar" valor={busqueda} onCambio={setBusqueda} autoComplete="off" />
+            </div>
+            <ExportarInventario
+              visible
+              filtro={{
+                buscar: busqueda.trim() || undefined,
+                categoria: undefined,
+                estado: 'ACTIVO',
+                soloBajos: undefined,
+              }}
+            />
+            <Boton variante="primario" onClick={() => setDialogo({ tipo: 'conteo' })}>
+              Conteo físico
+            </Boton>
+          </div>
+
+          <div className="flex flex-col gap-4">
+            {alertas.error ? <p className="text-sm text-[var(--ocupada)]">{alertas.error.message}</p> : null}
+            {alertas.data && alertas.data.length > 0 ? (
+              <ul className="flex flex-col gap-2 border border-[var(--ocupada)] p-3">
+                {alertas.data.map((a) => (
+                  <li key={a.id} className="text-sm">
+                    <span className="font-semibold text-[var(--ocupada)]">{a.nombre}</span>
+                    <span className="text-[var(--sec)]">
+                      {' '}
+                      · stock {formatoStock(a.stock)} · mínimo {formatoStock(a.stockMinimo)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-[var(--sec)]">Ningún producto está en o bajo su mínimo.</p>
+            )}
+
+            {conStock.length === 0 ? (
+              <p className="py-12 text-center text-sm text-[var(--sec)]">No hay productos con control de stock.</p>
+            ) : (
+              <div className="overflow-x-auto border border-[var(--lin)]">
+                <table className="w-full min-w-[40rem] text-left text-sm">
+                  <thead className="bg-[var(--ele)] text-[var(--sec)]">
+                    <tr>
+                      <th className="px-3 py-3 font-semibold">Producto</th>
+                      <th className="px-3 py-3 font-semibold">Stock</th>
+                      <th className="px-3 py-3 font-semibold">Mínimo</th>
+                      <th className="px-3 py-3 font-semibold">Costo</th>
+                      <th className="px-3 py-3 font-semibold">Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {conStock.map((p) => (
+                      <tr key={p.id} className={idsAlerta.has(p.id) ? 'bg-[var(--sup)]' : undefined}>
+                        <td className="px-3 py-2">
+                          <span className="font-semibold">{p.nombre}</span>
+                          <span className="text-[var(--sec)]"> · {p.codigo}</span>
+                        </td>
+                        <td className="px-3 py-2">
+                          {formatoStock(p.stock)} {p.unidad.abreviatura}
+                        </td>
+                        <td className="px-3 py-2">{formatoStock(p.stockMinimo)}</td>
+                        <td className="px-3 py-2">{formatoBs(p.costo)}</td>
+                        <td className="px-3 py-2">
+                          <div className="flex flex-wrap gap-1">
+                            <Boton
+                              variante="fantasma"
+                              onClick={() => setDialogo({ tipo: 'kardex', ficha: p })}
+                              aria-label={`Kardex de ${p.nombre}`}
+                            >
+                              Kardex
+                            </Boton>
+                            <Boton
+                              variante="secundario"
+                              onClick={() => setDialogo({ tipo: 'ajuste', ficha: p })}
+                              aria-label={`Ajustar stock de ${p.nombre}`}
+                            >
+                              Ajustar
+                            </Boton>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </>
+      )}
+
+      {dialogo?.tipo === 'ajuste' ? (
+        <DialogoAjuste producto={dialogo.ficha} onCerrar={() => setDialogo(null)} />
+      ) : null}
+      {dialogo?.tipo === 'conteo' && fichas.data ? (
+        <DialogoConteo productos={fichas.data} onCerrar={() => setDialogo(null)} />
+      ) : null}
+      {dialogo?.tipo === 'kardex' ? (
+        <DialogoKardex producto={dialogo.ficha} onCerrar={() => setDialogo(null)} />
+      ) : null}
+    </div>
+  );
+}

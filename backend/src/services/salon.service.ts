@@ -284,7 +284,7 @@ function obtenerHoraLocal(instante: Date, zonaHoraria: string): HoraLocal {
 }
 
 /** Calcula cuándo termina la jornada operativa actual según la hora de corte de la sucursal. */
-function calcularFinJornadaOperativa(ahora: Date, zonaHoraria: string, horaCorte: Date): Date {
+export function calcularFinJornadaOperativa(ahora: Date, zonaHoraria: string, horaCorte: Date): Date {
   const local = obtenerHoraLocal(ahora, zonaHoraria);
   const minCorte = horaCorte.getUTCHours() * 60 + horaCorte.getUTCMinutes();
   const minutosRestantes =

@@ -22,6 +22,17 @@ export function formatoFechaHora(fecha: Date | string, zona: string = ZONA_LOCAL
   });
 }
 
+/** «hace 25 min», «hace 2 h» — para antigüedad de cuentas abiertas. */
+export function tiempoRelativo(iso: string, ahora: Date = new Date()): string {
+  const ms = ahora.getTime() - new Date(iso).getTime();
+  if (ms < 60_000) return 'hace un momento';
+  const min = Math.floor(ms / 60_000);
+  if (min < 60) return `hace ${min} min`;
+  const h = Math.floor(min / 60);
+  if (h < 48) return `hace ${h} h`;
+  return formatoFechaHoraCorta(iso);
+}
+
 export function formatoFechaHoraCorta(fecha: Date | string, zona: string = ZONA_LOCAL): string {
   return new Date(fecha).toLocaleString('es-BO', {
     weekday: 'short',
