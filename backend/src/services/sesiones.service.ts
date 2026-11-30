@@ -84,6 +84,7 @@ export class SesionesService {
       sameSite: 'lax',
       secure: esProduccion,
       path: '/',
+      ...dominioCookie(this.config.get<string>('COOKIE_DOMINIO')),
       maxAge: this.obtenerMinutosSesion() * 60_000,
     };
   }
@@ -96,6 +97,7 @@ export class SesionesService {
       sameSite: 'lax',
       secure: esProduccion,
       path: '/',
+      ...dominioCookie(this.config.get<string>('COOKIE_DOMINIO')),
     };
   }
 
@@ -245,4 +247,8 @@ export class SesionesService {
     }
     return mapa;
   }
+}
+
+function dominioCookie(dominio: string | undefined): { domain?: string } {
+  return dominio ? { domain: dominio } : {};
 }

@@ -7,7 +7,9 @@ const config: NextConfig = {
   poweredByHeader: false,
   devIndicators: false,
   images: {
-    remotePatterns: [{ protocol: 'http', hostname: 'localhost', pathname: '/api/v1/archivos/**' }],
+    // Las fotos ya se guardan comprimidas en WebP al subirlas, y las subidas exigen sesión:
+    // el optimizador de Vercel las pediría sin cookie. Se sirven tal cual.
+    unoptimized: true,
   },
   async rewrites() {
     return [

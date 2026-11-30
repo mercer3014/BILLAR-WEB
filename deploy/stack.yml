@@ -1,0 +1,61 @@
+# Entorno de PRUEBAS de TACO en el VPS (Docker Swarm + Traefik de Dokploy).
+#   cd ~/taco && set -a && . ./deploy/.env && set +a && docker stack deploy -c deploy/stack.yml taco
+# El frontend vive en Vercel (https://billar.nickzar.online); aquí solo la API y PostgreSQL.
+services:
+  taco-db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: taco
+      POSTGRES_USER: taco
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?defina DB_PASSWORD}
+    volumes:
+      - taco-pgdata:/var/lib/postgresql
+    networks: [taco-interna]
+    deploy:
+      restart_policy: { condition: any }
+      resources:
+        limits: { memory: 512M, cpus: "0.5" }
+
+  taco-api:
+    image: taco-api:${TAG:?defina TAG}
+    environment:
+      NODE_ENV: production
+      PUERTO: "3020"
+      DATABASE_URL: postgresql://taco:${DB_PASSWORD}@taco-db:5432/taco
+      ORIGENES_PERMITIDOS: https://${DOMINIO_WEB:?defina DOMINIO_WEB}
+      SECRETO_COOKIES: ${SECRETO_COOKIES:?defina SECRETO_COOKIES}
+      MINUTOS_SESION: "720"
+      DIRECTORIO_SUBIDAS: /app/backend/subidas
+      COOKIE_DOMINIO: ${DOMINIO_WEB}
+    volumes:
+      - taco-subidas:/app/backend/subidas
+    networks: [taco-interna, dokploy-network]
+    deploy:
+      restart_policy: { condition: any }
+      resources:
+        limits: { memory: 512M, cpus: "0.75" }
+      labels:
+        - "traefik.enable=true"
+        - "traefik.docker.network=dokploy-network"
+        - "traefik.http.routers.taco-api-http.rule=Host(`${DOMINIO_API:?defina DOMINIO_API}`) && !PathPrefix(`/.well-known/acme-challenge`)"
+        - "traefik.http.routers.taco-api-http.entrypoints=web"
+        - "traefik.http.routers.taco-api-http.middlewares=taco-https"
+        - "traefik.http.routers.taco-api-http.service=taco-api"
+        - "traefik.http.middlewares.taco-https.redirectscheme.scheme=https"
+        - "traefik.http.middlewares.taco-https.redirectscheme.permanent=true"
+        - "traefik.http.routers.taco-api.rule=Host(`${DOMINIO_API}`)"
+        - "traefik.http.routers.taco-api.entrypoints=websecure"
+        - "traefik.http.routers.taco-api.tls.certresolver=letsencrypt"
+        - "traefik.http.routers.taco-api.service=taco-api"
+        - "traefik.http.services.taco-api.loadbalancer.server.port=3020"
+
+volumes:
+  taco-pgdata:
+  taco-subidas:
+
+networks:
+  taco-interna:
+    driver: overlay
+    attachable: true
+  dokploy-network:
+    external: true

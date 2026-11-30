@@ -13,6 +13,11 @@ const esquemaEntorno = z.object({
   /** Carpeta de subidas (fuera del código fuente). */
   // Relativo a la carpeta desde donde corre la API (backend/): queda en backend/subidas
   DIRECTORIO_SUBIDAS: z.string().default('subidas'),
+  /**
+   * Dominio de las cookies (p. ej. `billar.nickzar.online`) cuando el frontend y la API van en
+   * subdominios distintos: así la cookie llega también a las fotos que el frontend sirve por proxy.
+   */
+  COOKIE_DOMINIO: z.string().trim().min(1).optional(),
 });
 
 export type Entorno = z.infer<typeof esquemaEntorno>;

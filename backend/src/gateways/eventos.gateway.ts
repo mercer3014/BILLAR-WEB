@@ -22,7 +22,9 @@ function validarOrigenSocket(
   origen: string | undefined,
   cb: (err: Error | null, permitir?: boolean) => void,
 ): void {
-  if (!origen || origenesPermitidosSocket.includes(origen)) {
+  // Sin cabecera Origin solo se acepta fuera de producción (pruebas y herramientas locales)
+  const sinOrigenPermitido = !origen && process.env.NODE_ENV !== 'production';
+  if (sinOrigenPermitido || (origen && origenesPermitidosSocket.includes(origen))) {
     cb(null, true);
     return;
   }

@@ -22,6 +22,8 @@ async function iniciar(): Promise<void> {
 
   app.use(
     helmet({
+      // El frontend vive en otro subdominio del mismo sitio (billar.… → api.billar.…)
+      crossOriginResourcePolicy: { policy: 'same-site' },
       contentSecurityPolicy: {
         directives: {
           defaultSrc: ["'none'"],
