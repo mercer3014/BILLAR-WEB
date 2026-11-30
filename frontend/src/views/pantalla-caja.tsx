@@ -3,6 +3,7 @@
 import { useCallback, useState, type ReactNode } from 'react';
 import {
   EVENTOS_CAJA,
+  EVENTOS_INVENTARIO,
   EVENTOS_SALON,
   limiteMovimientoCaja,
   tienePermiso,
@@ -17,6 +18,7 @@ import { DialogoMovimiento } from '@/components/caja/dialogo-movimiento';
 import { DialogoReporte } from '@/components/caja/dialogo-reporte';
 import { PanelCobros } from '@/components/caja/panel-cobros';
 import { ResumenTurno } from '@/components/caja/resumen-turno';
+import { DialogoMerma } from '@/components/mermas/dialogo-merma';
 import { useSesion } from '@/components/providers/contexto-sesion';
 import { Boton } from '@/components/ui/boton';
 import { avisar } from '@/components/ui/dialogo';
@@ -26,12 +28,18 @@ import { obtenerReporteX } from '@/services/caja.service';
 
 type DialogoCaja =
   | { tipo: 'movimiento'; clase: ClaseMovimientoCaja }
+  | { tipo: 'merma' }
   /** Copia del turno al abrir el cierre: el diálogo no desaparece cuando el turno deja de estar vigente */
   | { tipo: 'cierre'; turno: ResumenTurnoCaja }
   | { tipo: 'reporte'; reporte: ReporteCaja };
 
-/** Cobros de mesa (eventos del salón) y movimientos de caja. */
-const EVENTOS = [EVENTOS_CAJA.cambio, EVENTOS_SALON.cambioMesa, EVENTOS_SALON.cambioGeneral];
+/** Cobros de mesa (eventos del salón), movimientos de caja y mermas. */
+const EVENTOS = [
+  EVENTOS_CAJA.cambio,
+  EVENTOS_INVENTARIO.cambio,
+  EVENTOS_SALON.cambioMesa,
+  EVENTOS_SALON.cambioGeneral,
+];
 
 export function PantallaCaja() {
   const { usuario } = useSesion();
@@ -80,12 +88,15 @@ export function PantallaCaja() {
       <ResumenTurno
         turno={turno}
         puedeMover={puede('caja.movimientos')}
+        puedeMerma={puede('inventario.merma')}
+        puedeVerMermas={puede('inventario.merma') || puede('inventario.ajustar') || puede('reportes.ver')}
         puedeVerReporte={puede('caja.ver_esperado')}
         puedeCerrar={turno.cajero.id === usuario.usuario.id || puede('caja.aprobar_diferencia')}
         // Quien verifica pagos los tiene abajo con sus botones
         ocultarPendientes={puede('caja.confirmar_qr')}
         cargandoReporte={cargandoReporte}
         onMovimiento={(clase) => setDialogo({ tipo: 'movimiento', clase })}
+        onMerma={() => setDialogo({ tipo: 'merma' })}
         onReporteX={() => void verReporteX()}
         onCerrar={() => setDialogo({ tipo: 'cierre', turno })}
       />
@@ -134,6 +145,7 @@ export function PantallaCaja() {
           onCerrar={cerrarDialogo}
         />
       ) : null}
+      {dialogo?.tipo === 'merma' ? <DialogoMerma onCerrar={cerrarDialogo} /> : null}
       {dialogo?.tipo === 'cierre' && denominaciones.data ? (
         <DialogoCierre
           // Las cuentas abiertas se actualizan en vivo mientras sea el mismo turno

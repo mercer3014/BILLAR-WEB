@@ -1,4 +1,10 @@
-import type { ExportarBitacora, ExportarClientes, ExportarKardex, ExportarProductos } from '@taco/shared';
+import type {
+  ExportarBitacora,
+  ExportarClientes,
+  ExportarKardex,
+  ExportarMermas,
+  ExportarProductos,
+} from '@taco/shared';
 import { baseUrl } from '@/services/api';
 
 function paramsDeObjeto(obj: Record<string, string | boolean | undefined>): string {
@@ -71,4 +77,15 @@ export function descargarKardexExcel(opciones: ExportarKardex): Promise<void> {
     limite: opciones.limite?.toString(),
   });
   return descargarBlob(`/exportar/kardex.xlsx?${q}`, 'kardex.xlsx');
+}
+
+export function descargarMermasExcel(filtro: ExportarMermas): Promise<void> {
+  const q = paramsDeObjeto({
+    desde: filtro.desde,
+    hasta: filtro.hasta,
+    turnoId: filtro.turnoId,
+    clase: filtro.clase,
+    sucursalId: filtro.sucursalId,
+  });
+  return descargarBlob(q ? `/exportar/mermas.xlsx?${q}` : '/exportar/mermas.xlsx', 'mermas.xlsx');
 }

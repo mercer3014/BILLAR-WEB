@@ -37,6 +37,7 @@ export function useInvalidarCaja(): () => void {
   const cliente = useQueryClient();
   return useCallback(() => {
     void cliente.invalidateQueries({ queryKey: CLAVE_TURNO_CAJA });
+    void cliente.invalidateQueries({ queryKey: ['mermas'] });
     void cliente.invalidateQueries({ queryKey: CLAVE_SALON });
     void cliente.invalidateQueries({ queryKey: CLAVE_COBROS });
   }, [cliente]);

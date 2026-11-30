@@ -1,6 +1,7 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
+  ETIQUETA_CLASE_MERMA,
   MAX_FILAS_BITACORA_EXPORTAR,
   componentesATexto,
   detalleBitacoraLegible,
@@ -10,12 +11,14 @@ import {
   instanteEnZona,
   margenProducto,
   nombreArchivoXlsx,
+  normalizarClaseMerma,
   presentacionesATexto,
   tienePermiso,
   textoFechaHoraZona,
   type ExportarBitacora,
   type ExportarClientes,
   type ExportarKardex,
+  type ExportarMermas,
   type ExportarProductos,
 } from '@taco/shared';
 import { ErrorNegocio, NoEncontrado } from '../errors/error-negocio.js';
@@ -246,6 +249,96 @@ export class ExportarService {
     }
     const { buffer, tipo } = await libro.finalizar();
     return { buffer, tipo, nombre: this.nombre(meta, `kardex-${producto.codigo}`) };
+  }
+
+  async mermas(ctx: ContextoSolicitud, f: ExportarMermas): Promise<ArchivoExportado> {
+    const sucursalIds = await this.resolverSucursalesMermas(ctx, f.sucursalId);
+    const lineasFiltro: string[] = [];
+    if (f.desde) lineasFiltro.push(`Desde: ${f.desde}`);
+    if (f.hasta) lineasFiltro.push(`Hasta: ${f.hasta}`);
+    if (f.clase) lineasFiltro.push(`Clase: ${ETIQUETA_CLASE_MERMA[f.clase]}`);
+    if (f.turnoId) lineasFiltro.push(`Turno id: ${f.turnoId}`);
+    if (sucursalIds.length > 1) lineasFiltro.push(`Alcance: ${sucursalIds.length} sucursales`);
+
+    const meta = await this.metaBase(ctx, 'Mermas', lineasFiltro);
+    const desde = f.desde ? instanteEnZona(f.desde, 0, meta.zona) : undefined;
+    const hastaExclusiva = f.hasta ? instanteEnZona(f.hasta, 24 * 60, meta.zona) : undefined;
+    const desdeJornada = f.desde ? new Date(`${f.desde}T00:00:00.000Z`) : undefined;
+    const hastaJornada = f.hasta ? new Date(`${f.hasta}T00:00:00.000Z`) : undefined;
+
+    const filas = await this.datos.listarMermas({
+      sucursalIds,
+      desde,
+      hastaExclusiva,
+      desdeJornada,
+      hastaJornada,
+      turnoId: f.turnoId,
+      clase: f.clase,
+    });
+
+    const encabezados = [
+      'Fecha',
+      'Hora',
+      'Sucursal',
+      'Código',
+      'Producto',
+      'Cantidad',
+      'Unidad',
+      'Clase',
+      'Costo unit. (Bs)',
+      'Costo total (Bs)',
+      'Nota',
+      'Registrado por',
+      'Turno',
+    ];
+    const libro = new LibroExportacion(meta, encabezados, [
+      12, 10, 18, 12, 24, 10, 8, 20, 14, 14, 28, 18, 10,
+    ]);
+
+    for (const m of filas) {
+      const clase = normalizarClaseMerma(m.clase_ajuste, m.tipo, m.motivo);
+      if (f.clase && clase !== f.clase) continue;
+      const absCant = m.cantidad.abs();
+      const costoTotal = absCant.mul(m.costo_unitario).toDecimalPlaces(2);
+      const usuario = [m.usuario.persona.nombres, m.usuario.persona.apellidos].filter(Boolean).join(' ').trim();
+      const fila = libro.filaSiguiente();
+      libro.celdaFecha(fila, 1, m.fecha);
+      libro.celdaTexto(fila, 2, horaEnZona(m.fecha, meta.zona));
+      libro.celdaTexto(fila, 3, m.sucursal.nombre);
+      libro.celdaTexto(fila, 4, m.producto.codigo);
+      libro.celdaTexto(fila, 5, m.producto.nombre);
+      libro.celdaNumero(fila, 6, Number(absCant), '#,##0.###');
+      libro.celdaTexto(fila, 7, m.producto.unidad_medida.abreviatura);
+      libro.celdaTexto(fila, 8, ETIQUETA_CLASE_MERMA[clase]);
+      libro.celdaNumero(fila, 9, Number(m.costo_unitario), '#,##0.0000');
+      libro.celdaNumero(fila, 10, Number(costoTotal));
+      libro.celdaTexto(fila, 11, m.motivo);
+      libro.celdaTexto(fila, 12, usuario || 'Usuario');
+      libro.celdaNumero(fila, 13, m.turno?.numero ?? undefined, '0');
+    }
+
+    const { buffer, tipo } = await libro.finalizar();
+    return { buffer, tipo, nombre: this.nombre(meta, 'mermas') };
+  }
+
+  private async resolverSucursalesMermas(ctx: ContextoSolicitud, sucursalId?: string): Promise<string[]> {
+    const alcance = (ctx.permisos['reportes.ver'] ?? '').toUpperCase();
+    const veTodas = ctx.esPropietario === true || alcance === 'TODAS';
+    if (!veTodas) {
+      if (sucursalId && sucursalId !== 'todas' && sucursalId !== ctx.sucursalId) {
+        throw new ErrorNegocio('SUCURSAL_DENEGADA', 'Solo puedes exportar mermas de tu sucursal.', HttpStatus.FORBIDDEN);
+      }
+      return [ctx.sucursalId];
+    }
+    if (sucursalId === 'todas') {
+      return this.datos.idsSucursalesOrganizacion(ctx.organizacionId);
+    }
+    if (sucursalId) {
+      const suc = await this.datos.sucursalOrganizacion(ctx.organizacionId, sucursalId);
+      if (!suc) throw new NoEncontrado('La sucursal');
+      return [suc.id];
+    }
+    return [ctx.sucursalId];
   }
 
   private async filaProducto(libro: LibroExportacion, fila: number, p: ProductoExportFila): Promise<void> {

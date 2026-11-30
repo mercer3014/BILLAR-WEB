@@ -34,6 +34,7 @@ export const PERMISOS = [
   // Inventario y compras
   { codigo: 'productos.editar', modulo: 'inventario', descripcion: 'Crear y editar productos y precios', tipo: 'BOOLEANO' },
   { codigo: 'inventario.ajustar', modulo: 'inventario', descripcion: 'Ajustes, mermas y conteos', tipo: 'BOOLEANO' },
+  { codigo: 'inventario.merma', modulo: 'inventario', descripcion: 'Registrar mermas, roturas y cortesías', tipo: 'BOOLEANO' },
   { codigo: 'compras.registrar', modulo: 'inventario', descripcion: 'Registrar y anular compras', tipo: 'BOOLEANO' },
   { codigo: 'proveedores.editar', modulo: 'inventario', descripcion: 'Gestionar proveedores y pagos', tipo: 'BOOLEANO' },
   // Clientes
@@ -68,13 +69,13 @@ export const ROL_BARRA: Partial<Record<CodigoPermiso, string>> = {
 export const ROLES_INICIALES: Record<'Cajero' | 'Encargado' | 'Dueño', Partial<Record<CodigoPermiso, string>>> = {
   Cajero: {
     'mesas.abrir': 'true', 'cuentas.agregar_item': 'true', 'cuentas.descuento': '5', 'cuentas.cobrar': 'true',
-    'reservas.gestionar': 'true', 'barra.ver': 'true', 'caja.abrir_cerrar': 'true', 'caja.movimientos': '100',
+    'reservas.gestionar': 'true', 'barra.ver': 'true', 'caja.abrir_cerrar': 'true', 'caja.movimientos': '100', 'inventario.merma': 'true',
   },
   Encargado: {
     'mesas.abrir': 'true', 'cuentas.agregar_item': 'true', 'cuentas.anular_item': 'true', 'cuentas.anular': 'true', 'cuentas.descuento': '20',
     'cuentas.cobrar': 'true', 'cuentas.fiar': 'true', 'comprobantes.reimprimir': 'true', 'reservas.gestionar': 'true', 'barra.ver': 'true',
     'caja.abrir_cerrar': 'true', 'caja.movimientos': '1000', 'caja.ver_esperado': 'true', 'caja.aprobar_diferencia': 'true',
-    'caja.confirmar_qr': 'true', 'productos.editar': 'true', 'inventario.ajustar': 'true', 'compras.registrar': 'true',
+    'caja.confirmar_qr': 'true', 'productos.editar': 'true', 'inventario.ajustar': 'true', 'inventario.merma': 'true', 'compras.registrar': 'true',
     'proveedores.editar': 'true', 'clientes.editar': 'true', 'reportes.ver': 'SUCURSAL', 'mesas.editar': 'true',
     'tarifas.editar': 'true', 'configuracion.editar': 'true', 'bitacora.ver': 'SUCURSAL',
   },

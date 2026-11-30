@@ -1,7 +1,8 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { tienePermiso, type FichaProducto } from '@taco/shared';
+import { EVENTOS_INVENTARIO, tienePermiso, type FichaProducto } from '@taco/shared';
+import { DialogoMerma } from '@/components/mermas/dialogo-merma';
 import { coincideProducto, formatoStock } from '@/components/productos/apoyo';
 import { DialogoAjuste } from '@/components/productos/dialogo-ajuste';
 import { DialogoConteo } from '@/components/productos/dialogo-conteo';
@@ -10,20 +11,29 @@ import { ExportarInventario } from '@/components/productos/exportar-inventario';
 import { useSesion } from '@/components/providers/contexto-sesion';
 import { Boton } from '@/components/ui/boton';
 import { CampoTexto } from '@/components/ui/campos';
-import { useAlertas, useFichas } from '@/hooks/use-inventario';
+import { useAlertas, useFichas, useInvalidarInventario } from '@/hooks/use-inventario';
+import { useTiempoReal } from '@/hooks/use-tiempo-real';
 import { formatoBs } from '@/utils/formato';
 
 type DialogoInventario =
   | { tipo: 'ajuste'; ficha: FichaProducto }
+  | { tipo: 'merma'; productoId?: string }
   | { tipo: 'conteo' }
   | { tipo: 'kardex'; ficha: FichaProducto };
+
+const EVENTOS_INV = [EVENTOS_INVENTARIO.cambio];
 
 export function PantallaInventario() {
   const { usuario } = useSesion();
   const puedeStock = usuario.usuario.esPropietario || tienePermiso(usuario.permisos, 'inventario.ajustar');
+  const puedeMerma = usuario.usuario.esPropietario || tienePermiso(usuario.permisos, 'inventario.merma');
+  const puedeEntrar = puedeStock || puedeMerma;
 
-  const fichas = useFichas(puedeStock);
-  const alertas = useAlertas(puedeStock);
+  const invalidar = useInvalidarInventario();
+  useTiempoReal(EVENTOS_INV, invalidar, usuario.sucursal?.id);
+
+  const fichas = useFichas(puedeEntrar);
+  const alertas = useAlertas(puedeEntrar);
 
   const [busqueda, setBusqueda] = useState('');
   const [dialogo, setDialogo] = useState<DialogoInventario | null>(null);
@@ -34,7 +44,7 @@ export function PantallaInventario() {
     [fichas.data, busqueda],
   );
 
-  if (!puedeStock) {
+  if (!puedeEntrar) {
     return (
       <div className="flex min-w-0 flex-1 flex-col px-4 py-16 text-center lg:px-6">
         <p className="text-[var(--sec)]">No tienes permiso para gestionar el inventario en esta sucursal.</p>
@@ -69,7 +79,7 @@ export function PantallaInventario() {
               <CampoTexto etiqueta="Buscar" valor={busqueda} onCambio={setBusqueda} autoComplete="off" />
             </div>
             <ExportarInventario
-              visible
+              visible={puedeStock}
               filtro={{
                 buscar: busqueda.trim() || undefined,
                 categoria: undefined,
@@ -77,9 +87,16 @@ export function PantallaInventario() {
                 soloBajos: undefined,
               }}
             />
-            <Boton variante="primario" onClick={() => setDialogo({ tipo: 'conteo' })}>
-              Conteo físico
-            </Boton>
+            {puedeMerma ? (
+              <Boton variante="secundario" onClick={() => setDialogo({ tipo: 'merma' })}>
+                Registrar merma
+              </Boton>
+            ) : null}
+            {puedeStock ? (
+              <Boton variante="primario" onClick={() => setDialogo({ tipo: 'conteo' })}>
+                Conteo físico
+              </Boton>
+            ) : null}
           </div>
 
           <div className="flex flex-col gap-4">
@@ -135,13 +152,24 @@ export function PantallaInventario() {
                             >
                               Kardex
                             </Boton>
-                            <Boton
-                              variante="secundario"
-                              onClick={() => setDialogo({ tipo: 'ajuste', ficha: p })}
-                              aria-label={`Ajustar stock de ${p.nombre}`}
-                            >
-                              Ajustar
-                            </Boton>
+                            {puedeMerma ? (
+                              <Boton
+                                variante="fantasma"
+                                onClick={() => setDialogo({ tipo: 'merma', productoId: p.id })}
+                                aria-label={`Registrar merma de ${p.nombre}`}
+                              >
+                                Merma
+                              </Boton>
+                            ) : null}
+                            {puedeStock ? (
+                              <Boton
+                                variante="secundario"
+                                onClick={() => setDialogo({ tipo: 'ajuste', ficha: p })}
+                                aria-label={`Ajustar stock de ${p.nombre}`}
+                              >
+                                Ajustar
+                              </Boton>
+                            ) : null}
                           </div>
                         </td>
                       </tr>
@@ -156,6 +184,9 @@ export function PantallaInventario() {
 
       {dialogo?.tipo === 'ajuste' ? (
         <DialogoAjuste producto={dialogo.ficha} onCerrar={() => setDialogo(null)} />
+      ) : null}
+      {dialogo?.tipo === 'merma' ? (
+        <DialogoMerma productoInicialId={dialogo.productoId} onCerrar={() => setDialogo(null)} />
       ) : null}
       {dialogo?.tipo === 'conteo' && fichas.data ? (
         <DialogoConteo productos={fichas.data} onCerrar={() => setDialogo(null)} />

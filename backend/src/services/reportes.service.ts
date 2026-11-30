@@ -1,9 +1,12 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
+  ETIQUETA_CLASE_MERMA,
   acumularSesionHeatmap,
   celdaMontoCsv,
   generarCsv,
+  instanteEnZona,
   matrizHeatmapVacia,
+  normalizarClaseMerma,
   totalVentasBruto,
   totalVentasConfirmado,
   totalVentasPendiente,
@@ -14,14 +17,17 @@ import {
   type FilaStockValorizado,
   type FilaTipoMesaReporte,
   type FilaTurnoReporte,
+  type ReporteMermas,
   type ReporteResumen,
   type SeccionExportarReporte,
+  type TopProductoMerma,
 } from '@taco/shared';
 import { ErrorNegocio } from '../errors/error-negocio.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { ReportesModel, type PagoReporteFila, type RangoJornada } from '../models/reportes.model.js';
 import type { ContextoSolicitud } from '../types/contexto-solicitud.js';
 import { agruparVentas, contarCobros } from './caja.service.js';
+import { cerrarTotalesPorClase, iniciarTotalesPorClase } from './mermas.service.js';
 import type { PagoTurnoFila } from '../models/caja.model.js';
 
 /** CAPA SERVICE: reportes de ventas, mesas, productos y turnos. */
@@ -32,9 +38,14 @@ export class ReportesService {
   async resumen(ctx: ContextoSolicitud, filtro: FiltroReportes): Promise<ReporteResumen> {
     const sucursalIds = await this.resolverSucursales(ctx, filtro.sucursalId);
     const rango = this.rangoDeFechas(filtro, sucursalIds);
-    const sucursales = await this.reportes.nombresSucursales(sucursalIds);
+    const [sucursales, zona] = await Promise.all([
+      this.reportes.nombresSucursales(sucursalIds),
+      this.reportes.zonaHorariaSucursal(ctx.sucursalId),
+    ]);
+    const desdeFecha = instanteEnZona(filtro.desde, 0, zona);
+    const hastaFechaExclusiva = instanteEnZona(filtro.hasta, 24 * 60, zona);
 
-    const [pagos, items, descuentos, anuladas, sesiones, itemsProd, stock, turnos] = await Promise.all([
+    const [pagos, items, descuentos, anuladas, sesiones, itemsProd, stock, turnos, mermasFilas] = await Promise.all([
       this.reportes.pagosPorJornada(rango),
       this.reportes.totalesItems(rango),
       this.reportes.totalDescuentos(rango),
@@ -43,6 +54,7 @@ export class ReportesService {
       this.reportes.itemsProductosVendidos(rango),
       this.reportes.stockValorizado(sucursalIds),
       this.reportes.turnosCerrados(rango),
+      this.reportes.mermasEnRango(rango, desdeFecha, hastaFechaExclusiva),
     ]);
 
     const ventasPagos = pagos.map(aPagoVentas);
@@ -54,6 +66,7 @@ export class ReportesService {
     const masVendidos = this.agruparProductos(itemsProd);
     const stockValorizado = this.valorizarStock(stock);
     const cierres = this.mapearTurnos(turnos);
+    const mermas = this.agruparMermas(mermasFilas);
 
     return {
       desde: filtro.desde,
@@ -82,6 +95,7 @@ export class ReportesService {
         cierres,
         totalSangrias: cierres.reduce((s, t) => s + t.sangrias, 0),
       },
+      mermas,
     };
   }
 
@@ -154,6 +168,27 @@ export class ReportesService {
           celdaMontoCsv(t.sangrias),
           t.estadoArqueo ?? '',
         ]);
+      }
+    }
+
+    if (incluir('mermas')) {
+      filas.push([], ['Mermas por clase']);
+      filas.push(['Clase', 'Registros', 'Unidades', 'Costo (Bs)']);
+      for (const c of datos.mermas.porClase) {
+        filas.push([
+          ETIQUETA_CLASE_MERMA[c.clase],
+          String(c.cantidadRegistros),
+          c.unidades.toFixed(3).replace('.', ','),
+          celdaMontoCsv(c.costoTotal),
+        ]);
+      }
+      filas.push(['Total mermas', String(datos.mermas.totalRegistros), datos.mermas.totalUnidades.toFixed(3).replace('.', ','), celdaMontoCsv(datos.mermas.totalCosto)]);
+      if (datos.mermas.topProductos.length > 0) {
+        filas.push([], ['Top 5 productos con más merma']);
+        filas.push(['Código', 'Producto', 'Cantidad', 'Costo (Bs)']);
+        for (const p of datos.mermas.topProductos) {
+          filas.push([p.codigo, p.nombre, p.cantidad.toFixed(3).replace('.', ','), celdaMontoCsv(p.costoTotal)]);
+        }
       }
     }
 
@@ -298,6 +333,61 @@ export class ReportesService {
         estadoArqueo: arqueo ? (arqueo.dentro_tolerancia ? 'CUADRA' : 'CON_DIFERENCIA') : null,
       };
     });
+  }
+
+  private agruparMermas(
+    filas: Awaited<ReturnType<ReportesModel['mermasEnRango']>>,
+  ): ReporteMermas {
+    const acumClase = iniciarTotalesPorClase();
+    const porProducto = new Map<
+      string,
+      { productoId: string; codigo: string; nombre: string; cantidad: Prisma.Decimal; costo: Prisma.Decimal }
+    >();
+    let totalCosto = new Prisma.Decimal(0);
+    let totalUnidades = new Prisma.Decimal(0);
+
+    for (const f of filas) {
+      const clase = normalizarClaseMerma(f.clase_ajuste, f.tipo, f.motivo);
+      const absCant = f.cantidad.abs();
+      const costoFila = absCant.mul(f.costo_unitario);
+      totalCosto = totalCosto.plus(costoFila);
+      totalUnidades = totalUnidades.plus(absCant);
+
+      const c = acumClase.get(clase)!;
+      c.cantidadRegistros += 1;
+      c.unidades = c.unidades.plus(absCant);
+      c.costoTotal = c.costoTotal.plus(costoFila);
+
+      const prod = porProducto.get(f.producto.id) ?? {
+        productoId: f.producto.id,
+        codigo: f.producto.codigo,
+        nombre: f.producto.nombre,
+        cantidad: new Prisma.Decimal(0),
+        costo: new Prisma.Decimal(0),
+      };
+      prod.cantidad = prod.cantidad.plus(absCant);
+      prod.costo = prod.costo.plus(costoFila);
+      porProducto.set(f.producto.id, prod);
+    }
+
+    const topProductos: TopProductoMerma[] = [...porProducto.values()]
+      .sort((a, b) => Number(b.costo.minus(a.costo)) || Number(b.cantidad.minus(a.cantidad)))
+      .slice(0, 5)
+      .map((p) => ({
+        productoId: p.productoId,
+        codigo: p.codigo,
+        nombre: p.nombre,
+        cantidad: Number(p.cantidad.toDecimalPlaces(3)),
+        costoTotal: Number(p.costo.toDecimalPlaces(2)),
+      }));
+
+    return {
+      totalCosto: Number(totalCosto.toDecimalPlaces(2)),
+      totalUnidades: Number(totalUnidades.toDecimalPlaces(3)),
+      totalRegistros: filas.length,
+      porClase: cerrarTotalesPorClase(acumClase),
+      topProductos,
+    };
   }
 }
 

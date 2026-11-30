@@ -4,10 +4,12 @@ import {
   exportarBitacoraSchema,
   exportarClientesSchema,
   exportarKardexSchema,
+  exportarMermasSchema,
   exportarProductosSchema,
   type ExportarBitacora,
   type ExportarClientes,
   type ExportarKardex,
+  type ExportarMermas,
   type ExportarProductos,
 } from '@taco/shared';
 import { Contexto } from '../decorators/contexto.decorator.js';
@@ -76,6 +78,17 @@ export class ExportarController {
     @Res() res: Response,
   ) {
     const archivo = await this.exportar.kardex(ctx, q);
+    this.enviar(res, archivo);
+  }
+
+  @RequiereUno('reportes.ver', 'inventario.ajustar', 'inventario.merma')
+  @Get('mermas.xlsx')
+  async mermas(
+    @Contexto() ctx: ContextoSolicitud,
+    @Query(new ValidacionZod(exportarMermasSchema)) q: ExportarMermas,
+    @Res() res: Response,
+  ) {
+    const archivo = await this.exportar.mermas(ctx, q);
     this.enviar(res, archivo);
   }
 

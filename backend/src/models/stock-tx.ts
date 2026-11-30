@@ -69,6 +69,8 @@ export async function movimientoTx(
   datos: {
     producto_id: string;
     tipo: TipoMovimientoInventario;
+    clase_ajuste?: string | null;
+    turno_id?: string | null;
     cantidad: Prisma.Decimal;
     costo_unitario: Prisma.Decimal;
     saldo_resultante: Prisma.Decimal;
@@ -78,12 +80,14 @@ export async function movimientoTx(
     usuario_id: string;
     fecha: Date;
   },
-): Promise<void> {
-  await tx.movimientoInventario.create({
+): Promise<{ id: string }> {
+  return tx.movimientoInventario.create({
     data: {
       sucursal_id: sucursalId,
       producto_id: datos.producto_id,
       tipo: datos.tipo,
+      clase_ajuste: datos.clase_ajuste ?? null,
+      turno_id: datos.turno_id ?? null,
       cantidad: datos.cantidad,
       costo_unitario: datos.costo_unitario,
       saldo_resultante: datos.saldo_resultante,
@@ -93,5 +97,6 @@ export async function movimientoTx(
       usuario_id: datos.usuario_id,
       fecha: datos.fecha,
     },
+    select: { id: true },
   });
 }

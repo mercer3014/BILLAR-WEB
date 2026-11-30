@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { buscarClientesSchema } from './clientes.schema.js';
 import { buscarFichasSchema } from './inventario.schema.js';
 import { idSchema } from './comunes.schema.js';
+import { CLASES_MERMA } from './mermas.schema.js';
 
 const nombreTecnicoExport = z
   .string()
@@ -46,3 +47,18 @@ export const exportarKardexSchema = z.object({
 });
 
 export type ExportarKardex = z.infer<typeof exportarKardexSchema>;
+
+export const exportarMermasSchema = z
+  .strictObject({
+    desde: diaExport.optional(),
+    hasta: diaExport.optional(),
+    turnoId: idSchema.optional(),
+    clase: z.enum(CLASES_MERMA).optional(),
+    sucursalId: z.union([idSchema, z.literal('todas')]).optional(),
+  })
+  .refine((f) => !f.desde || !f.hasta || f.desde <= f.hasta, {
+    path: ['hasta'],
+    message: 'La fecha final es anterior a la inicial',
+  });
+
+export type ExportarMermas = z.infer<typeof exportarMermasSchema>;

@@ -31,6 +31,7 @@ export * from './schemas/bitacora.schema.js';
 export * from './schemas/ticket.schema.js';
 export * from './rules/inventario.rule.js';
 export * from './schemas/inventario.schema.js';
+export * from './schemas/mermas.schema.js';
 export * from './schemas/archivos.schema.js';
 export * from './schemas/exportar.schema.js';
 export * from './rules/exportar.rule.js';

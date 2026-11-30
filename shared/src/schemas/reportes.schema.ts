@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { VentaMetodo } from './caja.schema.js';
 import { idSchema } from './comunes.schema.js';
+import type { ReporteMermas } from './mermas.schema.js';
 
 export const PRESETS_RANGO_REPORTE = ['hoy', 'ayer', '7dias', 'mes', 'personalizado'] as const;
 export type PresetRangoReporte = (typeof PRESETS_RANGO_REPORTE)[number];
@@ -25,7 +26,7 @@ export const filtroReportesSchema = z
     return ms <= 366 * 86_400_000;
   }, { path: ['hasta'], message: 'El rango no puede superar un año' });
 
-export const SECCIONES_EXPORTAR = ['ventas', 'mesas', 'productos', 'turnos', 'completo'] as const;
+export const SECCIONES_EXPORTAR = ['ventas', 'mesas', 'productos', 'turnos', 'mermas', 'completo'] as const;
 export type SeccionExportarReporte = (typeof SECCIONES_EXPORTAR)[number];
 
 export const exportarReportesSchema = z
@@ -139,4 +140,5 @@ export interface ReporteResumen {
   mesas: ReporteMesas;
   productos: ReporteProductos;
   turnos: ReporteTurnos;
+  mermas: ReporteMermas;
 }
