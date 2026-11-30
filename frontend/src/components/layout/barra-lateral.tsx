@@ -31,7 +31,7 @@ export function BarraLateral() {
 
   return (
     <nav
-      className="hidden w-[88px] shrink-0 flex-col border-r border-[var(--lin)] bg-[var(--sup)] lg:flex"
+      className="hidden w-[88px] shrink-0 flex-col overflow-y-auto border-r border-[var(--lin)] bg-[var(--sup)] lg:sticky lg:top-0 lg:flex lg:h-dvh"
       aria-label="Navegación principal"
     >
       <div className="flex h-[72px] flex-col items-center justify-center gap-0.5 border-b border-[var(--lin)]">

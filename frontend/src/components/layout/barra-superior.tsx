@@ -27,7 +27,7 @@ export function BarraSuperior({ titulo }: PropsBarraSuperior) {
   const sinCajaAbierta = resumen !== undefined && resumen.turno === null;
 
   return (
-    <header className="relative z-[2] flex min-h-[64px] shrink-0 flex-wrap items-center gap-2 border-b border-[var(--lin)] bg-[var(--bg)] px-4 py-2 lg:px-6">
+    <header className="relative z-30 flex min-h-[64px] lg:sticky lg:top-0 shrink-0 flex-wrap items-center gap-2 border-b border-[var(--lin)] bg-[var(--bg)] px-4 py-2 lg:px-6">
       {/* En teléfono la sucursal va debajo del título para no chocar con el menú de usuario */}
       <div className="flex min-w-0 flex-1 flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-3">
         <h1 className="titulo-lg max-w-full truncate">{titulo}</h1>
