@@ -8,6 +8,7 @@ import { SelectorSucursal } from '@/components/layout/selector-sucursal';
 import { useReloj } from '@/hooks/use-reloj';
 import { useResumenBarras } from '@/hooks/use-resumen-barras';
 import { formatoBs } from '@/utils/formato';
+import { usePanelPorCobrar } from '@/components/layout/panel-por-cobrar';
 
 type PropsBarraSuperior = {
   titulo: string;
@@ -19,6 +20,7 @@ const SIN_DATO = '—';
 export function BarraSuperior({ titulo }: PropsBarraSuperior) {
   const resumen = useResumenBarras({ sondear: true });
   const hora = useReloj(formatoHora);
+  const panelPorCobrar = usePanelPorCobrar();
 
   const porCobrar = resumen ? formatoBs(resumen.metricas.porCobrar) : SIN_DATO;
   const mesas = resumen
@@ -36,7 +38,14 @@ export function BarraSuperior({ titulo }: PropsBarraSuperior) {
 
       <div className="order-3 flex w-full min-w-0 flex-col gap-0 border-t border-[var(--lin)] pt-2 sm:border-0 sm:pt-0 xl:order-none xl:w-auto">
         <div className="flex w-full min-w-0 flex-wrap items-stretch gap-0 max-sm:gap-2 sm:flex-nowrap">
-          <Metrica etiqueta="Por cobrar" valor={porCobrar} destacado={Boolean(resumen)} className="max-sm:flex-1" />
+          <Metrica
+            etiqueta="Por cobrar"
+            valor={porCobrar}
+            destacado={Boolean(resumen)}
+            className="max-sm:flex-1"
+            alPulsar={() => panelPorCobrar.abrir()}
+            pulsable
+          />
           <Metrica etiqueta="Mesas" valor={mesas} className="max-sm:flex-1" />
           {sinCajaAbierta ? (
             <Link
@@ -66,20 +75,19 @@ function Metrica({
   destacado,
   secundario,
   className = '',
+  pulsable,
+  alPulsar,
 }: {
   etiqueta: string;
   valor: string;
   destacado?: boolean;
   secundario?: boolean;
   className?: string;
+  pulsable?: boolean;
+  alPulsar?: () => void;
 }) {
-  return (
-    <div
-      className={[
-        'flex min-w-0 flex-col gap-0 border-l border-[var(--lin)] px-4 first:border-0 max-sm:border-0 max-sm:px-2',
-        className,
-      ].join(' ')}
-    >
+  const cuerpo = (
+    <>
       <span className="etiqueta texto-secundario">{etiqueta}</span>
       <span
         className={[
@@ -90,6 +98,23 @@ function Metrica({
       >
         {valor}
       </span>
-    </div>
+    </>
   );
+  const clases = [
+    'flex min-w-0 flex-col gap-0 border-l border-[var(--lin)] px-4 first:border-0 max-sm:border-0 max-sm:px-2',
+    className,
+  ].join(' ');
+  if (pulsable && alPulsar) {
+    return (
+      <button
+        type="button"
+        className={[clases, 'min-h-[44px] text-left hover:bg-[var(--ele)]'].join(' ')}
+        onClick={alPulsar}
+        aria-label={`Ver cuentas ${etiqueta.toLowerCase()}`}
+      >
+        {cuerpo}
+      </button>
+    );
+  }
+  return <div className={clases}>{cuerpo}</div>;
 }

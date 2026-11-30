@@ -30,6 +30,7 @@ import { SucursalesModule } from './modules/sucursales.module.js';
 import { TarifasModule } from './modules/tarifas.module.js';
 import { TicketModule } from './modules/ticket.module.js';
 import { UsuariosModule } from './modules/usuarios.module.js';
+import { VentasModule } from './modules/ventas.module.js';
 import { ZonasModule } from './modules/zonas.module.js';
 
 @Module({
@@ -68,6 +69,7 @@ import { ZonasModule } from './modules/zonas.module.js';
     TarifasModule,
     TicketModule,
     ReservasModule,
+    VentasModule,
   ],
   controllers: [SaludController],
   providers: [

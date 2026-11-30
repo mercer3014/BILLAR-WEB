@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState, type RefObject } from 'react';
 import type { ProductoCatalogo } from '@taco/shared';
 import { Icono } from '@/components/ui/icono';
 import { formatoBs } from '@/utils/formato';
@@ -16,11 +16,13 @@ type Props = {
   cantidades: ReadonlyMap<string, number>;
   enviando: boolean;
   onAgregar: (producto: ProductoCatalogo) => void;
+  buscarRef?: RefObject<HTMLInputElement | null>;
+  onEnterBuscar?: (primero: ProductoCatalogo | undefined) => void;
 };
 
 const IMAGEN_FALLBACK = '/demo/productos/papas-fritas.webp';
 
-export function CatalogoMesa({ productos, cantidades, onAgregar }: Props) {
+export function CatalogoMesa({ productos, cantidades, onAgregar, buscarRef, onEnterBuscar }: Props) {
   const [buscar, setBuscar] = useState('');
   const [filtro, setFiltro] = useState<FiltroCatalogo>('mas_vendidos');
   const [soloCombos, setSoloCombos] = useState(false);
@@ -36,9 +38,16 @@ export function CatalogoMesa({ productos, cantidades, onAgregar }: Props) {
       <div className="flex min-h-11 items-center gap-2 border border-[var(--linf)] bg-[var(--bg)] px-3">
         <Icono nombre="buscar" tamano={18} className="text-[var(--sec)]" />
         <input
+          ref={buscarRef}
           type="search"
           value={buscar}
           onChange={(e) => setBuscar(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              onEnterBuscar?.(visibles[0]);
+            }
+          }}
           placeholder="Buscar"
           autoComplete="off"
           className="min-w-0 flex-1 bg-transparent text-sm outline-none"

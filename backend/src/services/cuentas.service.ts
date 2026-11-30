@@ -14,6 +14,7 @@ import {
   type AnularItem,
   type CrearCuenta,
   type CrearDescuento,
+  type CrearVentaMostrador,
   type CuentaPorCobrar,
   type DetalleCuenta,
   type DividirCuenta,
@@ -30,6 +31,7 @@ import {
   CuentasModel,
   type CuentaFila,
   type OperacionesCuenta,
+  type PorCobrarFila,
   type ProductoVentaFila,
   type ReservaParaAbrirFila,
 } from '../models/cuentas.model.js';
@@ -188,17 +190,147 @@ export class CuentasService {
     return aDetalleCuenta(r.cuenta, ahora);
   }
 
-  /** Cuentas con saldo que no están en ninguna mesa. */
+  /**
+   * Venta de mostrador: cuenta sin mesa con uno o más productos en una sola transacción.
+   * Idempotente si envían `claveIdempotencia` (cabecera o cuerpo).
+   */
+  async crearVentaMostrador(
+    ctx: ContextoSolicitud,
+    d: CrearVentaMostrador,
+    clave: string | undefined,
+    ahora: Date = new Date(),
+  ): Promise<DetalleCuenta> {
+    const hash = huellaVenta(d);
+    if (clave) {
+      const previa = await this.respuestaVentaPrevia(ctx, clave, hash);
+      if (previa) return previa;
+    }
+
+    let detalle: DetalleCuenta;
+    try {
+      detalle = await this.cuentas.transaccion(ctx.sucursalId, async (op) => {
+        if (clave) {
+          await op.reservarClave({
+            clave,
+            hash_solicitud: hash,
+            ruta: 'ventas',
+            codigo_estado: HttpStatus.OK,
+            dispositivo_id: ctx.dispositivoId,
+            creada_en: ahora,
+          });
+        }
+        const turno = await exigirTurnoAbierto(op, ctx.usuarioId);
+        if (d.clienteId && !(await op.bloquearCliente(d.clienteId))) {
+          throw new ErrorNegocio('CLIENTE_INVALIDO', 'El cliente no está activo en esta sucursal.', HttpStatus.BAD_REQUEST);
+        }
+        const cuenta = await op.crearCuenta({
+          turno_id: turno.id,
+          jornada_id: turno.jornada_id,
+          numero: await op.siguienteNumeroCuenta(),
+          origen: 'MOSTRADOR',
+          mesa_id: null,
+          cliente_id: d.clienteId ?? null,
+          observacion: d.nota?.trim() || null,
+          abierta_por_id: ctx.usuarioId,
+          abierta_en: ahora,
+        });
+
+        for (const fila of d.items) {
+          const producto = await op.buscarProducto(fila.productoId);
+          if (!producto) throw new NoEncontrado('El producto');
+          const cantidad = new Prisma.Decimal(fila.cantidad);
+          const lineas = agruparLineas(await lineasDeSalida(op, producto, cantidad, new Set()));
+          const descontadas: { linea: LineaSalida; saldo: Prisma.Decimal }[] = [];
+          for (const linea of lineas) {
+            const saldo = await op.descontarStock(linea.productoId, linea.cantidad);
+            if (!saldo) {
+              throw new ErrorNegocio(
+                'SIN_STOCK',
+                `No hay stock suficiente de ${linea.nombre}. Quedan ${Number(linea.stockVisible)}.`,
+                HttpStatus.CONFLICT,
+              );
+            }
+            descontadas.push({ linea, saldo });
+          }
+          const compuesto = producto.tipo === 'COMBO' || producto.tipo === 'PREPARADO';
+          const costoUnitario = compuesto ? costoDeLineas(descontadas, cantidad) : producto.costo_promedio;
+          const subtotal = producto.precio_venta.mul(cantidad).toDecimalPlaces(2);
+          const item = await op.crearItem({
+            cuenta_id: cuenta.id,
+            tipo: 'PRODUCTO',
+            producto_id: producto.id,
+            descripcion: producto.nombre,
+            cantidad,
+            precio_unitario: producto.precio_venta,
+            costo_unitario: costoUnitario,
+            subtotal,
+            agregado_por_id: ctx.usuarioId,
+            agregado_en: ahora,
+          });
+          for (const { linea, saldo } of descontadas) {
+            await op.crearMovimientoInventario({
+              producto_id: linea.productoId,
+              tipo: 'VENTA',
+              cantidad: linea.cantidad.neg(),
+              costo_unitario: linea.costo,
+              saldo_resultante: saldo,
+              referencia_tipo: 'item_cuenta',
+              referencia_id: item.id,
+              usuario_id: ctx.usuarioId,
+              fecha: ahora,
+            });
+          }
+        }
+
+        const fila = await recalcularTotales(op, cuenta.id);
+        const resultado = aDetalleCuenta(fila, ahora);
+        if (clave) {
+          await op.guardarRespuestaClave(clave, resultado as unknown as Prisma.InputJsonValue);
+        }
+        return resultado;
+      });
+    } catch (error) {
+      if (clave && esDuplicado(error)) {
+        const repetida = await this.respuestaVentaPrevia(ctx, clave, hash);
+        if (repetida) return repetida;
+      }
+      throw error;
+    }
+
+    await this.bitacora.registrar(ctx, {
+      modulo: 'ventas',
+      accion: 'crear',
+      entidad: 'cuenta',
+      entidad_id: detalle.id,
+      descripcion: `Venta de mostrador N.º ${detalle.numero}`,
+      datos_despues: { numero: detalle.numero, total: detalle.totales.total, items: d.items },
+    });
+    this.tiempoReal.emitir(ctx.sucursalId, EVENTOS_CAJA.cambio, {});
+    this.tiempoReal.emitir(ctx.sucursalId, EVENTOS_SALON.cambioGeneral, {});
+    return detalle;
+  }
+
+  private async respuestaVentaPrevia(
+    ctx: ContextoSolicitud,
+    clave: string,
+    hash: string,
+  ): Promise<DetalleCuenta | null> {
+    const fila = await this.cuentas.buscarClave(ctx.sucursalId, clave);
+    if (!fila) return null;
+    if (fila.hash_solicitud !== hash || fila.respuesta == null) {
+      throw new ErrorNegocio(
+        'CLAVE_REUTILIZADA',
+        'Esta clave ya se usó con otros datos. Revisa las ventas antes de intentar de nuevo.',
+        HttpStatus.CONFLICT,
+      );
+    }
+    return fila.respuesta as unknown as DetalleCuenta;
+  }
+
+  /** Cuentas abiertas con saldo pendiente. */
   async porCobrar(ctx: ContextoSolicitud): Promise<CuentaPorCobrar[]> {
     const filas = await this.cuentas.porCobrar(ctx.sucursalId);
-    return filas.map((c) => ({
-      id: c.id,
-      numero: c.numero,
-      mesa: c.sesiones_mesa[0]?.mesa.nombre ?? null,
-      saldo: Number(c.saldo),
-      abiertaEn: c.abierta_en.toISOString(),
-      nota: c.observacion,
-    }));
+    return filas.map(aPorCobrar);
   }
 
   /**
@@ -952,6 +1084,26 @@ export function errorMesaOcupada(): ErrorNegocio {
 /** Violación de un índice único (otro dispositivo llegó primero). */
 export function esDuplicado(error: unknown): boolean {
   return typeof error === 'object' && error !== null && (error as { code?: unknown }).code === 'P2002';
+}
+
+function aPorCobrar(c: PorCobrarFila): CuentaPorCobrar {
+  const mesaNombre = c.mesa?.nombre ?? c.sesiones_mesa[0]?.mesa.nombre ?? null;
+  return {
+    id: c.id,
+    numero: c.numero,
+    origen: c.origen,
+    mesa: mesaNombre,
+    mesaId: c.mesa_id,
+    saldo: Number(c.saldo),
+    abiertaEn: c.abierta_en.toISOString(),
+    nota: c.observacion,
+    cuentaOrigenNumero: c.cuenta_origen?.numero ?? null,
+  };
+}
+
+function huellaVenta(d: CrearVentaMostrador): string {
+  const contenido = [d.items.map((i) => [i.productoId, i.cantidad]), d.clienteId ?? null, d.nota ?? null];
+  return createHash('sha256').update(JSON.stringify(contenido)).digest('hex');
 }
 
 function huellaDivision(cuentaId: string, d: DividirCuenta): string {
