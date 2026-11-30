@@ -20,6 +20,7 @@ import { CLASE_CONTROL_COMPACTO } from '@/components/ui/campo';
 import { CampoClave, CampoCorreo, CampoNombre, CampoPin, CampoTexto } from '@/components/ui/campos';
 import { Dialogo, avisar, confirmar } from '@/components/ui/dialogo';
 import { Icono } from '@/components/ui/icono';
+import { BotonIcono } from '@/components/ui/boton-icono';
 import {
   CLAVE_ROLES,
   CLAVE_USUARIOS,
@@ -639,14 +640,13 @@ export function SeccionUsuariosRoles() {
                               {r.usuarios} {r.usuarios === 1 ? 'usuario' : 'usuarios'}
                             </span>
                             {!r.esSistema ? (
-                              <button
-                                type="button"
+                              <BotonIcono
+                                icono="basurero"
+                                peligro
+                                tamano={16}
+                                etiqueta={`Eliminar rol ${r.nombre}`}
                                 onClick={() => void borrarRol(r)}
-                                className="text-[10px] font-semibold text-[var(--sec)] underline hover:text-[var(--ocupada)]"
-                                aria-label={`Eliminar rol ${r.nombre}`}
-                              >
-                                Eliminar
-                              </button>
+                              />
                             ) : null}
                           </div>
                         </th>

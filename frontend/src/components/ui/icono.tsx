@@ -33,7 +33,8 @@ export type NombreIcono =
   | 'lapiz'
   | 'grilla'
   | 'lista'
-  | 'excel';
+  | 'excel'
+  | 'cancelar';
 
 type PropsIcono = {
   nombre: NombreIcono;
@@ -219,6 +220,13 @@ export function Icono({
           <>
             <path d="M22 4H8L2 12l6 8h14z" />
             <path className={a || 'stroke-[var(--neon)]'} d="M12 9l6 6M18 9l-6 6" />
+          </>
+        );
+      case 'cancelar':
+        return (
+          <>
+            <circle cx="12" cy="12" r="9" />
+            <path className={a} d="M9 9l6 6M15 9l-6 6" />
           </>
         );
       case 'basurero':

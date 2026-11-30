@@ -4,6 +4,7 @@ import { useId, useMemo, useState } from 'react';
 import type { EstadoReservaApi, MesaAgendaReserva, ReservaDetalle } from '@taco/shared';
 import { DialogoReserva } from '@/components/clientes/dialogo-reserva';
 import { Boton } from '@/components/ui/boton';
+import { BotonIcono } from '@/components/ui/boton-icono';
 import { Chip, type EstadoMesa } from '@/components/ui/chip';
 import { avisar, confirmar } from '@/components/ui/dialogo';
 import { FilaDesplazable } from '@/components/ui/fila-desplazable';
@@ -308,15 +309,12 @@ export function PanelReservas({ puedeVerClientes }: Props) {
                             Confirmar
                           </Boton>
                         ) : null}
-                        <Boton
-                          variante="secundario"
-                          className="!px-3"
+                        <BotonIcono
+                          icono="lapiz"
+                          etiqueta={`Editar reserva de ${r.nombreContacto}`}
                           disabled={bloqueado}
                           onClick={() => setDialogo({ tipo: 'editar', reserva: r })}
-                          aria-label={`Editar reserva de ${r.nombreContacto}`}
-                        >
-                          Editar
-                        </Boton>
+                        />
                         <Boton
                           variante="fantasma"
                           className="!px-2.5"
@@ -326,15 +324,13 @@ export function PanelReservas({ puedeVerClientes }: Props) {
                         >
                           No asistió
                         </Boton>
-                        <Boton
-                          variante="fantasma"
-                          className="!px-2.5"
+                        <BotonIcono
+                          icono="cancelar"
+                          peligro
+                          etiqueta={`Cancelar reserva de ${r.nombreContacto}`}
                           disabled={bloqueado}
                           onClick={() => void alCancelar(r)}
-                          aria-label={`Cancelar reserva de ${r.nombreContacto}`}
-                        >
-                          Cancelar
-                        </Boton>
+                        />
                       </div>
                     ) : null}
                   </article>
