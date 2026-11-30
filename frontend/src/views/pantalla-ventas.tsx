@@ -166,7 +166,7 @@ export function PantallaVentas() {
   const panelTicket = (
     <aside className="flex min-h-0 flex-col border-[var(--lin)] bg-[var(--sup)] lg:w-[min(100%,22rem)] lg:border-l">
       <h2 className="etiqueta texto-secundario border-b border-[var(--lin)] px-4 py-2">Ticket</h2>
-      <ul className="min-h-0 flex-1 divide-y divide-[var(--lin)] overflow-y-auto">
+      <ul className="min-h-[6rem] flex-1 divide-y divide-[var(--lin)] overflow-y-auto">
         {ticket.lineas.length === 0 ? (
           <li className="px-4 py-6 text-center text-sm text-[var(--sec)]">Toca productos para armar la venta.</li>
         ) : (
@@ -187,7 +187,7 @@ export function PantallaVentas() {
           ))
         )}
       </ul>
-      <div className="flex flex-col gap-2 border-t border-[var(--lin)] p-4">
+      <div className="flex shrink-0 flex-col gap-2 border-t border-[var(--lin)] p-3">
         {puedeCobrar ? (
           <BuscadorCliente
             elegido={ticket.cliente}
@@ -218,7 +218,7 @@ export function PantallaVentas() {
   );
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="flex min-h-0 flex-1 flex-col lg:h-[calc(100dvh-64px)] lg:max-h-[calc(100dvh-64px)] lg:overflow-hidden">
       <FilaDesplazable etiqueta="Sección de ventas" className="border-b border-[var(--lin)] px-4 py-2">
         <h2 className="sr-only">Ventas</h2>
         <div className="inline-flex border border-[var(--linf)] bg-[var(--bg)]" role="tablist">
@@ -273,12 +273,14 @@ export function PantallaVentas() {
           ) : null}
         </div>
       ) : (
-        <ListaVentasHoy
-          datos={ventasHoy.data?.datos ?? []}
-          cargando={ventasHoy.isPending}
-          error={ventasHoy.error}
-          onElegir={(v) => setDialogo({ tipo: 'detalle', venta: v })}
-        />
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <ListaVentasHoy
+            datos={ventasHoy.data?.datos ?? []}
+            cargando={ventasHoy.isPending}
+            error={ventasHoy.error}
+            onElegir={(v) => setDialogo({ tipo: 'detalle', venta: v })}
+          />
+        </div>
       )}
 
       {dialogo?.tipo === 'cobrar' ? (

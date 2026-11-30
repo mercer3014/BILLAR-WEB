@@ -23,6 +23,8 @@ type PropsCampo = InputHTMLAttributes<HTMLInputElement> & {
   adornoFinal?: ReactNode;
   /** Variante densa de 40 px en puntero fino; mantiene 44 px en pantallas táctiles. */
   compacto?: boolean;
+  /** Oculta la etiqueta a la vista (los lectores de pantalla la siguen leyendo). Para barras de filtros. */
+  etiquetaOculta?: boolean;
 };
 
 export function Campo({
@@ -31,6 +33,7 @@ export function Campo({
   adorno,
   adornoFinal,
   compacto,
+  etiquetaOculta,
   id,
   className = '',
   ...inputProps
@@ -45,7 +48,10 @@ export function Campo({
     <div className={['flex flex-col', esCompacto ? 'gap-0.5' : 'gap-1.5'].join(' ')}>
       <label
         htmlFor={idCampo}
-        className={['etiqueta texto-secundario', esCompacto ? 'text-[10px] leading-tight' : ''].join(' ')}
+        className={[
+          etiquetaOculta ? 'sr-only' : 'etiqueta texto-secundario',
+          esCompacto ? 'text-[10px] leading-tight' : '',
+        ].join(' ')}
       >
         {etiqueta}
       </label>
