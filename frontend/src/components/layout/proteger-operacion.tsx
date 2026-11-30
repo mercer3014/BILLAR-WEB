@@ -7,15 +7,7 @@ import { yo } from '@/services/auth.service';
 import { ErrorApiCliente } from '@/services/api';
 import { ProveedorSesion } from '@/components/providers/contexto-sesion';
 import { LayoutOperacion } from '@/components/layout/layout-operacion';
-import { enlacesOperacion } from '@/constants/enlaces-nav';
-
-/** El título de la barra superior es la etiqueta del menú de la ruta actual. */
-function tituloDesdeRuta(pathname: string): string {
-  const enlace = enlacesOperacion.find(
-    ({ href }) => pathname === href || pathname.startsWith(`${href}/`),
-  );
-  return enlace?.etiqueta ?? 'Operación';
-}
+import { tituloDesdeRuta } from '@/constants/enlaces-nav';
 
 type PropsProtegerOperacion = {
   children: ReactNode;
