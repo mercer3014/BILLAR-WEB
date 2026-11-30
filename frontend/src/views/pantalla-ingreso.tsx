@@ -110,10 +110,10 @@ export function PantallaIngreso() {
         fill
         priority
         sizes="100vw"
-        className="-z-20 object-cover object-[30%_35%]"
+        className="-z-20 object-cover object-center"
       />
       <div
-        className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(5,9,14,0.55)_0%,rgba(5,9,14,0.85)_100%)] lg:bg-[linear-gradient(90deg,rgba(5,9,14,0.35)_0%,rgba(5,9,14,0.6)_45%,rgba(5,9,14,0.92)_100%)]"
+        className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_center,rgba(5,9,14,0.25)_0%,rgba(5,9,14,0.7)_100%)]"
         aria-hidden
       />
 
@@ -130,16 +130,10 @@ export function PantallaIngreso() {
         </span>
       </header>
 
-      <div className="mx-auto grid w-full max-w-[1280px] flex-1 items-center gap-10 px-5 pb-8 sm:px-10 lg:grid-cols-[1fr_440px] lg:gap-16">
-        <section className="hidden flex-col gap-4 lg:flex" aria-hidden>
-          <h2 className="titulo-xl max-w-[12ch] text-white">Cada mesa. Cada minuto.</h2>
-          <p className="max-w-md text-base leading-relaxed text-white/75">
-            Tiempo al minuto, cuentas en vivo y caja cuadrada al cierre.
-          </p>
-        </section>
+      <div className="flex w-full flex-1 items-center justify-center px-5 pb-8 sm:px-10">
 
-        <main className="w-full justify-self-center sm:max-w-[440px] lg:justify-self-end">
-          <div className="flex flex-col gap-6 rounded-[var(--radio-dialogo)] border border-[var(--linf)] bg-[var(--sup)] p-6 text-[var(--txt)] shadow-[0_24px_64px_rgba(0,0,0,0.45)] sm:p-8">
+        <main className="w-full sm:max-w-[440px]">
+          <div className="flex flex-col gap-6 rounded-[var(--radio-dialogo)] border border-white/20 bg-[color-mix(in_srgb,var(--sup)_70%,transparent)] p-6 text-[var(--txt)] shadow-[0_24px_64px_rgba(0,0,0,0.45)] backdrop-blur-xl backdrop-saturate-150 sm:p-8">
             <header className="flex flex-col gap-1.5">
               <h1 className="titulo-lg">{modoEfectivo === 'pin' ? '¿Quién abre la caja?' : 'Bienvenido'}</h1>
               <p className="text-sm text-[var(--sec)]">
