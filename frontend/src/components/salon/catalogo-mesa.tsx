@@ -47,7 +47,6 @@ export function CatalogoMesa({ productos, cantidades, onAgregar, buscarRef, onEn
           className="min-w-0 flex-1 bg-transparent text-sm outline-none"
           aria-label="Buscar producto"
         />
-        <kbd className="cifras-sm hidden border border-[var(--linf)] px-1.5 py-0 text-[var(--sec)] sm:inline">F2</kbd>
       </div>
 
       <FilaDesplazable etiqueta="Categorías de productos">

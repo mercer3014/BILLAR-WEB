@@ -325,9 +325,10 @@ export function Icono({
       case 'ventas':
         return (
           <>
-            <path d="M5 7h14l-1 14H6z" />
-            <path d="M9 7V5a3 3 0 0 1 6 0v2" />
-            <path className={a || 'stroke-[var(--neon)]'} d="M9 12h6M9 16h4" />
+            <path d="M2 4h3l2.5 11h11L21 7H6" />
+            <circle cx="9" cy="19" r="1.5" />
+            <circle cx="17" cy="19" r="1.5" />
+            <path className={a || 'stroke-[var(--neon)]'} d="M10 11h7" />
           </>
         );
       case 'inventario':
@@ -383,17 +384,17 @@ export function Icono({
       case 'panel-contraer':
         return (
           <>
-            <path d="M3 4h18v16H3z" />
-            <path d="M9 4v16" />
-            <path className={a} d="M16 9l-3 3 3 3" />
+            <path d="M4 6h16" />
+            <path className={a} d="M4 12h16" />
+            <path d="M4 18h16" />
           </>
         );
       case 'panel-expandir':
         return (
           <>
-            <path d="M3 4h18v16H3z" />
-            <path d="M9 4v16" />
-            <path className={a} d="M13 9l3 3-3 3" />
+            <path d="M4 6h16" />
+            <path className={a} d="M4 12h16" />
+            <path d="M4 18h16" />
           </>
         );
       case 'menu-mas':

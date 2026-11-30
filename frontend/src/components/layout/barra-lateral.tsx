@@ -202,7 +202,7 @@ export function BarraLateral() {
                             'relative flex min-h-[44px] items-center transition-colors duration-100',
                             expandido ? 'gap-3 px-4 py-2 text-sm' : 'h-[52px] justify-center px-2',
                             activo
-                              ? 'bg-[var(--ele)] font-semibold text-[var(--txt)] before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-[var(--neon)] before:content-[""]'
+                              ? 'bg-[var(--neon)] font-semibold text-[var(--bg)] [&_svg_*]:!stroke-current'
                               : 'text-[var(--sec)] hover:bg-[var(--ele)]/60 hover:text-[var(--txt)]',
                           ].join(' ')}
                         >
