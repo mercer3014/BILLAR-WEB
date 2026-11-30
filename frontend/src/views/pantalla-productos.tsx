@@ -1,6 +1,5 @@
 'use client';
 
-import Image from 'next/image';
 import { useId, useMemo, useState } from 'react';
 import { useFlechasPestanas } from '@/hooks/use-pestanas-teclado';
 import { tienePermiso, type CodigoPermiso, type CompraDetalle, type FichaProducto, type ProveedorFicha } from '@taco/shared';
@@ -15,6 +14,7 @@ import { CLASE_SELECT, formatoStock, normalizar } from '@/components/productos/a
 import { useSesion } from '@/components/providers/contexto-sesion';
 import { Boton } from '@/components/ui/boton';
 import { CampoTexto } from '@/components/ui/campos';
+import { FilaDesplazable } from '@/components/ui/fila-desplazable';
 import {
   useAlertas,
   useCategorias,
@@ -27,6 +27,12 @@ import { BotonExportarExcel } from '@/components/productos/boton-exportar-excel'
 import { ExportarCompras } from '@/components/productos/exportar-compras';
 import { ExportarInventario } from '@/components/productos/exportar-inventario';
 import { ExportarProveedores } from '@/components/productos/exportar-proveedores';
+import {
+  InterruptorVistaCatalogo,
+  useVistaCatalogo,
+  VistaCatalogoProductos,
+} from '@/components/productos/vista-catalogo-productos';
+import { BotonIcono } from '@/components/ui/boton-icono';
 import { descargarProductosExcel } from '@/services/exportar.service';
 import { formatoBs } from '@/utils/formato';
 
@@ -65,7 +71,7 @@ export function PantallaProductos() {
   const proveedores = useProveedores();
 
   const [pestana, setPestana] = useState<Pestana>('catalogo');
-  const [vista, setVista] = useState<'grilla' | 'lista'>('grilla');
+  const [vista, setVista] = useVistaCatalogo();
   const [busqueda, setBusqueda] = useState('');
   const [categoriaId, setCategoriaId] = useState('');
   const [dialogo, setDialogo] = useState<Dialogo | null>(null);
@@ -101,29 +107,31 @@ export function PantallaProductos() {
         ) : null}
       </div>
 
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Secciones de productos">
-        {PESTANAS.map((p) => (
-          <button
-            key={p.id}
-            id={idTab(p.id)}
-            type="button"
-            role="tab"
-            aria-selected={pestana === p.id}
-            aria-controls={idPanel(p.id)}
-            tabIndex={pestana === p.id ? 0 : -1}
-            className={[
-              'min-h-[44px] px-4 text-sm font-semibold',
-              pestana === p.id
-                ? 'bg-[var(--txt)] text-[var(--bg)]'
-                : 'border border-[var(--linf)] text-[var(--txt)]',
-            ].join(' ')}
-            onClick={() => setPestana(p.id)}
-            onKeyDown={onFlechasPestana}
-          >
-            {p.etiqueta}
-          </button>
-        ))}
-      </div>
+      <FilaDesplazable etiqueta="Secciones de productos">
+        <div className="flex flex-nowrap gap-2" role="tablist" aria-label="Secciones de productos">
+          {PESTANAS.map((p) => (
+            <button
+              key={p.id}
+              id={idTab(p.id)}
+              type="button"
+              role="tab"
+              aria-selected={pestana === p.id}
+              aria-controls={idPanel(p.id)}
+              tabIndex={pestana === p.id ? 0 : -1}
+              className={[
+                'min-h-[44px] shrink-0 whitespace-nowrap px-4 text-sm font-semibold',
+                pestana === p.id
+                  ? 'bg-[var(--txt)] text-[var(--bg)]'
+                  : 'border border-[var(--linf)] text-[var(--txt)]',
+              ].join(' ')}
+              onClick={() => setPestana(p.id)}
+              onKeyDown={onFlechasPestana}
+            >
+              {p.etiqueta}
+            </button>
+          ))}
+        </div>
+      </FilaDesplazable>
 
       {error ? (
         <div className="flex flex-col items-center gap-4 py-16 text-center" role="alert">
@@ -174,22 +182,7 @@ export function PantallaProductos() {
                 </label>
               ) : null}
               {pestana === 'catalogo' ? (
-                <div className="flex gap-2" role="group" aria-label="Vista del catálogo">
-                  <Boton
-                    variante={vista === 'grilla' ? 'primario' : 'secundario'}
-                    aria-pressed={vista === 'grilla'}
-                    onClick={() => setVista('grilla')}
-                  >
-                    Grilla
-                  </Boton>
-                  <Boton
-                    variante={vista === 'lista' ? 'primario' : 'secundario'}
-                    aria-pressed={vista === 'lista'}
-                    onClick={() => setVista('lista')}
-                  >
-                    Lista
-                  </Boton>
-                </div>
+                <InterruptorVistaCatalogo vista={vista} onCambiar={setVista} />
               ) : null}
               {pestana === 'catalogo' && (puedeCatalogo || puedeStock) ? (
                 <BotonExportarExcel
@@ -235,25 +228,14 @@ export function PantallaProductos() {
           {pestana === 'catalogo' ? (
             filtrados.length === 0 ? (
               <Vacio texto="No hay productos con ese filtro." />
-            ) : vista === 'grilla' ? (
-              <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8">
-                {filtrados.map((p) => (
-                  <li key={p.id}>
-                    <Tarjeta
-                      producto={p}
-                      alerta={idsAlerta.has(p.id)}
-                      puedeEditar={puedeCatalogo}
-                      onEditar={() => setDialogo({ tipo: 'producto', ficha: p })}
-                    />
-                  </li>
-                ))}
-              </ul>
             ) : (
-              <TablaProductos
+              <VistaCatalogoProductos
                 productos={filtrados}
                 alertas={idsAlerta}
+                vista={vista}
                 puedeEditar={puedeCatalogo}
                 onEditar={(p) => setDialogo({ tipo: 'producto', ficha: p })}
+                onEliminado={() => void fichas.refetch()}
               />
             )
           ) : null}
@@ -337,119 +319,6 @@ function coincide(producto: FichaProducto, busqueda: string, categoriaId: string
 
 function Vacio({ texto }: { texto: string }) {
   return <p className="py-12 text-center text-sm text-[var(--sec)]">{texto}</p>;
-}
-
-function Foto({ url, nombre }: { url: string | null; nombre: string }) {
-  if (!url) {
-    return <div className="h-[110px] bg-[var(--ele)]" aria-hidden="true" />;
-  }
-  const src = url.startsWith('/') ? url : url;
-  return (
-    <div className="relative h-[110px]">
-      <Image src={src} alt={nombre} fill sizes="(min-width: 1440px) 15vw, 25vw" className="object-cover" />
-    </div>
-  );
-}
-
-function Tarjeta({
-  producto,
-  alerta,
-  puedeEditar,
-  onEditar,
-}: {
-  producto: FichaProducto;
-  alerta: boolean;
-  puedeEditar: boolean;
-  onEditar: () => void;
-}) {
-  return (
-    <article
-      className={[
-        'flex h-full flex-col border bg-[var(--bg)]',
-        alerta ? 'border-[var(--ocupada)]' : 'border-[var(--lin)]',
-      ].join(' ')}
-    >
-      <Foto url={producto.imagenUrl ?? producto.imagen} nombre={producto.nombre} />
-      <div className="flex flex-1 flex-col gap-0.5 p-2">
-        <h2 className="line-clamp-2 text-sm font-semibold leading-snug text-[var(--txt)]">{producto.nombre}</h2>
-        <p className="truncate text-xs text-[var(--sec)]">
-          {producto.codigo} · {producto.categoria.nombre}
-        </p>
-        <div className="mt-1 flex flex-wrap items-baseline justify-between gap-1">
-          <span className="cifras-md text-sm font-semibold">{formatoBs(producto.precio)}</span>
-          {producto.controlaStock ? (
-            <span className={alerta ? 'text-xs font-semibold text-[var(--ocupada)]' : 'text-xs text-[var(--sec)]'}>
-              {formatoStock(producto.stock)} {producto.unidad.abreviatura}
-            </span>
-          ) : (
-            <span className="text-xs text-[var(--sec)]">Sin stock</span>
-          )}
-        </div>
-        {producto.estado === 'INACTIVO' ? <p className="text-xs text-[var(--sec)]">Inactivo</p> : null}
-        {puedeEditar ? (
-          <div className="mt-auto pt-1">
-            <button
-              type="button"
-              className="min-h-[40px] px-2 text-xs font-semibold text-[var(--sec)] underline-offset-2 hover:text-[var(--txt)] hover:underline"
-              onClick={onEditar}
-              aria-label={`Editar ${producto.nombre}`}
-            >
-              Editar
-            </button>
-          </div>
-        ) : null}
-      </div>
-    </article>
-  );
-}
-
-function TablaProductos({
-  productos,
-  alertas,
-  puedeEditar,
-  onEditar,
-}: {
-  productos: FichaProducto[];
-  alertas: Set<string>;
-  puedeEditar: boolean;
-  onEditar: (producto: FichaProducto) => void;
-}) {
-  return (
-    <div className="overflow-x-auto border border-[var(--lin)]">
-      <table className="w-full min-w-[40rem] text-left text-sm">
-        <thead className="bg-[var(--ele)] text-[var(--sec)]">
-          <tr>
-            <th className="px-3 py-3 font-semibold">Código</th>
-            <th className="px-3 py-3 font-semibold">Nombre</th>
-            <th className="px-3 py-3 font-semibold">Categoría</th>
-            <th className="px-3 py-3 font-semibold">Precio</th>
-            <th className="px-3 py-3 font-semibold">Stock</th>
-            {puedeEditar ? <th className="px-3 py-3 font-semibold">Acción</th> : null}
-          </tr>
-        </thead>
-        <tbody>
-          {productos.map((p) => (
-            <tr key={p.id} className={alertas.has(p.id) ? 'bg-[var(--sup)]' : undefined}>
-              <td className="px-3 py-2">{p.codigo}</td>
-              <td className="px-3 py-2 font-semibold">{p.nombre}</td>
-              <td className="px-3 py-2">{p.categoria.nombre}</td>
-              <td className="px-3 py-2">{formatoBs(p.precio)}</td>
-              <td className="px-3 py-2">
-                {p.controlaStock ? `${formatoStock(p.stock)} ${p.unidad.abreviatura}` : '—'}
-              </td>
-              {puedeEditar ? (
-                <td className="px-3 py-2">
-                  <Boton variante="fantasma" onClick={() => onEditar(p)} aria-label={`Editar ${p.nombre}`}>
-                    Editar
-                  </Boton>
-                </td>
-              ) : null}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
 }
 
 function Inventario({
@@ -659,9 +528,7 @@ function Proveedores({
                 </p>
               </div>
               {puedeEditar ? (
-                <Boton variante="secundario" onClick={() => onEditar(p)} aria-label={`Editar ${p.razonSocial}`}>
-                  Editar
-                </Boton>
+                <BotonIcono icono="lapiz" etiqueta={`Editar ${p.razonSocial}`} onClick={() => onEditar(p)} />
               ) : null}
             </li>
           ))}

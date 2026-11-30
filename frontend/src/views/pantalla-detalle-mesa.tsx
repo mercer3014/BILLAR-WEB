@@ -100,10 +100,18 @@ export function PantallaDetalleMesa({ mesaId }: Props) {
 
   const agregarProducto = (producto: ProductoCatalogo) => {
     if (!cuentaId) return;
-    void ejecutar('No se agregó', async () => {
-      const detalle = await agregarItem(cuentaId, { productoId: producto.id, cantidad: 1 });
-      queryClient.setQueryData([...CLAVE_CUENTA, cuentaId], detalle);
-    });
+    void (async () => {
+      try {
+        const detalle = await agregarItem(cuentaId, { productoId: producto.id, cantidad: 1 });
+        queryClient.setQueryData([...CLAVE_CUENTA, cuentaId], detalle);
+        invalidar();
+      } catch (err) {
+        await avisar({
+          titulo: 'No se agregó',
+          mensaje: err instanceof Error ? err.message : 'Intenta de nuevo.',
+        });
+      }
+    })();
   };
 
   const sumarItem = (item: ItemCuentaDetalle) => {
@@ -186,7 +194,7 @@ export function PantallaDetalleMesa({ mesaId }: Props) {
   const motivoSinDividir = motivoDividirDeshabilitado(puedeCobrar, detalle);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="flex min-h-0 flex-1 flex-col lg:h-[calc(100dvh-64px)] lg:max-h-[calc(100dvh-64px)] lg:overflow-hidden">
       <header className="flex flex-wrap items-center gap-3 border-b border-[var(--lin)] px-4 py-3 lg:px-6">
         <Link href="/salon" className="text-sm text-[var(--sec)] hover:text-[var(--txt)]">
           Salón
@@ -210,6 +218,7 @@ export function PantallaDetalleMesa({ mesaId }: Props) {
         <PanelResponsive visible={pestaña === 'cuenta'} className="lg:flex lg:flex-1">
           <PanelCuentaMesa
             mesa={mesa}
+            desfaseMs={desfaseMs}
             detalle={detalle}
             puedeAnular={puede('cuentas.anular_item')}
             enviando={enviando}
@@ -222,7 +231,7 @@ export function PantallaDetalleMesa({ mesaId }: Props) {
           />
         </PanelResponsive>
 
-        <PanelResponsive visible={pestaña === 'mesa'} className="lg:flex lg:w-[320px] lg:flex-none xl:w-[340px]">
+        <PanelResponsive visible={pestaña === 'mesa'} className="lg:flex lg:min-h-0 lg:w-[320px] lg:flex-none xl:w-[340px]">
           <PanelEstadoMesa
             mesa={mesa}
             desfaseMs={desfaseMs}
@@ -242,6 +251,8 @@ export function PantallaDetalleMesa({ mesaId }: Props) {
         <DialogoCobrar
           cuentaId={dialogo.cuentaId ?? cuentaId}
           nombreMesa={dialogo.etiqueta ?? mesa.nombre}
+          partida={mesa.partida}
+          desfaseMs={desfaseMs}
           onCerrar={() => setDialogo(null)}
           onCobrado={(resultado) => setDialogo({ tipo: 'cobrado', resultado })}
         />
@@ -296,6 +307,7 @@ export function PantallaDetalleMesa({ mesaId }: Props) {
           mensaje="El producto vuelve al stock."
           textoConfirmar="Anular ítem"
           tituloError="No se anuló"
+          modo="opciones-quitar-item"
           onConfirmar={async (motivo) => {
             const detalleNuevo = await anularItem(cuentaId, dialogo.item.id, { motivo });
             queryClient.setQueryData([...CLAVE_CUENTA, cuentaId], detalleNuevo);
@@ -311,6 +323,7 @@ export function PantallaDetalleMesa({ mesaId }: Props) {
           mensaje="Vista de la cuenta actual para que el cliente revise. Usa imprimir del navegador."
           textoConfirmar="Entendido"
           tituloError=""
+          modo="solo-confirmar"
           onConfirmar={async () => {
             window.print();
           }}

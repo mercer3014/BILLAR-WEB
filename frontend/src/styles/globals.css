@@ -29,6 +29,20 @@
     outline: 2px solid var(--pano);
     outline-offset: 2px;
   }
+
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  [role='tab']:not([aria-disabled='true']),
+  a[href],
+  label[for],
+  summary {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  [role='button'][aria-disabled='true'] {
+    cursor: not-allowed;
+  }
 }
 
 /* Tipografía utilitaria */
@@ -109,7 +123,7 @@
 }
 
 /*
- * Badge EN VIVO sobre la foto: texto claro fijo en los dos temas. El color del estado queda en el punto.
+ * Badge EN USO sobre la foto: texto claro fijo en los dos temas. El color del estado queda en el punto.
  * Se corrige desde aquí porque tarjeta-mesa.tsx pone el color en línea (de ahí el !important);
  * al rehacer la tarjeta, mover esto a su marcado.
  */
@@ -119,7 +133,7 @@
 
 .fila-cifras-mesa {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: baseline;
   justify-content: space-between;
   column-gap: 0.5rem;
@@ -136,10 +150,19 @@
   margin-left: auto;
 }
 
+/* Tarjeta angosta: tiempo y monto siguen en una fila; solo se achican las cifras */
 @container (max-width: 14rem) {
+  .fila-cifras-mesa .cifra-cronometro,
   .fila-cifras-mesa .cifra-monto {
-    flex: 1 0 100%;
-    text-align: right;
+    font-size: 15px;
+    letter-spacing: -0.02em;
+  }
+}
+
+@container (max-width: 11.5rem) {
+  .fila-cifras-mesa .cifra-cronometro,
+  .fila-cifras-mesa .cifra-monto {
+    font-size: 13px;
   }
 }
 
@@ -282,8 +305,166 @@
   animation: pulso-estado-mesa 0.6s ease 1;
 }
 
+@keyframes girar-tema {
+  from {
+    opacity: 0;
+    transform: rotate(-40deg) scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tarjeta-mesa[data-transicion='1'] .franja-estado {
     animation: none;
+  }
+
+  .motion-safe\:animate-\[girar-tema_0\.25s_ease-out\] {
+    animation: none !important;
+  }
+}
+
+/* Filas horizontales desplazables (pestañas, filtros y chips) sin barra de scroll visible */
+.sin-barra-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.sin-barra-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.fila-desplazable-pista > * {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.fila-desplazable-pista > :not([role='tablist']):not([role='group']):not(nav),
+.fila-desplazable-pista > [role='tablist'] > *,
+.fila-desplazable-pista > [role='group'] > *,
+.fila-desplazable-pista > nav > * {
+  flex-shrink: 0;
+  white-space: nowrap;
+  scroll-snap-align: start;
+}
+
+.barra-bloque-tiempo {
+  transition: width 1s linear;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .barra-bloque-tiempo {
+    transition: none;
+  }
+}
+
+@keyframes monto-destello {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  40% {
+    opacity: 0.35;
+  }
+}
+
+.monto-destello {
+  animation: monto-destello 0.45s ease-out 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .monto-destello {
+    animation: none;
+  }
+}
+
+@keyframes pop-insignia {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.2);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.insignia-pop {
+  animation: pop-insignia 0.2s ease-out 1;
+}
+
+@keyframes destello-borde-tarjeta {
+  0%,
+  100% {
+    border-color: var(--lin);
+  }
+  50% {
+    border-color: var(--pano);
+  }
+}
+
+.tarjeta-catalogo-destello {
+  animation: destello-borde-tarjeta 0.35s ease-out 1;
+}
+
+.tarjeta-catalogo {
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.tarjeta-catalogo:not(:disabled):hover {
+  border-color: var(--txt);
+}
+
+.tarjeta-catalogo:not(:disabled):hover .tarjeta-catalogo-foto img,
+.tarjeta-catalogo:not(:disabled):focus-visible .tarjeta-catalogo-foto img {
+  transform: scale(1.03);
+}
+
+.tarjeta-catalogo-foto img {
+  transition: transform 150ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .insignia-pop,
+  .tarjeta-catalogo-destello {
+    animation: none;
+  }
+
+  .tarjeta-catalogo-foto img {
+    transition: none;
+  }
+
+  .tarjeta-catalogo:not(:disabled):hover .tarjeta-catalogo-foto img,
+  .tarjeta-catalogo:not(:disabled):focus-visible .tarjeta-catalogo-foto img {
+    transform: none;
+  }
+}
+
+.btn-chip-catalogo {
+  transition:
+    color 150ms ease,
+    background-color 150ms ease,
+    border-color 150ms ease,
+    transform 150ms ease;
+}
+
+.btn-chip-catalogo:not(:disabled):hover {
+  border-color: var(--txt);
+  background: var(--ele);
+}
+
+.btn-chip-catalogo:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-chip-catalogo:not(:disabled):active {
+    transform: none;
   }
 }

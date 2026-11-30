@@ -17,13 +17,24 @@ const estilos: Record<VarianteBoton, string> = {
 };
 
 /** Apariencia del botón. También la usa `EnlaceBoton`, para navegar con el mismo estilo. */
+const interaccion =
+  'transition-[color,background-color,border-color,opacity,transform] duration-150 motion-reduce:transition-none active:scale-[0.97] motion-reduce:active:scale-100';
+
 export function clasesBoton(variante: VarianteBoton = 'secundario', altoExtra = false, className = '') {
+  const hover: Record<VarianteBoton, string> = {
+    primario: 'hover:opacity-90',
+    secundario: 'hover:border-[var(--txt)] hover:bg-[var(--ele)]',
+    fantasma: 'hover:bg-[var(--ele)] hover:text-[var(--txt)]',
+    acento: 'hover:opacity-90',
+  };
   return [
     'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[var(--radio-chico)] px-5',
-    'whitespace-nowrap focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2',
+    'whitespace-nowrap focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pano)]',
     'disabled:cursor-not-allowed disabled:opacity-50',
+    interaccion,
     altoExtra ? 'min-h-[56px] text-base' : 'text-sm',
     estilos[variante],
+    hover[variante],
     className,
   ].join(' ');
 }

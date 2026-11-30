@@ -25,10 +25,15 @@ export type NombreIcono =
   | 'mover'
   | 'cobrar'
   | 'borrar-pin'
+  | 'basurero'
   | 'ojo'
   | 'ojo-tachado'
   | 'correo'
-  | 'teclado';
+  | 'teclado'
+  | 'lapiz'
+  | 'grilla'
+  | 'lista'
+  | 'excel';
 
 type PropsIcono = {
   nombre: NombreIcono;
@@ -216,6 +221,15 @@ export function Icono({
             <path className={a || 'stroke-[var(--neon)]'} d="M12 9l6 6M18 9l-6 6" />
           </>
         );
+      case 'basurero':
+        return (
+          <>
+            <path d="M4 7h16" />
+            <path d="M9 7V5h6v2" />
+            <path d="M6 7l1 14h10l1-14" />
+            <path className={a} d="M10 11v6M14 11v6" />
+          </>
+        );
       case 'ojo':
         return (
           <>
@@ -243,6 +257,33 @@ export function Icono({
           <>
             <path d="M5 4h4v4H5zM10 4h4v4h-4zM15 4h4v4h-4zM5 10h4v4H5zM10 10h4v4h-4zM15 10h4v4h-4z" />
             <path className={a} d="M10 16h4v4h-4z" />
+          </>
+        );
+      case 'lapiz':
+        return (
+          <>
+            <path d="M4 20h4l10-10-4-4L4 16v4z" />
+            <path className={a} d="M13 7l4 4" />
+          </>
+        );
+      case 'grilla':
+        return (
+          <>
+            <path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z" />
+          </>
+        );
+      case 'lista':
+        return (
+          <>
+            <path d="M8 6h13M8 12h13M8 18h13" />
+            <path className={a} d="M4 6h1M4 12h1M4 18h1" />
+          </>
+        );
+      case 'excel':
+        return (
+          <>
+            <path d="M4 3h16v18H4z" className="stroke-[#217346]" />
+            <path d="M8 7v10M12 7v10M16 7v10M7 11h10" className="stroke-[#217346]" />
           </>
         );
       default:

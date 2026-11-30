@@ -4,7 +4,6 @@ import { useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { DropdownMenu } from 'radix-ui';
-import { Icono } from '@/components/ui/icono';
 import { avisar } from '@/components/ui/dialogo';
 import { useSesion } from '@/components/providers/contexto-sesion';
 import { salir } from '@/services/auth.service';
@@ -45,14 +44,10 @@ export function MenuUsuario() {
           <button
             ref={disparador}
             type="button"
-            aria-label={`Menú de usuario: ${nombre}`}
-            className="flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 border border-[var(--linf)] px-1 text-sm font-semibold sm:px-2.5"
+            aria-label={`Cuenta de ${nombre}`}
+            className="flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-[var(--txt)] text-sm font-bold text-[var(--bg)]"
           >
-            <span className="flex h-9 w-9 items-center justify-center border border-[var(--linf)] bg-[var(--ele)] text-sm font-bold">
-              {inicialesUsuario(nombre)}
-            </span>
-            <span className="hidden max-w-[8rem] truncate sm:inline">{nombre}</span>
-            <Icono nombre="chevron-abajo" tamano={16} className="hidden text-[var(--sec)] sm:block" />
+            {inicialesUsuario(nombre)}
           </button>
         </DropdownMenu.Trigger>
         <DropdownMenu.Portal>

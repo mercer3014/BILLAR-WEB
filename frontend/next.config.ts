@@ -5,6 +5,7 @@ const apiOrigen = process.env.NEXT_PUBLIC_API_URL?.replace(/\/api\/v1\/?$/, '') 
 const config: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  devIndicators: false,
   images: {
     remotePatterns: [{ protocol: 'http', hostname: 'localhost', pathname: '/api/v1/archivos/**' }],
   },

@@ -5,11 +5,13 @@ import type { DetalleCuenta, ItemCuentaDetalle, MesaSalon } from '@taco/shared';
 import { Insignia } from '@/components/ui/insignia';
 import { Icono } from '@/components/ui/icono';
 import { formatoHora } from '@/utils/fecha';
-import { formatoBs, formatoDuracion } from '@/utils/formato';
+import { formatoBs } from '@/utils/formato';
+import { BloqueDetalleTiempo } from '@/components/salon/bloque-detalle-tiempo';
 import { numeroInsignia } from '@/utils/salon-vista';
 
 type Props = {
   mesa: MesaSalon;
+  desfaseMs: number;
   detalle: DetalleCuenta;
   puedeAnular: boolean;
   enviando: boolean;
@@ -25,6 +27,7 @@ const IMAGEN_PRODUCTO = '/demo/productos/papas-fritas.webp';
 
 export function PanelCuentaMesa({
   mesa,
+  desfaseMs,
   detalle,
   puedeAnular,
   enviando,
@@ -61,18 +64,12 @@ export function PanelCuentaMesa({
 
       <div className="min-h-0 flex-1 overflow-y-auto px-5 py-1">
         {partida || detalle.totales.tiempo > 0 ? (
-          <div className="my-2 flex items-center gap-2 border-l-[3px] border-[var(--excedida)] bg-[rgba(255,107,0,0.1)] px-3 py-2.5">
-            <Icono nombre="pausa" tamano={18} className="text-[var(--excedida)]" />
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold">Tiempo de mesa</p>
-              <p className="text-xs text-[var(--sec)]">
-                {partida
-                  ? `${formatoDuracion(partida.minutosJugados)} → cobra ${formatoDuracion(partida.minutosCobrados)}`
-                  : 'Tiempo'}
-              </p>
-            </div>
-            <span className="cifras-md shrink-0">{formatoBs(detalle.totales.tiempo)}</span>
-          </div>
+          <BloqueDetalleTiempo
+            partida={mesa.partida ?? undefined}
+            desfaseMs={desfaseMs}
+            totalTiempo={detalle.totales.tiempo}
+            className="my-2"
+          />
         ) : null}
 
         <ul className="divide-y divide-[var(--lin)]">
@@ -110,14 +107,12 @@ export function PanelCuentaMesa({
               {puedeAnular ? (
                 <button
                   type="button"
-                  className="flex h-9 w-9 shrink-0 items-center justify-center text-[var(--sec)]"
+                  className="flex h-11 w-11 min-h-[44px] min-w-[44px] shrink-0 items-center justify-center text-[var(--sec)]"
                   disabled={enviando}
-                  aria-label={`Anular ${item.descripcion}`}
+                  aria-label={`Quitar ${item.descripcion}`}
                   onClick={() => onAnular(item)}
                 >
-                  <span aria-hidden className="text-lg leading-none">
-                    ×
-                  </span>
+                  <Icono nombre="basurero" tamano={18} aria-hidden />
                 </button>
               ) : null}
             </li>
