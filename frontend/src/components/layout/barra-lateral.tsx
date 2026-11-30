@@ -6,6 +6,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Tooltip } from 'radix-ui';
 import { useMemo, useSyncExternalStore, type ReactNode } from 'react';
 import { Insignia } from '@/components/ui/insignia';
+import { confirmarCerrarSesion } from '@/components/ui/dialogo';
 import { Icono } from '@/components/ui/icono';
 import { esRutaActiva, gruposVisiblesPara } from '@/constants/enlaces-nav';
 import { useSesion } from '@/components/providers/contexto-sesion';
@@ -111,6 +112,7 @@ export function BarraLateral() {
   const iniciales = inicialesUsuario(usuario.usuario.nombre);
 
   const cerrarSesion = async () => {
+    if (!(await confirmarCerrarSesion())) return;
     try {
       await salir();
       await queryClient.invalidateQueries({ queryKey: ['auth'] });

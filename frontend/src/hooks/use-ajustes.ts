@@ -4,7 +4,6 @@ import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-quer
 import { useCallback } from 'react';
 import type { FiltrosBitacora, FiltrosBitacoraOpciones } from '@taco/shared';
 import { listarBitacora, opcionesBitacora } from '@/services/bitacora.service';
-import { listarDispositivos } from '@/services/dispositivos.service';
 import { listarMesas } from '@/services/mesas.service';
 import { listarRoles, listarUsuarios } from '@/services/usuarios.service';
 import { obtenerSucursalActual, listarFotosSucursal } from '@/services/sucursales.service';
@@ -22,7 +21,6 @@ export const CLAVE_MESAS = [...RAIZ, 'mesas'] as const;
 export const CLAVE_TARIFAS = [...RAIZ, 'tarifas'] as const;
 export const CLAVE_USUARIOS = [...RAIZ, 'usuarios'] as const;
 export const CLAVE_ROLES = [...RAIZ, 'roles'] as const;
-export const CLAVE_DISPOSITIVOS = [...RAIZ, 'dispositivos'] as const;
 export const CLAVE_TICKET = [...RAIZ, 'ticket'] as const;
 
 export function claveBitacora(filtros: FiltrosBitacora) {
@@ -65,9 +63,6 @@ export function useRoles(enabled: boolean) {
   return useQuery({ queryKey: CLAVE_ROLES, queryFn: listarRoles, enabled });
 }
 
-export function useDispositivosAdmin(enabled: boolean) {
-  return useQuery({ queryKey: CLAVE_DISPOSITIVOS, queryFn: listarDispositivos, enabled });
-}
 
 export function useTicketConfig(enabled: boolean) {
   return useQuery({ queryKey: CLAVE_TICKET, queryFn: obtenerConfiguracionTicket, enabled });

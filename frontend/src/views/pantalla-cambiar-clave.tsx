@@ -8,7 +8,7 @@ import { InterruptorTema } from '@/components/theme/interruptor-tema';
 import { Boton } from '@/components/ui/boton';
 import { CamposCompactos } from '@/components/ui/campo';
 import { CampoClave } from '@/components/ui/campos';
-import { avisar } from '@/components/ui/dialogo';
+import { avisar, confirmarCerrarSesion } from '@/components/ui/dialogo';
 import { cambiarClave, salir, yo } from '@/services/auth.service';
 
 type Errores = { actual?: string; nueva?: string; repetida?: string };
@@ -53,6 +53,7 @@ function Formulario({ sesion }: { sesion: UsuarioActual }) {
   const enCurso = useRef(false);
 
   const cerrarSesion = async () => {
+    if (!(await confirmarCerrarSesion())) return;
     try {
       await salir();
       queryClient.removeQueries({ queryKey: ['auth'] });

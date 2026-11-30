@@ -1,6 +1,6 @@
 import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
 
-export type VarianteBoton = 'primario' | 'secundario' | 'fantasma' | 'acento';
+export type VarianteBoton = 'primario' | 'secundario' | 'fantasma' | 'acento' | 'peligro';
 
 type PropsBoton = ButtonHTMLAttributes<HTMLButtonElement> & {
   variante?: VarianteBoton;
@@ -14,6 +14,7 @@ const estilos: Record<VarianteBoton, string> = {
   secundario: 'border border-[var(--linf)] text-[var(--txt)] font-semibold bg-transparent',
   fantasma: 'text-[var(--sec)] font-semibold bg-transparent',
   acento: 'bg-[var(--neon)] text-[var(--bg)] font-semibold [&_svg_path]:stroke-current [&_svg_circle]:stroke-current',
+  peligro: 'bg-[var(--peligro)] text-white font-semibold [&_svg_path]:stroke-current [&_svg_circle]:stroke-current',
 };
 
 /** Apariencia del botón. También la usa `EnlaceBoton`, para navegar con el mismo estilo. */
@@ -26,6 +27,7 @@ export function clasesBoton(variante: VarianteBoton = 'secundario', altoExtra = 
     secundario: 'hover:border-[var(--txt)] hover:bg-[var(--ele)]',
     fantasma: 'hover:bg-[var(--ele)] hover:text-[var(--txt)]',
     acento: 'hover:opacity-90',
+    peligro: 'hover:opacity-90',
   };
   return [
     'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[var(--radio-chico)] px-5',
