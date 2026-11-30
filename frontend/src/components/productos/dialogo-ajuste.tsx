@@ -81,7 +81,7 @@ export function DialogoAjuste({ producto, onCerrar }: Props) {
         </>
       }
     >
-      <form id={ID_FORMULARIO} noValidate className="grid grid-cols-1 gap-2.5 sm:grid-cols-12" onSubmit={(e) => void enviar(e)}>
+      <form id={ID_FORMULARIO} noValidate className="grid min-w-0 grid-cols-1 gap-2.5 sm:grid-cols-12 [&>*]:min-w-0" onSubmit={(e) => void enviar(e)}>
         <label className="flex flex-col gap-0.5 sm:col-span-8">
           <span className="etiqueta texto-secundario text-[10px] leading-tight">Motivo</span>
           <select className={CLASE_CONTROL_COMPACTO} value={clase} onChange={(e) => setClase(e.target.value as ClaseAjuste)}>
