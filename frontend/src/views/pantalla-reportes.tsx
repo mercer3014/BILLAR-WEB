@@ -128,7 +128,7 @@ export function PantallaReportes() {
               </div>
             </FilaDesplazable>
             {preset === 'personalizado' ? (
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5">
                 <CampoFecha etiqueta="Desde" valor={desde} onChange={setDesde} />
                 <span className="text-xs text-[var(--sec)]" aria-hidden>
                   —
@@ -216,7 +216,7 @@ function CuerpoReporte({ datos, filtro }: { datos: ReporteResumen; filtro: Filtr
             No hubo cobros confirmados ni pendientes en este rango.
           </p>
         ) : (
-          <dl className="grid grid-cols-2 gap-px border border-[var(--lin)] bg-[var(--lin)] sm:grid-cols-4">
+          <dl className="grid grid-cols-2 gap-px border border-[var(--lin)] bg-[var(--lin)] sm:grid-cols-4 [&>*]:min-w-0">
             <Tarjeta titulo="Total cobrado" valor={formatoBs(datos.ventas.totalConfirmado)} />
             <Tarjeta titulo="Tiempo" valor={formatoBs(datos.ventas.tiempoConsumo.tiempo)} />
             <Tarjeta titulo="Consumo" valor={formatoBs(datos.ventas.tiempoConsumo.consumo)} />
@@ -383,10 +383,10 @@ function CuerpoReporte({ datos, filtro }: { datos: ReporteResumen; filtro: Filtr
 
 function Tarjeta({ titulo, valor, acento }: { titulo: string; valor: string; acento?: string }) {
   return (
-    <div className="bg-[var(--sup)] px-3 py-2">
+    <div className="min-w-0 bg-[var(--sup)] px-3 py-2">
       <dt className="etiqueta text-[var(--sec)]">{titulo}</dt>
       <dd
-        className="cifras-lg mt-0.5 tabular-nums"
+        className="cifras-lg mt-0.5 break-words tabular-nums"
         style={acento ? { color: acento } : undefined}
       >
         {valor}
@@ -408,7 +408,7 @@ function CampoFecha({
     <input
       type="date"
       aria-label={etiqueta}
-      className="min-h-[44px] w-auto border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)]"
+      className="min-h-[44px] w-[min(100%,11rem)] max-w-full min-w-0 border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)]"
       value={valor}
       onChange={(e) => onChange(e.target.value)}
     />

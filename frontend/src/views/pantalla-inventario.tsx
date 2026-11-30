@@ -74,19 +74,20 @@ export function PantallaInventario() {
         <div className="h-64 bg-[var(--ele)]" aria-busy="true" aria-label="Cargando inventario" />
       ) : (
         <>
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="min-w-0 flex-1 sm:min-w-[12rem]">
+          <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+            <div className="w-full min-w-0 sm:w-auto sm:min-w-[12rem] sm:flex-1">
               <CampoTexto etiqueta="Buscar producto" buscador valor={busqueda} onCambio={setBusqueda} autoComplete="off" />
             </div>
-            <ExportarInventario
-              visible={puedeStock}
-              filtro={{
-                buscar: busqueda.trim() || undefined,
-                categoria: undefined,
-                estado: 'ACTIVO',
-                soloBajos: undefined,
-              }}
-            />
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <ExportarInventario
+                visible={puedeStock}
+                filtro={{
+                  buscar: busqueda.trim() || undefined,
+                  categoria: undefined,
+                  estado: 'ACTIVO',
+                  soloBajos: undefined,
+                }}
+              />
             {puedeMerma ? (
               <Boton variante="secundario" onClick={() => setDialogo({ tipo: 'merma' })}>
                 Registrar merma
@@ -97,6 +98,7 @@ export function PantallaInventario() {
                 Conteo físico
               </Boton>
             ) : null}
+            </div>
           </div>
 
           <div className="flex flex-col gap-4">
@@ -104,7 +106,7 @@ export function PantallaInventario() {
             {alertas.data && alertas.data.length > 0 ? (
               <ul className="flex flex-col gap-2 border border-[var(--ocupada)] p-3">
                 {alertas.data.map((a) => (
-                  <li key={a.id} className="text-sm">
+                  <li key={a.id} className="min-w-0 break-words text-sm">
                     <span className="font-semibold text-[var(--ocupada)]">{a.nombre}</span>
                     <span className="text-[var(--sec)]">
                       {' '}
@@ -120,7 +122,67 @@ export function PantallaInventario() {
             {conStock.length === 0 ? (
               <p className="py-12 text-center text-sm text-[var(--sec)]">No hay productos con control de stock.</p>
             ) : (
-              <div className="overflow-x-auto border border-[var(--lin)]">
+              <>
+              <ul className="flex flex-col gap-2 md:hidden">
+                {conStock.map((p) => (
+                  <li
+                    key={p.id}
+                    className={[
+                      'flex min-w-0 flex-col gap-2 border border-[var(--lin)] p-3',
+                      idsAlerta.has(p.id) ? 'bg-[var(--sup)]' : '',
+                    ].join(' ')}
+                  >
+                    <div className="min-w-0">
+                      <p className="break-words font-semibold">{p.nombre}</p>
+                      <p className="text-sm text-[var(--sec)]">{p.codigo}</p>
+                    </div>
+                    <dl className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+                      <div className="min-w-0">
+                        <dt className="etiqueta text-[var(--sec)]">Stock</dt>
+                        <dd className="break-words">
+                          {formatoStock(p.stock)} {p.unidad.abreviatura}
+                        </dd>
+                      </div>
+                      <div className="min-w-0">
+                        <dt className="etiqueta text-[var(--sec)]">Mínimo</dt>
+                        <dd className="break-words">{formatoStock(p.stockMinimo)}</dd>
+                      </div>
+                      <div className="min-w-0">
+                        <dt className="etiqueta text-[var(--sec)]">Costo</dt>
+                        <dd className="break-words">{formatoBs(p.costo)}</dd>
+                      </div>
+                    </dl>
+                    <div className="flex flex-wrap gap-2">
+                      <Boton
+                        variante="fantasma"
+                        onClick={() => setDialogo({ tipo: 'kardex', ficha: p })}
+                        aria-label={`Kardex de ${p.nombre}`}
+                      >
+                        Kardex
+                      </Boton>
+                      {puedeMerma ? (
+                        <Boton
+                          variante="fantasma"
+                          onClick={() => setDialogo({ tipo: 'merma', productoId: p.id })}
+                          aria-label={`Registrar merma de ${p.nombre}`}
+                        >
+                          Merma
+                        </Boton>
+                      ) : null}
+                      {puedeStock ? (
+                        <Boton
+                          variante="secundario"
+                          onClick={() => setDialogo({ tipo: 'ajuste', ficha: p })}
+                          aria-label={`Ajustar stock de ${p.nombre}`}
+                        >
+                          Ajustar
+                        </Boton>
+                      ) : null}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <div className="hidden overflow-x-auto border border-[var(--lin)] md:block">
                 <table className="w-full min-w-[40rem] text-left text-sm">
                   <thead className="bg-[var(--ele)] text-[var(--sec)]">
                     <tr>
@@ -177,6 +239,7 @@ export function PantallaInventario() {
                   </tbody>
                 </table>
               </div>
+              </>
             )}
           </div>
         </>

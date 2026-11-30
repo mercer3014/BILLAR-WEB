@@ -117,7 +117,7 @@ export function DialogoCompra({ proveedores, productos, onCerrar }: PropsCompra)
         className="flex flex-col gap-3"
         onSubmit={(e) => void enviar(e)}
       >
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-6 lg:grid-cols-12">
+        <div className="grid min-w-0 grid-cols-1 gap-2.5 sm:grid-cols-6 lg:grid-cols-12 [&>*]:min-w-0">
           <label className="flex flex-col gap-0.5 sm:col-span-3 lg:col-span-4">
             <span className="etiqueta texto-secundario text-[10px] leading-tight">Proveedor</span>
             <select
@@ -191,7 +191,7 @@ export function DialogoCompra({ proveedores, productos, onCerrar }: PropsCompra)
               return (
                 <li
                   key={indice}
-                  className="grid grid-cols-1 items-end gap-2 border border-[var(--lin)] bg-[var(--bg)]/40 p-2 sm:grid-cols-12"
+                  className="grid min-w-0 grid-cols-1 items-end gap-2 border border-[var(--lin)] bg-[var(--bg)]/40 p-2 sm:grid-cols-12 [&>*]:min-w-0"
                 >
                   <label className={`flex flex-col gap-0.5 ${tienePres ? 'sm:col-span-4' : 'sm:col-span-6'}`}>
                     <span className="etiqueta texto-secundario text-[10px] leading-tight">Producto</span>

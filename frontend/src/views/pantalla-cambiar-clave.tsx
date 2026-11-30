@@ -24,8 +24,8 @@ export function PantallaCambiarClave() {
 
   return (
     <div className="flex min-h-dvh flex-col bg-[var(--bg)]">
-      <header className="flex items-center justify-between gap-4 border-b border-[var(--lin)] px-5 py-3">
-        <span className="titulo-md">TACO</span>
+      <header className="flex min-w-0 items-center justify-between gap-4 border-b border-[var(--lin)] px-4 py-3 sm:px-5">
+        <span className="titulo-md min-w-0 truncate">TACO</span>
         <InterruptorTema />
       </header>
       <main className="flex flex-1 items-start justify-center px-4 py-8 sm:items-center">
@@ -95,10 +95,10 @@ function Formulario({ sesion }: { sesion: UsuarioActual }) {
   };
 
   return (
-    <div className="flex w-full max-w-[28rem] flex-col gap-3.5 border border-[var(--linf)] bg-[var(--sup)] p-5">
-      <div className="flex flex-col gap-1">
-        <h1 className="titulo-md">Cambiar contraseña</h1>
-        <p className="text-xs text-[var(--sec)]">
+    <div className="flex w-full min-w-0 max-w-[28rem] flex-col gap-3.5 border border-[var(--linf)] bg-[var(--sup)] p-4 sm:p-5">
+      <div className="flex min-w-0 flex-col gap-1">
+        <h1 className="titulo-md break-words">Cambiar contraseña</h1>
+        <p className="break-words text-xs text-[var(--sec)]">
           {obligatorio
             ? 'Antes de continuar elige una contraseña propia.'
             : 'Al cambiarla se cierran tus sesiones en otros equipos.'}{' '}

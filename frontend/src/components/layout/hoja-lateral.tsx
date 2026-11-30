@@ -19,7 +19,7 @@ export function HojaLateral({ abierto, titulo, onCerrar, children }: Props) {
         <Dialog.Overlay className="fixed inset-0 z-50 bg-[rgba(0,0,0,0.55)]" />
         <Dialog.Content
           className={[
-            'fixed z-50 flex flex-col border border-[var(--linf)] bg-[var(--sup)] shadow-[var(--sombra-dialogo)]',
+            'fixed z-50 flex w-full min-w-0 max-w-full flex-col overflow-hidden border border-[var(--linf)] bg-[var(--sup)] shadow-[var(--sombra-dialogo)]',
             'max-sm:inset-x-0 max-sm:bottom-0 max-sm:max-h-[min(92dvh,640px)] max-sm:rounded-t-[var(--radio-dialogo)]',
             'sm:inset-y-0 sm:right-0 sm:w-[min(100%,28rem)] sm:border-l',
           ].join(' ')}
@@ -29,7 +29,7 @@ export function HojaLateral({ abierto, titulo, onCerrar, children }: Props) {
             <Dialog.Title className="titulo-md min-w-0 flex-1 truncate">{titulo}</Dialog.Title>
             <BotonIcono icono="cancelar" etiqueta="Cerrar panel" onClick={onCerrar} />
           </header>
-          <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
+          <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden">{children}</div>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

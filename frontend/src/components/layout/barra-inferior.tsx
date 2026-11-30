@@ -82,7 +82,7 @@ export function BarraInferior() {
               aria-current={activo ? 'page' : undefined}
             >
               <Icono nombre={enlace.icono} tamano={22} accentuar={activo} />
-              <span className="max-w-full truncate">{enlace.etiqueta}</span>
+              <span className="block w-full min-w-0 truncate text-center">{enlace.etiqueta}</span>
             </Link>
           );
         })}

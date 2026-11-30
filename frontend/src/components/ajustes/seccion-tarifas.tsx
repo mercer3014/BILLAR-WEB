@@ -364,7 +364,7 @@ export function SeccionTarifas() {
 
               <CamposCompactos>
                 <div className="flex flex-col gap-2.5 p-3">
-                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
+                  <div className="grid min-w-0 grid-cols-1 gap-2.5 sm:grid-cols-12 [&>*]:min-w-0">
                     <div className="sm:col-span-7">
                       <CampoTexto
                         etiqueta="Nombre"
@@ -471,7 +471,7 @@ export function SeccionTarifas() {
                               ) : null}
                             </div>
 
-                            <div className="grid grid-cols-2 gap-1.5">
+                            <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                               <label className="flex flex-col gap-1">
                                 <span className="etiqueta text-[var(--sec)]">Desde</span>
                                 <input
@@ -529,7 +529,7 @@ export function SeccionTarifas() {
                     {/* Selector rápido de bloque */}
                     <div className="flex flex-col gap-1.5">
                       <span className="etiqueta text-[var(--sec)]">Bloque (min)</span>
-                      <div className="grid grid-cols-5 gap-1.5" role="group" aria-label="Minutos por bloque">
+                      <div className="grid grid-cols-3 gap-1.5 min-[420px]:grid-cols-5" role="group" aria-label="Minutos por bloque">
                         {BLOQUES_RAPIDOS.map((min) => {
                           const activo = datosEditor.minutosBloque === min;
                           return (
@@ -554,7 +554,7 @@ export function SeccionTarifas() {
                     </div>
 
                     {/* Tolerancia, mínimo y redondeo en 3 columnas cortas */}
-                    <div className="grid grid-cols-3 gap-2">
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                       <CampoEntero
                         etiqueta="Tol. (min)"
                         valor={String(datosEditor.minutosTolerancia)}
@@ -587,7 +587,7 @@ export function SeccionTarifas() {
                     </div>
 
                     {datosEditor.modalidad === 'PAQUETE' ? (
-                      <div className="grid grid-cols-2 gap-2.5">
+                      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                         <CampoMonto
                           etiqueta="Precio paquete (Bs)"
                           valor={datosEditor.precioPaquete}
@@ -684,7 +684,7 @@ export function SeccionTarifas() {
                     <p className="etiqueta text-[var(--sec)]">Cobra</p>
                     <p className="cifras-sm text-[var(--sec)]">{formatoDuracion(simulacion.minutosCobrados)}</p>
                   </div>
-                  <p className="cifras-xl text-[var(--neon)]" aria-live="polite">
+                  <p className="cifras-xl min-w-0 break-words text-right text-[var(--neon)]" aria-live="polite">
                     {formatoBs(simulacion.monto)}
                   </p>
                 </div>
@@ -714,7 +714,7 @@ export function SeccionTarifas() {
                               type="button"
                               onClick={() => setSimMinutos(String(ej.min))}
                               className={[
-                                'flex min-h-[44px] w-full items-center justify-between gap-2 px-3 py-1 text-left',
+                                'flex min-h-[44px] w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-1 text-left',
                                 coincide
                                   ? 'border-l-2 border-l-[var(--neon)] bg-[var(--ele)] pl-[10px]'
                                   : 'hover:bg-[var(--ele)]/50',
@@ -722,7 +722,7 @@ export function SeccionTarifas() {
                             >
                               <span className="cifras-sm text-[var(--sec)]">{formatoDuracion(ej.min)}</span>
                               <span className="cifras-sm font-semibold">{formatoBs(ej.monto)}</span>
-                              <span className="text-[11px] text-[var(--sec)]">cobra {formatoDuracion(ej.cobrados)}</span>
+                              <span className="min-w-0 text-[11px] text-[var(--sec)]">cobra {formatoDuracion(ej.cobrados)}</span>
                             </button>
                           </li>
                         );
@@ -757,7 +757,7 @@ export function SeccionTarifas() {
         }
       >
         <form id={ID_TARIFA} noValidate className="flex flex-col gap-2.5" onSubmit={(e) => void guardarNueva(e)}>
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
+          <div className="grid min-w-0 grid-cols-1 gap-2.5 sm:grid-cols-12 [&>*]:min-w-0">
             <div className="sm:col-span-7">
               <CampoTexto
                 etiqueta="Nombre"
@@ -786,7 +786,7 @@ export function SeccionTarifas() {
             </label>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
             <CampoEntero
               etiqueta="Bloque (min)"
               valor={ediEnterosTarifa.bloque ?? String(borrador.minutosBloque)}
@@ -823,7 +823,7 @@ export function SeccionTarifas() {
           </div>
 
           {borrador.modalidad === 'PAQUETE' ? (
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               <CampoMonto
                 etiqueta="Precio paquete (Bs)"
                 valor={borrador.precioPaquete}
@@ -847,7 +847,7 @@ export function SeccionTarifas() {
           {borrador.modalidad !== 'SIN_TIEMPO' ? (
             <div className="border-t border-[var(--lin)] pt-2.5">
               <p className="etiqueta texto-secundario mb-1.5 text-[10px]">Franja inicial</p>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
+              <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-12 [&>*]:min-w-0">
                 <div className="sm:col-span-4">
                   <CampoTexto
                     etiqueta="Nombre franja"

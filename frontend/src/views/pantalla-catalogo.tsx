@@ -80,11 +80,11 @@ export function PantallaCatalogo() {
         <div className="h-64 bg-[var(--ele)]" aria-busy="true" aria-label="Cargando catálogo" />
       ) : (
         <>
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="min-w-0 flex-1 sm:min-w-[12rem]">
+          <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+            <div className="w-full min-w-0 sm:w-auto sm:min-w-[12rem] sm:flex-1">
               <CampoTexto etiqueta="Buscar producto" buscador valor={busqueda} onCambio={setBusqueda} autoComplete="off" />
             </div>
-            <label className="min-w-[12rem]">
+            <label className="w-full min-w-0 max-w-full sm:w-56">
               <span className="sr-only">Categoría</span>
               <select className={CLASE_SELECT} value={categoriaId} onChange={(e) => setCategoriaId(e.target.value)}>
                 <option value="">Todas las categorías</option>
@@ -95,23 +95,25 @@ export function PantallaCatalogo() {
                 ))}
               </select>
             </label>
-            <InterruptorVistaCatalogo vista={vista} onCambiar={setVista} />
-            <BotonExportarExcel
-              onExportar={() =>
-                descargarProductosExcel({
-                  buscar: busqueda.trim() || undefined,
-                  categoria: categoriaId || undefined,
-                  estado: 'ACTIVO',
-                  soloBajos: undefined,
-                })
-              }
-            />
-            <Boton variante="secundario" onClick={() => setDialogo({ tipo: 'categorias' })}>
-              Categorías
-            </Boton>
-            <Boton variante="primario" onClick={() => setDialogo({ tipo: 'producto', ficha: null })}>
-              Nuevo producto
-            </Boton>
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <InterruptorVistaCatalogo vista={vista} onCambiar={setVista} />
+              <BotonExportarExcel
+                onExportar={() =>
+                  descargarProductosExcel({
+                    buscar: busqueda.trim() || undefined,
+                    categoria: categoriaId || undefined,
+                    estado: 'ACTIVO',
+                    soloBajos: undefined,
+                  })
+                }
+              />
+              <Boton variante="secundario" onClick={() => setDialogo({ tipo: 'categorias' })}>
+                Categorías
+              </Boton>
+              <Boton variante="primario" onClick={() => setDialogo({ tipo: 'producto', ficha: null })}>
+                Nuevo producto
+              </Boton>
+            </div>
           </div>
 
           {filtrados.length === 0 ? (

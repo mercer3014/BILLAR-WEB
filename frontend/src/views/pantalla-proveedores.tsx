@@ -30,8 +30,8 @@ export function PantallaProveedores() {
 
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-4 px-4 py-4 lg:px-6 lg:py-[18px]">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-[var(--sec)]">Proveedores, contacto y artículos suministrados.</p>
+      <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <p className="min-w-0 text-sm text-[var(--sec)]">Proveedores, contacto y artículos suministrados.</p>
         <div className="flex flex-wrap gap-2">
           <ExportarProveedores visible={puedeEditar} />
           <Boton variante="primario" onClick={() => setDialogo({ abierto: true, proveedor: null })}>
@@ -54,10 +54,10 @@ export function PantallaProveedores() {
       ) : (
         <ul className="flex flex-col gap-2">
           {filas.map((p) => (
-            <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 border border-[var(--lin)] p-3">
-              <div className="min-w-0">
-                <p className="font-semibold text-[var(--txt)]">{p.razonSocial}</p>
-                <p className="text-sm text-[var(--sec)]">
+            <li key={p.id} className="flex min-w-0 flex-wrap items-center justify-between gap-3 border border-[var(--lin)] p-3">
+              <div className="min-w-0 flex-1">
+                <p className="break-words font-semibold text-[var(--txt)]">{p.razonSocial}</p>
+                <p className="break-words text-sm text-[var(--sec)]">
                   {p.nit ? `NIT ${p.nit}` : 'Sin NIT'}
                   {p.telefono ? ` · ${p.telefono}` : ''}
                   {p.estado === 'INACTIVO' ? ' · inactivo' : ''}

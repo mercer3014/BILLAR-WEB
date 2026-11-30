@@ -98,7 +98,7 @@ export function SeccionTicket() {
           }}
         >
           <CamposCompactos>
-            <div className="grid grid-cols-1 gap-2.5 p-3.5 sm:grid-cols-12">
+            <div className="grid min-w-0 grid-cols-1 gap-2.5 p-3.5 sm:grid-cols-12 [&>*]:min-w-0">
               <div className="sm:col-span-6">
                 <CampoTexto
                   etiqueta="Nombre del negocio"

@@ -101,7 +101,7 @@ export function DialogoCategoria({ categorias, onCerrar }: Props) {
       <form
         id={ID_FORMULARIO}
         noValidate
-        className="mb-3 grid grid-cols-1 items-end gap-2.5 sm:grid-cols-[1fr_5.5rem_auto]"
+        className="mb-3 grid min-w-0 grid-cols-1 items-end gap-2.5 sm:grid-cols-[minmax(0,1fr)_5.5rem_auto] [&>*]:min-w-0"
         onSubmit={(e) => void enviar(e)}
       >
         <CampoTexto etiqueta="Nombre" valor={nombre} onCambio={setNombre} mensajeError={errores.nombre} />
@@ -130,7 +130,7 @@ export function DialogoCategoria({ categorias, onCerrar }: Props) {
       <ul className="grid max-h-[42dvh] grid-cols-1 gap-1.5 overflow-y-auto sm:grid-cols-2">
         {categorias.length === 0 ? <li className="text-sm text-[var(--sec)]">Todavía no hay categorías.</li> : null}
         {categorias.map((c) => (
-          <li key={c.id} className="flex items-center justify-between gap-2 border border-[var(--lin)] px-2.5 py-1.5 text-sm">
+          <li key={c.id} className="flex min-w-0 flex-wrap items-center justify-between gap-2 border border-[var(--lin)] px-2.5 py-1.5 text-sm">
             <span className="min-w-0 truncate">
               <strong className="font-semibold">{c.nombre}</strong>
               <span className="ml-1.5 text-xs text-[var(--sec)]">#{c.orden}</span>

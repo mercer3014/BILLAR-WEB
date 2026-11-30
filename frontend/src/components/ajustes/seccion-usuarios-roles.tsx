@@ -75,6 +75,30 @@ function etiquetaValorPermiso(p: DefinicionPermiso, valor: string | undefined): 
   return valor;
 }
 
+function MarcaPermiso({
+  permiso,
+  activo,
+  etiqueta,
+}: {
+  permiso: DefinicionPermiso;
+  activo: boolean;
+  etiqueta: string;
+}) {
+  if (permiso.tipo === 'BOOLEANO' && activo) {
+    return (
+      <span className="flex size-6 shrink-0 items-center justify-center bg-[var(--libre)] text-[var(--bg)]" aria-hidden>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="square">
+          <path d="M5 12l5 5L20 7" />
+        </svg>
+      </span>
+    );
+  }
+  if (activo) {
+    return <span className="cifras-sm shrink-0 whitespace-nowrap font-semibold text-[var(--txt)]">{etiqueta}</span>;
+  }
+  return <span className="block size-6 shrink-0 border border-dashed border-[var(--linf)]" aria-hidden />;
+}
+
 function colorBadgeRol(u: UsuarioAdministrado): string {
   if (!u.activo) return 'var(--sec)';
   if (u.bloqueado || u.esPropietario) return 'var(--ocupada)';
@@ -440,7 +464,7 @@ export function SeccionUsuariosRoles() {
                       </div>
                     </div>
                     <span
-                      className="shrink-0 border-2 px-1.5 py-0.5 text-[10px] font-bold tracking-[0.06em]"
+                      className="min-w-0 max-w-[9rem] truncate border-2 px-1.5 py-0.5 text-[10px] font-bold tracking-[0.06em]"
                       style={{ borderColor: badgeColor, color: badgeColor }}
                     >
                       {textoRol}
@@ -506,7 +530,7 @@ export function SeccionUsuariosRoles() {
                 {usuarioActivo.asignacion ? (
                   <div className="flex flex-col gap-1">
                     <span className="etiqueta text-[var(--sec)]">PIN</span>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
                       <div className="flex min-h-[44px] min-w-[7.5rem] items-center justify-between gap-2 border border-[var(--linf)] bg-[var(--bg)] px-3">
                         <span className="cifras-sm tracking-widest text-[var(--txt)]">
                           {usuarioActivo.asignacion.tienePin ? '• • • •' : 'Sin PIN'}
@@ -532,10 +556,10 @@ export function SeccionUsuariosRoles() {
               {/* Rol en sucursal y acciones rápidas */}
               <div className="flex flex-wrap items-end justify-between gap-2 border-t border-[var(--lin)] pt-2.5">
                 {!usuarioActivo.esPropietario && usuarioActivo.asignacion ? (
-                  <label className="flex min-w-[11rem] flex-col gap-1 text-sm">
+                  <label className="flex w-full min-w-0 max-w-full flex-col gap-1 text-sm sm:w-auto sm:min-w-[11rem] sm:max-w-xs">
                     <span className="etiqueta text-[var(--sec)]">Rol en esta sucursal</span>
                     <select
-                      className="min-h-[44px] border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)]"
+                      className="min-h-[44px] w-full min-w-0 max-w-full border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)]"
                       value={usuarioActivo.asignacion.rolId}
                       onChange={(e) => void cambiarRolUsuario(usuarioActivo, e.target.value)}
                       disabled={usuarioActivo.esTuUsuario}
@@ -616,7 +640,59 @@ export function SeccionUsuariosRoles() {
               </Boton>
             </header>
 
-            <div className="max-h-[28rem] overflow-auto">
+            <div className="flex flex-col gap-3 p-3 lg:hidden">
+              {rolesActivos.some((r) => !r.esSistema) ? (
+                <div className="flex flex-wrap gap-2">
+                  {rolesActivos
+                    .filter((r) => !r.esSistema)
+                    .map((r) => (
+                      <Boton
+                        key={r.id}
+                        variante="fantasma"
+                        className="!px-3"
+                        onClick={() => void borrarRol(r)}
+                      >
+                        Eliminar {r.nombre}
+                      </Boton>
+                    ))}
+                </div>
+              ) : null}
+              <ul className="flex flex-col gap-2">
+                {permisosVisibles.map((p) => (
+                  <li key={p.codigo} className="flex min-w-0 flex-col gap-2 border border-[var(--lin)] p-3">
+                    <p className="break-words text-sm font-semibold text-[var(--txt)]">{p.descripcion}</p>
+                    <div className="flex flex-wrap gap-2">
+                      {rolesActivos.map((r) => {
+                        const resaltado = r.id === rolUsuarioActivoId;
+                        const mapa = permisosDeRol(r);
+                        const valor = mapa[p.codigo];
+                        const activo = valor !== undefined && valor !== '' && valor.toLowerCase() !== 'false';
+                        const etiquetaVal = etiquetaValorPermiso(p, valor);
+                        return (
+                          <button
+                            key={r.id}
+                            type="button"
+                            aria-pressed={activo}
+                            disabled={guardandoMatriz}
+                            onClick={() => alternarCeldaPermiso(r, p)}
+                            aria-label={`${r.nombre} · ${p.descripcion}: ${activo ? etiquetaVal : 'Sin conceder'}`}
+                            className={[
+                              'inline-flex min-h-[44px] max-w-full min-w-0 items-center gap-2 border px-2.5',
+                              resaltado ? 'border-[var(--pano)] bg-[var(--pano)]/10' : 'border-[var(--linf)]',
+                            ].join(' ')}
+                          >
+                            <span className="min-w-0 truncate text-sm font-semibold">{r.nombre}</span>
+                            <MarcaPermiso permiso={p} activo={activo} etiqueta={etiquetaVal} />
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="hidden max-h-[28rem] overflow-auto lg:block">
               <table className="w-full min-w-[34rem] border-collapse text-sm">
                 <thead className="sticky top-0 z-10">
                   <tr className="border-b border-[var(--lin)] bg-[var(--bg)]">
@@ -677,40 +753,7 @@ export function SeccionUsuariosRoles() {
                               aria-label={`${r.nombre} · ${p.descripcion}: ${activo ? etiquetaVal : 'Sin conceder'}`}
                               className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-1.5"
                             >
-                              {p.tipo === 'BOOLEANO' ? (
-                                activo ? (
-                                  <span
-                                    className="flex size-6 items-center justify-center bg-[var(--libre)] text-[var(--bg)]"
-                                    aria-hidden
-                                  >
-                                    <svg
-                                      width="14"
-                                      height="14"
-                                      viewBox="0 0 24 24"
-                                      fill="none"
-                                      stroke="currentColor"
-                                      strokeWidth="3"
-                                      strokeLinecap="square"
-                                    >
-                                      <path d="M5 12l5 5L20 7" />
-                                    </svg>
-                                  </span>
-                                ) : (
-                                  <span
-                                    className="block size-6 border border-dashed border-[var(--linf)]"
-                                    aria-hidden
-                                  />
-                                )
-                              ) : activo ? (
-                                <span className="cifras-sm whitespace-nowrap font-semibold text-[var(--txt)]">
-                                  {etiquetaVal}
-                                </span>
-                              ) : (
-                                <span
-                                  className="block size-6 border border-dashed border-[var(--linf)]"
-                                  aria-hidden
-                                />
-                              )}
+                              <MarcaPermiso permiso={p} activo={activo} etiqueta={etiquetaVal} />
                             </button>
                           </td>
                         );
@@ -769,7 +812,7 @@ export function SeccionUsuariosRoles() {
           </>
         }
       >
-        <form id={ID_USUARIO} className="grid grid-cols-1 gap-2.5 sm:grid-cols-12" onSubmit={(e) => void crearUsuarioHandler(e)}>
+        <form id={ID_USUARIO} className="grid min-w-0 grid-cols-1 gap-2.5 sm:grid-cols-12 [&>*]:min-w-0" onSubmit={(e) => void crearUsuarioHandler(e)}>
           <div className="sm:col-span-4">
             <CampoNombre
               etiqueta="Nombres"
@@ -885,7 +928,7 @@ export function SeccionUsuariosRoles() {
           </>
         }
       >
-        <form id={ID_ROL} className="grid grid-cols-1 gap-2.5 sm:grid-cols-12" onSubmit={(e) => void crearRolHandler(e)}>
+        <form id={ID_ROL} className="grid min-w-0 grid-cols-1 gap-2.5 sm:grid-cols-12 [&>*]:min-w-0" onSubmit={(e) => void crearRolHandler(e)}>
           <div className="sm:col-span-5">
             <CampoTexto
               etiqueta="Nombre del rol"

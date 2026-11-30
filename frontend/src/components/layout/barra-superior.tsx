@@ -37,7 +37,7 @@ export function BarraSuperior({ titulo }: PropsBarraSuperior) {
         <SelectorSucursal />
       </div>
 
-      <div className="order-3 flex w-full min-w-0 flex-col gap-0 border-t border-[var(--lin)] pt-2 sm:border-0 sm:pt-0 xl:order-none xl:w-auto">
+      <div className="order-3 flex w-full min-w-0 max-w-full flex-col gap-0 border-t border-[var(--lin)] pt-2 sm:border-0 sm:pt-0 xl:order-none xl:w-auto">
         <div className="flex w-full min-w-0 flex-wrap items-stretch gap-0 max-sm:gap-2 sm:flex-nowrap">
           <Metrica
             etiqueta="Por cobrar"
@@ -93,7 +93,7 @@ function Metrica({
       <span className="etiqueta texto-secundario">{etiqueta}</span>
       <span
         className={[
-          'cifras-md text-[17px]',
+          'cifras-md min-w-0 break-words text-[17px]',
           destacado ? 'texto-acento' : '',
           secundario ? 'text-[var(--sec)]' : '',
         ].join(' ')}

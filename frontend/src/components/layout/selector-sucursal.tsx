@@ -36,7 +36,7 @@ export function SelectorSucursal() {
       <p className="flex min-h-[28px] min-w-0 max-w-full items-center gap-2 text-sm font-semibold sm:min-h-[44px]">
         <Icono nombre="tienda" tamano={18} className="shrink-0" />
         <span className="sr-only">Sucursal: </span>
-        <span className="truncate">{nombre}</span>
+        <span className="min-w-0 truncate">{nombre}</span>
       </p>
     );
   }
@@ -67,7 +67,7 @@ export function SelectorSucursal() {
           className="flex min-h-[44px] min-w-0 max-w-full items-center gap-2 border border-[var(--linf)] px-2.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Icono nombre="tienda" tamano={18} className="shrink-0" />
-          <span className="max-w-[12rem] truncate">{nombre}</span>
+          <span className="min-w-0 max-w-[12rem] truncate">{nombre}</span>
           <Icono nombre="chevron-abajo" tamano={16} className="shrink-0 text-[var(--sec)]" />
         </button>
       </DropdownMenu.Trigger>

@@ -52,9 +52,9 @@ export function MenuUsuario() {
             collisionPadding={8}
             className={CLASES_MENU}
           >
-            <DropdownMenu.Label className="flex flex-col px-3 py-2">
+            <DropdownMenu.Label className="flex min-w-0 flex-col px-3 py-2">
               <span className="truncate text-sm font-semibold">{nombre}</span>
-              <span className="text-xs text-[var(--sec)]">{usuario.rol?.nombre ?? 'Usuario'}</span>
+              <span className="truncate text-xs text-[var(--sec)]">{usuario.rol?.nombre ?? 'Usuario'}</span>
             </DropdownMenu.Label>
             {/* Quien entra solo con PIN no tiene contraseña que cambiar */}
             {usuario.usuario.correo ? (

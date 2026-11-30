@@ -228,7 +228,7 @@ function TarjetaProductoAdmin({
         onClick={onEditar}
         aria-label={`Editar ${producto.nombre}`}
       >
-        <div className="tarjeta-catalogo-foto relative h-[110px] overflow-hidden bg-[var(--ele)]">
+        <div className="tarjeta-catalogo-foto relative aspect-[4/3] w-full overflow-hidden bg-[var(--ele)]">
           {src ? (
             <Image src={src} alt="" fill sizes="20vw" className="object-cover" />
           ) : (
@@ -242,8 +242,8 @@ function TarjetaProductoAdmin({
           <p className="truncate text-xs text-[var(--sec)]">
             {producto.codigo} · {producto.categoria.nombre}
           </p>
-          <div className="mt-1 flex flex-wrap items-baseline justify-between gap-1">
-            <span className="cifras-md text-sm font-semibold">{formatoBs(producto.precio)}</span>
+          <div className="mt-1 flex min-w-0 flex-wrap items-baseline justify-between gap-1">
+            <span className="cifras-md min-w-0 break-words text-sm font-semibold">{formatoBs(producto.precio)}</span>
             <StockEtiqueta producto={producto} alerta={alerta} />
           </div>
           {producto.estado === 'INACTIVO' ? <p className="text-xs text-[var(--sec)]">Inactivo</p> : null}
@@ -256,7 +256,7 @@ function TarjetaProductoAdmin({
             'opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:opacity-100',
           ].join(' ')}
         >
-          <BotonIcono icono="lapiz" etiqueta={`Editar ${producto.nombre}`} onClick={onEditar} className="!min-h-10 !min-w-10 bg-[var(--sup)]" />
+          <BotonIcono icono="lapiz" etiqueta={`Editar ${producto.nombre}`} onClick={onEditar} className="bg-[var(--sup)]" />
           <BotonIcono
             icono="basurero"
             etiqueta={`Eliminar ${producto.nombre}`}
@@ -265,7 +265,7 @@ function TarjetaProductoAdmin({
               e.stopPropagation();
               onEliminar();
             }}
-            className="!min-h-10 !min-w-10 bg-[var(--sup)]"
+            className="bg-[var(--sup)]"
           />
         </div>
       ) : null}
@@ -375,8 +375,8 @@ function TablaProductos({
                 {puedeEditar ? (
                   <td className="px-1 py-1" onClick={(e) => e.stopPropagation()}>
                     <div className="flex justify-end gap-0.5">
-                      <BotonIcono icono="lapiz" etiqueta={`Editar ${p.nombre}`} onClick={() => onEditar(p)} className="!min-h-10 !min-w-10" />
-                      <BotonIcono icono="basurero" etiqueta={`Eliminar ${p.nombre}`} peligro onClick={() => onEliminar(p)} className="!min-h-10 !min-w-10" />
+                      <BotonIcono icono="lapiz" etiqueta={`Editar ${p.nombre}`} onClick={() => onEditar(p)} />
+                      <BotonIcono icono="basurero" etiqueta={`Eliminar ${p.nombre}`} peligro onClick={() => onEliminar(p)} />
                     </div>
                   </td>
                 ) : null}
@@ -411,7 +411,7 @@ function TablaProductos({
 function MiniFoto({ producto }: { producto: FichaProducto }) {
   const src = producto.imagenUrl ?? producto.imagen;
   return (
-    <div className="relative h-10 w-10 shrink-0 overflow-hidden bg-[var(--ele)]">
+    <div className="relative aspect-square h-11 w-11 shrink-0 overflow-hidden bg-[var(--ele)]">
       {src ? (
         <Image src={src} alt="" fill sizes="40px" className="object-cover" />
       ) : (
