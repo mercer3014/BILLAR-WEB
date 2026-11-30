@@ -154,9 +154,13 @@ const seleccionPagoPendiente = {
 const seleccionPorCobrar = {
   id: true,
   numero: true,
+  origen: true,
   saldo: true,
   abierta_en: true,
   observacion: true,
+  mesa_id: true,
+  mesa: { select: { id: true, nombre: true } },
+  cuenta_origen: { select: { numero: true } },
   sesiones_mesa: { select: { mesa: { select: { nombre: true } } }, orderBy: { inicia_en: 'desc' }, take: 1 },
 } satisfies Prisma.CuentaSelect;
 
@@ -302,13 +306,13 @@ export class CuentasModel {
     return this.db.cuenta.findFirst({ where: { id, sucursal_id: sucursalId }, select: seleccionCuenta });
   }
 
-  /** Cuentas abiertas que no están en ninguna mesa (quedaron con saldo al rechazarse un pago). */
+  /** Cuentas abiertas con saldo pendiente (mesa o mostrador). */
   porCobrar(sucursalId: string): Promise<PorCobrarFila[]> {
     return this.db.cuenta.findMany({
-      where: { sucursal_id: sucursalId, estado: 'ABIERTA', mesa_id: null },
+      where: { sucursal_id: sucursalId, estado: 'ABIERTA', saldo: { gt: 0 } },
       select: seleccionPorCobrar,
-      orderBy: { numero: 'asc' },
-      take: 100,
+      orderBy: { abierta_en: 'asc' },
+      take: 200,
     });
   }
 

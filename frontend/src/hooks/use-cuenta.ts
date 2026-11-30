@@ -4,6 +4,7 @@ import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-quer
 import { useCallback } from 'react';
 import { CLAVE_SALON } from '@/hooks/use-resumen-salon';
 import { obtenerCuenta, obtenerMetodosPago, obtenerProductos } from '@/services/cuentas.service';
+import { CLAVE_VENTAS } from '@/views/pantalla-ventas';
 
 export const CLAVE_CUENTA = ['cuenta'] as const;
 export const CLAVE_PRODUCTOS = ['productos'] as const;
@@ -40,6 +41,7 @@ export function invalidarOperacion(cliente: QueryClient): void {
   void cliente.invalidateQueries({ queryKey: CLAVE_CUENTA });
   void cliente.invalidateQueries({ queryKey: CLAVE_PRODUCTOS });
   void cliente.invalidateQueries({ queryKey: CLAVE_COBROS });
+  void cliente.invalidateQueries({ queryKey: CLAVE_VENTAS });
 }
 
 export function useInvalidarOperacion(): () => void {

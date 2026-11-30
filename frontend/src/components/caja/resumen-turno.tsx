@@ -7,6 +7,7 @@ import { FilaDesplazable } from '@/components/ui/fila-desplazable';
 import { formatoConSigno, formatoDia, NOMBRE_CLASE } from '@/utils/caja-vista';
 import { formatoFechaHoraCorta, formatoHora } from '@/utils/fecha';
 import { formatoBs } from '@/utils/formato';
+import { usePanelPorCobrar } from '@/components/layout/panel-por-cobrar';
 
 type FiltroMovimiento = 'TODOS' | 'INGRESO' | 'EGRESO' | 'SANGRIA';
 
@@ -37,6 +38,7 @@ export function ResumenTurno({
 }: Props) {
   const porVerificar = turno.pendientes.reduce((suma, p) => suma + Math.round(p.monto * 100), 0) / 100;
   const { esperado } = turno;
+  const panelPorCobrar = usePanelPorCobrar();
   const [filtroMov, setFiltroMov] = useState<FiltroMovimiento>('TODOS');
 
   const movimientosOrdenados = [...turno.movimientos].reverse();
@@ -113,7 +115,19 @@ export function ResumenTurno({
             .
           </b>{' '}
           Cóbralas antes de cerrar la caja:{' '}
-          {turno.cuentasAbiertas.map((c) => c.mesa ?? `cuenta N.º ${c.numero}`).join(', ')}.
+          {turno.cuentasAbiertas.map((c, i) => (
+            <span key={c.id}>
+              {i > 0 ? ', ' : ''}
+              <button
+                type="button"
+                className="font-semibold underline-offset-2 hover:underline"
+                onClick={() => panelPorCobrar.abrir(c.id)}
+              >
+                {c.mesa ? `${c.mesa} (N.º ${c.numero})` : `cuenta N.º ${c.numero}`}
+              </button>
+            </span>
+          ))}
+          .
         </p>
       ) : null}
 

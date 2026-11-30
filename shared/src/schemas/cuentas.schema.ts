@@ -327,14 +327,17 @@ export interface ResultadoVerificacionPago {
   saldo: number;
 }
 
-/** Cuenta abierta sin mesa: quedó con saldo al rechazarse un pago. */
+/** Cuenta abierta con saldo pendiente de cobro (mesa o mostrador). */
 export interface CuentaPorCobrar {
   id: string;
   numero: number;
-  /** Mesa donde se jugó o consumió */
+  origen: 'MESA' | 'MOSTRADOR';
+  /** Mesa donde se jugó o consumió; null en mostrador puro */
   mesa: string | null;
+  mesaId: string | null;
   saldo: number;
   abiertaEn: string;
-  /** Por qué quedó pendiente */
+  /** Observación de la cuenta o motivo del rechazo de pago */
   nota: string | null;
+  cuentaOrigenNumero: number | null;
 }
