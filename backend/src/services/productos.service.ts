@@ -9,6 +9,7 @@ import {
   type CrearProducto,
   type FichaProducto,
   type GuardarCategoria,
+  type MarcarCategoriaBarra,
   type LineaKardex,
   type ProductoCatalogo,
   type UnidadMedidaApi,
@@ -202,6 +203,22 @@ export class ProductosService {
     return categoria;
   }
 
+  async marcarCategoriaVaABarra(ctx: ContextoSolicitud, id: string, d: MarcarCategoriaBarra): Promise<{ actualizados: number }> {
+    const n = await this.productos.transaccion(ctx.sucursalId, async (op) => {
+      const cat = await op.buscarCategoria(id);
+      if (!cat) throw new NoEncontrado('La categoría');
+      return op.marcarVaABarraCategoria(id, d.vaABarra);
+    });
+    await this.bitacora.registrar(ctx, {
+      modulo: 'inventario',
+      accion: d.vaABarra ? 'categoria_va_barra' : 'categoria_sin_barra',
+      entidad: 'categoria_producto',
+      entidad_id: id,
+      descripcion: `${n} producto(s)`,
+    });
+    return { actualizados: n };
+  }
+
   async actualizarCategoria(ctx: ContextoSolicitud, id: string, d: GuardarCategoria): Promise<CategoriaProductoApi> {
     const categoria = await this.productos.transaccion(ctx.sucursalId, async (op) => {
       const actual = await op.buscarCategoria(id);
@@ -276,6 +293,7 @@ export class ProductosService {
       precio_venta: new Prisma.Decimal(d.precio),
       costo_promedio: costo,
       controla_stock: compuesto ? false : d.controlaStock,
+      va_a_barra: d.vaABarra ?? false,
       stock_minimo: new Prisma.Decimal(d.stockMinimo),
       estado: 'estado' in d ? d.estado : 'ACTIVO',
     };
@@ -331,6 +349,7 @@ function aFicha(p: FichaFila): FichaProducto {
     precio: Number(p.precio_venta),
     costo: Number(p.costo_promedio),
     controlaStock: p.controla_stock,
+    vaABarra: p.va_a_barra,
     stock: Number(p.stock_actual),
     stockMinimo: Number(p.stock_minimo),
     categoria: p.categoria,

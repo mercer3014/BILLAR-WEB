@@ -47,6 +47,7 @@ export function DialogoProducto({ ficha, categorias, unidades, productos, onCerr
   const [precio, setPrecio] = useState<number | null>(ficha?.precio ?? null);
   const [costo, setCosto] = useState<number | null>(ficha && ficha.stock === 0 ? ficha.costo : null);
   const [controlaStock, setControlaStock] = useState(ficha?.controlaStock ?? true);
+  const [vaABarra, setVaABarra] = useState(ficha?.vaABarra ?? false);
   const [stockMinimo, setStockMinimo] = useState(ficha ? String(ficha.stockMinimo) : '0');
   const [estado, setEstado] = useState<'ACTIVO' | 'INACTIVO'>(ficha?.estado ?? 'ACTIVO');
   const [imagenId, setImagenId] = useState<string | null>(ficha?.imagenId ?? null);
@@ -63,6 +64,7 @@ export function DialogoProducto({ ficha, categorias, unidades, productos, onCerr
   const idUnidad = useId();
   const idTipo = useId();
   const idControlStock = useId();
+  const idVaBarra = useId();
 
   const compuesto = esCompuesto(tipo);
   const costoBloqueado = ficha != null && ficha.stock > 0;
@@ -81,6 +83,7 @@ export function DialogoProducto({ ficha, categorias, unidades, productos, onCerr
       tipo,
       precio: precio ?? Number.NaN,
       controlaStock: compuesto ? false : controlaStock,
+      vaABarra,
       stockMinimo: Number(stockMinimo || '0'),
       componentes: compuesto
         ? componentes
@@ -324,6 +327,20 @@ export function DialogoProducto({ ficha, categorias, unidades, productos, onCerr
               onChange={(e) => setControlaStock(e.target.checked)}
             />
             <span className="truncate">{compuesto ? 'Stock por componentes' : 'Controla stock'}</span>
+          </label>
+          <label
+            htmlFor={idVaBarra}
+            className="flex min-h-[40px] items-center gap-2 self-end border border-[var(--lin)] bg-[var(--bg)] px-2.5 text-xs font-medium sm:col-span-4 [@media(pointer:coarse)]:min-h-[44px]"
+          >
+            <input
+              id={idVaBarra}
+              type="checkbox"
+              className="size-4 shrink-0"
+              checked={vaABarra}
+              disabled={enviando}
+              onChange={(e) => setVaABarra(e.target.checked)}
+            />
+            <span className="truncate">Va a barra (comanda)</span>
           </label>
 
           {compuesto ? (

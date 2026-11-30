@@ -7,7 +7,7 @@ import { BotonIcono } from '@/components/ui/boton-icono';
 import { CampoEntero, CampoTexto } from '@/components/ui/campos';
 import { Dialogo, avisar, confirmar } from '@/components/ui/dialogo';
 import { useInvalidarInventario } from '@/hooks/use-inventario';
-import { actualizarCategoria, crearCategoria, eliminarCategoria } from '@/services/inventario.service';
+import { actualizarCategoria, crearCategoria, eliminarCategoria, marcarCategoriaVaABarra } from '@/services/inventario.service';
 import { erroresZod, mensajeDe } from './apoyo';
 
 const ID_FORMULARIO = 'formulario-categoria';
@@ -57,6 +57,26 @@ export function DialogoCategoria({ categorias, onCerrar }: Props) {
     } finally {
       enCurso.current = false;
       setEnviando(false);
+    }
+  };
+
+  const marcarTodosBarra = async (categoria: CategoriaProductoApi) => {
+    if (enCurso.current) return;
+  const seguro = await confirmar({
+      titulo: 'Marcar categoría para barra',
+      mensaje: `Todos los productos de «${categoria.nombre}» pasarán a comanda de barra.`,
+      confirmarTexto: 'Marcar',
+    });
+    if (!seguro) return;
+    enCurso.current = true;
+    try {
+      const r = await marcarCategoriaVaABarra(categoria.id, { vaABarra: true });
+      invalidar();
+      await avisar({ titulo: 'Listo', mensaje: `${r.actualizados} producto(s) actualizados.` });
+    } catch (err) {
+      await avisar({ titulo: 'No se pudo marcar', mensaje: mensajeDe(err) });
+    } finally {
+      enCurso.current = false;
     }
   };
 
@@ -135,7 +155,14 @@ export function DialogoCategoria({ categorias, onCerrar }: Props) {
               <strong className="font-semibold">{c.nombre}</strong>
               <span className="ml-1.5 text-xs text-[var(--sec)]">#{c.orden}</span>
             </span>
-            <span className="flex shrink-0 gap-0.5">
+            <span className="flex shrink-0 flex-wrap justify-end gap-0.5">
+              <Boton
+                variante="secundario"
+                className="!min-h-[36px] !px-2 text-[10px] [@media(pointer:coarse)]:!min-h-[44px]"
+                onClick={() => void marcarTodosBarra(c)}
+              >
+                Va a barra
+              </Boton>
               <BotonIcono
                 icono="lapiz"
                 etiqueta={`Editar categoría ${c.nombre}`}

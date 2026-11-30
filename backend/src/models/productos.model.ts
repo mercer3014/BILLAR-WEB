@@ -24,6 +24,7 @@ const seleccionFicha = {
   precio_venta: true,
   costo_promedio: true,
   controla_stock: true,
+  va_a_barra: true,
   stock_actual: true,
   stock_minimo: true,
   estado: true,
@@ -68,6 +69,7 @@ export interface DatosProducto {
   precio_venta: Prisma.Decimal;
   costo_promedio: Prisma.Decimal;
   controla_stock: boolean;
+  va_a_barra: boolean;
   stock_minimo: Prisma.Decimal;
   estado: 'ACTIVO' | 'INACTIVO';
 }
@@ -114,6 +116,7 @@ export interface OperacionesCatalogo {
   actualizarCategoria(id: string, datos: { nombre: string; orden: number }): Promise<boolean>;
   categoriaConProductos(id: string): Promise<boolean>;
   eliminarCategoria(id: string, fecha: Date): Promise<boolean>;
+  marcarVaABarraCategoria(categoriaId: string, vaABarra: boolean): Promise<number>;
 }
 
 /**
@@ -423,6 +426,14 @@ function operaciones(tx: Prisma.TransactionClient, sucursalId: string): Operacio
         data: { estado: 'INACTIVO', eliminado_en: fecha },
       });
       return r.count > 0;
+    },
+
+    async marcarVaABarraCategoria(categoriaId, vaABarra) {
+      const r = await tx.producto.updateMany({
+        where: { sucursal_id: sucursalId, categoria_id: categoriaId, eliminado_en: null },
+        data: { va_a_barra: vaABarra },
+      });
+      return r.count;
     },
   };
 }

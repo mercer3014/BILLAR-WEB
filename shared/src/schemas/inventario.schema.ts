@@ -88,6 +88,7 @@ const camposProducto = {
   tipo: z.enum(TIPOS_PRODUCTO),
   precio: precioProductoSchema,
   controlaStock: z.boolean(),
+  vaABarra: z.boolean().optional(),
   stockMinimo: cantidadNoNegativa,
   imagenId: idSchema.nullish(),
   componentes: z.array(componenteProductoSchema).max(MAX_COMPONENTES).optional(),
@@ -239,6 +240,7 @@ export interface FichaProducto {
   /** Costo promedio. Con stock solo cambia al comprar. */
   costo: number;
   controlaStock: boolean;
+  vaABarra: boolean;
   stock: number;
   stockMinimo: number;
   categoria: { id: string; nombre: string };

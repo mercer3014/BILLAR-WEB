@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
   calcularCobroTiempo,
+  EVENTOS_BARRA,
   EVENTOS_CAJA,
   EVENTOS_RESERVAS,
   EVENTOS_SALON,
@@ -36,6 +37,7 @@ import {
   type ReservaParaAbrirFila,
 } from '../models/cuentas.model.js';
 import type { ContextoSolicitud } from '../types/contexto-solicitud.js';
+import { estadoBarraAlCrear, estadoBarraAlDividir } from '../utils/estado-barra-item.js';
 import { BitacoraService } from './bitacora.service.js';
 
 type SesionFila = CuentaFila['sesiones_mesa'][number];
@@ -162,6 +164,7 @@ export class CuentasService {
         subtotal,
         agregado_por_id: ctx.usuarioId,
         agregado_en: ahora,
+        ...estadoBarraAlCrear(producto.va_a_barra),
       });
       for (const { linea, saldo } of descontadas) {
         await op.crearMovimientoInventario({
@@ -187,6 +190,7 @@ export class CuentasService {
       datos_despues: { cuentaId, productoId: d.productoId, cantidad: d.cantidad, subtotal: r.subtotal.toFixed(2) },
     });
     this.avisarSalon(ctx, r.cuenta.mesa_id);
+    this.avisarBarra(ctx);
     return aDetalleCuenta(r.cuenta, ahora);
   }
 
@@ -266,6 +270,7 @@ export class CuentasService {
             subtotal,
             agregado_por_id: ctx.usuarioId,
             agregado_en: ahora,
+            ...estadoBarraAlCrear(producto.va_a_barra),
           });
           for (const { linea, saldo } of descontadas) {
             await op.crearMovimientoInventario({
@@ -307,6 +312,7 @@ export class CuentasService {
     });
     this.tiempoReal.emitir(ctx.sucursalId, EVENTOS_CAJA.cambio, {});
     this.tiempoReal.emitir(ctx.sucursalId, EVENTOS_SALON.cambioGeneral, {});
+    this.avisarBarra(ctx);
     return detalle;
   }
 
@@ -519,6 +525,7 @@ export class CuentasService {
       datos_despues: { estado: 'ANULADO', motivo: d.motivo },
     });
     this.avisarSalon(ctx, r.cuenta.mesa_id);
+    this.avisarBarra(ctx);
     return aDetalleCuenta(r.cuenta, ahora);
   }
 
@@ -581,6 +588,7 @@ export class CuentasService {
       },
     });
     this.avisarSalon(ctx, resultado.original.mesa?.id ?? null);
+    this.avisarBarra(ctx);
     this.tiempoReal.emitir(ctx.sucursalId, EVENTOS_CAJA.cambio, {});
     return resultado;
   }
@@ -677,6 +685,10 @@ export class CuentasService {
       original: aDetalleCuenta(original, ahora),
       nueva: aDetalleCuenta(nuevaFila, ahora),
     };
+  }
+
+  private avisarBarra(ctx: ContextoSolicitud): void {
+    this.tiempoReal.emitir(ctx.sucursalId, EVENTOS_BARRA.cambio, {});
   }
 
   private avisarSalon(ctx: ContextoSolicitud, mesaId: string | null): void {
@@ -842,6 +854,7 @@ export function aDetalleCuenta(cuenta: CuentaFila, ahora: Date): DetalleCuenta {
       subtotal: Number(i.subtotal),
       descuento: Number(i.descuento),
       agregadoEn: i.agregado_en.toISOString(),
+      estadoBarra: i.estado_barra,
     })),
     partidas: cuenta.sesiones_mesa.map((s) => {
       const enCurso = calculos.get(s.id);
@@ -949,6 +962,7 @@ async function partirItem(
       subtotal: parte.subtotal,
       agregado_por_id: item.agregado_por_id,
       agregado_en: item.agregado_en,
+      ...estadoBarraAlDividir(item),
     });
     const ultima = i === partes.length - 1;
     for (const [j, salida] of salidas.entries()) {

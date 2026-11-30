@@ -36,6 +36,7 @@ export type NombreIcono =
   | 'excel'
   | 'cancelar'
   | 'ventas'
+  | 'barra'
   | 'inventario'
   | 'compras'
   | 'proveedores'
@@ -96,6 +97,15 @@ export function Icono({
             <circle cx="12" cy="11.5" r="1.6" />
             <circle cx="9.3" cy="16.8" r="1.6" />
             <circle className={a || 'stroke-[var(--neon)]'} cx="14.7" cy="16.8" r="1.6" />
+          </>
+        );
+      case 'barra':
+        return (
+          <>
+            <path d="M6 3h12v4H6z" />
+            <path d="M8 7v12M16 7v12" />
+            <path className={a || 'stroke-[var(--neon)]'} d="M5 19h14" />
+            <path d="M10 11h1M13 11h1" />
           </>
         );
       case 'caja':
