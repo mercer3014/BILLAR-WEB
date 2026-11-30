@@ -158,6 +158,7 @@ export class ProductosModel {
         id: true,
         fecha: true,
         tipo: true,
+        clase_ajuste: true,
         cantidad: true,
         costo_unitario: true,
         saldo_resultante: true,

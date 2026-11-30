@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { ExportarProductos } from '@taco/shared';
+import type { ClaseMerma, ExportarProductos } from '@taco/shared';
 import { PrismaService } from '../database/prisma.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 
@@ -178,6 +178,90 @@ export class ExportarModel {
       },
       orderBy: [{ fecha: 'desc' }, { id: 'desc' }],
       take: limite,
+    });
+  }
+
+  async idsSucursalesOrganizacion(organizacionId: string): Promise<string[]> {
+    const filas = await this.db.sucursal.findMany({
+      where: { organizacion_id: organizacionId, estado: 'ACTIVO', eliminado_en: null },
+      select: { id: true },
+    });
+    return filas.map((f) => f.id);
+  }
+
+  sucursalOrganizacion(organizacionId: string, sucursalId: string) {
+    return this.db.sucursal.findFirst({
+      where: { id: sucursalId, organizacion_id: organizacionId, estado: 'ACTIVO', eliminado_en: null },
+      select: { id: true, nombre: true },
+    });
+  }
+
+  listarMermas(f: {
+    sucursalIds: string[];
+    desde?: Date;
+    hastaExclusiva?: Date;
+    desdeJornada?: Date;
+    hastaJornada?: Date;
+    turnoId?: string;
+    clase?: ClaseMerma;
+  }) {
+    const porJornadaYFecha =
+      f.desdeJornada && f.hastaJornada && f.desde && f.hastaExclusiva
+        ? {
+            OR: [
+              {
+                turno: {
+                  jornada: {
+                    sucursal_id: { in: f.sucursalIds },
+                    fecha_operativa: { gte: f.desdeJornada, lte: f.hastaJornada },
+                  },
+                },
+              },
+              {
+                turno_id: null,
+                fecha: { gte: f.desde, lt: f.hastaExclusiva },
+              },
+            ],
+          }
+        : f.desde || f.hastaExclusiva
+          ? {
+              fecha: {
+                ...(f.desde ? { gte: f.desde } : {}),
+                ...(f.hastaExclusiva ? { lt: f.hastaExclusiva } : {}),
+              },
+            }
+          : {};
+
+    return this.db.movimientoInventario.findMany({
+      where: {
+        sucursal_id: { in: f.sucursalIds },
+        tipo: { in: ['MERMA', 'CONSUMO_INTERNO'] },
+        cantidad: { lt: 0 },
+        ...(f.turnoId ? { turno_id: f.turnoId } : {}),
+        ...(f.clase ? { clase_ajuste: f.clase } : {}),
+        ...porJornadaYFecha,
+      },
+      select: {
+        id: true,
+        fecha: true,
+        tipo: true,
+        clase_ajuste: true,
+        cantidad: true,
+        costo_unitario: true,
+        motivo: true,
+        sucursal: { select: { nombre: true } },
+        producto: {
+          select: {
+            codigo: true,
+            nombre: true,
+            unidad_medida: { select: { abreviatura: true } },
+          },
+        },
+        usuario: { select: { persona: { select: { nombres: true, apellidos: true } } } },
+        turno: { select: { numero: true } },
+      },
+      orderBy: [{ fecha: 'desc' }, { id: 'desc' }],
+      take: 5000,
     });
   }
 }

@@ -10,6 +10,7 @@ import {
   type PresetRangoReporte,
   type ReporteResumen,
 } from '@taco/shared';
+import { BloqueMermas } from '@/components/reportes/bloque-mermas';
 import { GraficoBarrasMetodos } from '@/components/reportes/grafico-barras-metodos';
 import { MapaCalorMesas } from '@/components/reportes/mapa-calor-mesas';
 import { TablaReporte } from '@/components/reportes/tabla-reporte';
@@ -193,14 +194,14 @@ export function PantallaReportes() {
             </Boton>
           </div>
         ) : consulta.data ? (
-          <CuerpoReporte datos={consulta.data} />
+          <CuerpoReporte datos={consulta.data} filtro={filtro} />
         ) : null}
       </div>
     </Marco>
   );
 }
 
-function CuerpoReporte({ datos }: { datos: ReporteResumen }) {
+function CuerpoReporte({ datos, filtro }: { datos: ReporteResumen; filtro: FiltroReportes }) {
   const vacioVentas = datos.ventas.totalBruto <= 0 && datos.ventas.cantidadCobros === 0;
 
   return (
@@ -373,6 +374,9 @@ function CuerpoReporte({ datos }: { datos: ReporteResumen }) {
           ]}
         />
       </section>
+
+      {/* Mermas del rango */}
+      <BloqueMermas mermas={datos.mermas} filtro={filtro} />
     </>
   );
 }

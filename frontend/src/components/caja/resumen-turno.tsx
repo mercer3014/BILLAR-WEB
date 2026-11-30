@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from 'react';
 import type { ClaseMovimientoCaja, MovimientoCajaDetalle, ResumenTurnoCaja } from '@taco/shared';
+import { TarjetaMermasTurno } from '@/components/mermas/tarjeta-mermas-turno';
 import { Boton } from '@/components/ui/boton';
 import { FilaDesplazable } from '@/components/ui/fila-desplazable';
 import { formatoConSigno, formatoDia, NOMBRE_CLASE } from '@/utils/caja-vista';
@@ -14,6 +15,8 @@ type FiltroMovimiento = 'TODOS' | 'INGRESO' | 'EGRESO' | 'SANGRIA';
 type Props = {
   turno: ResumenTurnoCaja;
   puedeMover: boolean;
+  puedeMerma: boolean;
+  puedeVerMermas: boolean;
   puedeVerReporte: boolean;
   /** Su propio turno, o permiso para aprobar diferencias */
   puedeCerrar: boolean;
@@ -21,6 +24,7 @@ type Props = {
   /** La lista de pagos por verificar se muestra en otra parte de la pantalla */
   ocultarPendientes?: boolean;
   onMovimiento: (clase: ClaseMovimientoCaja) => void;
+  onMerma: () => void;
   onReporteX: () => void;
   onCerrar: () => void;
 };
@@ -28,11 +32,14 @@ type Props = {
 export function ResumenTurno({
   turno,
   puedeMover,
+  puedeMerma,
+  puedeVerMermas,
   puedeVerReporte,
   puedeCerrar,
   cargandoReporte,
   ocultarPendientes,
   onMovimiento,
+  onMerma,
   onReporteX,
   onCerrar,
 }: Props) {
@@ -70,6 +77,11 @@ export function ResumenTurno({
                 Egreso
               </Boton>
             </>
+          ) : null}
+          {puedeMerma ? (
+            <Boton className="!px-3.5" onClick={onMerma}>
+              Merma
+            </Boton>
           ) : null}
           {puedeVerReporte ? (
             <Boton className="!px-3.5" onClick={onReporteX} disabled={cargandoReporte} aria-busy={cargandoReporte}>
@@ -186,6 +198,8 @@ export function ResumenTurno({
         </div>
 
         <div className="flex min-w-0 flex-col gap-3 lg:col-span-5">
+          {puedeVerMermas ? <TarjetaMermasTurno turnoId={turno.id} habilitado={puedeVerMermas} /> : null}
+
           {turno.pendientes.length > 0 && !ocultarPendientes ? (
             <Seccion titulo="Por verificar (QR, tarjeta, transferencia)">
               <ul className="divide-y divide-[var(--lin)]">

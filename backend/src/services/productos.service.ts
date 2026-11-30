@@ -1,11 +1,14 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
+  CLASES_MERMA,
+  ETIQUETA_CLASE_MERMA,
   recetaTieneCiclo,
   type ActualizarProducto,
   type AlertaStock,
   type BuscarFichas,
   type BuscarProductos,
   type CategoriaProductoApi,
+  type ClaseMerma,
   type CrearProducto,
   type FichaProducto,
   type GuardarCategoria,
@@ -88,7 +91,7 @@ export class ProductosService {
       cantidad: Number(f.cantidad),
       costoUnitario: Number(f.costo_unitario),
       saldoResultante: Number(f.saldo_resultante),
-      motivo: f.motivo,
+      motivo: motivoKardex(f.clase_ajuste, f.motivo),
     }));
   }
 
@@ -363,6 +366,16 @@ function vacio(valor: string | null | undefined): string | null {
   if (valor == null) return null;
   const texto = valor.trim();
   return texto.length > 0 ? texto : null;
+}
+
+const CLASES_MERMA_SET = new Set<string>(CLASES_MERMA);
+
+function motivoKardex(claseAjuste: string | null | undefined, motivo: string | null): string | null {
+  if (!claseAjuste || !CLASES_MERMA_SET.has(claseAjuste)) return motivo;
+  const etiqueta = ETIQUETA_CLASE_MERMA[claseAjuste as ClaseMerma];
+  if (!motivo) return etiqueta;
+  if (motivo.toLocaleLowerCase('es').startsWith(etiqueta.toLocaleLowerCase('es'))) return motivo;
+  return `${etiqueta} · ${motivo}`;
 }
 
 function codigoDuplicado(): never {

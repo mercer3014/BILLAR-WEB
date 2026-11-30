@@ -6,7 +6,8 @@ import { fijarSaldoTx, leerProductoBloqueado, movimientoTx, type ProductoBloquea
 export interface OperacionesInventario {
   bloquearProducto(id: string): Promise<ProductoBloqueado | null>;
   fijarSaldo(id: string, stock: Prisma.Decimal, costo: Prisma.Decimal): Promise<void>;
-  movimiento(datos: Parameters<typeof movimientoTx>[2]): Promise<void>;
+  movimiento(datos: Parameters<typeof movimientoTx>[2]): Promise<{ id: string }>;
+  turnoAbierto(usuarioId: string): Promise<{ id: string } | null>;
   bloquearNumeroConteo(): Promise<void>;
   siguienteNumeroConteo(): Promise<number>;
   crearConteo(datos: { numero: number; observacion: string | null; usuarioId: string; fecha: Date }): Promise<{ id: string }>;
@@ -39,6 +40,19 @@ function operaciones(tx: Prisma.TransactionClient, sucursalId: string): Operacio
     },
     movimiento(datos) {
       return movimientoTx(tx, sucursalId, datos);
+    },
+    async turnoAbierto(usuarioId) {
+      const buscar = (cajeroId?: string) =>
+        tx.turnoCaja.findFirst({
+          where: {
+            sucursal_id: sucursalId,
+            estado: 'ABIERTO',
+            ...(cajeroId ? { cajero_id: cajeroId } : {}),
+          },
+          select: { id: true },
+          orderBy: { abierto_en: 'desc' },
+        });
+      return (await buscar(usuarioId)) ?? (await buscar());
     },
     async bloquearNumeroConteo() {
       await tx.$queryRaw`

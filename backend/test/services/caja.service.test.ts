@@ -156,6 +156,7 @@ function operaciones(base: Base): OperacionesCaja {
     pagosDelTurno: async (turnoId: string) => base.pagos.filter((p) => p.turno_id === turnoId),
     movimientosDelTurno: async (turnoId: string, cajaId: string) =>
       base.movimientos.filter((m) => m.turno_id === turnoId && m.caja_id === cajaId),
+    costoMermasDelTurno: async () => dec(0),
     cuentasAbiertasDelTurno: async (turnoId: string) => base.cuentasAbiertas.filter((c) => c.turno_id === turnoId),
     motivos: async () => [
       { id: HIELO, tipo: 'GASTO_MENOR', nombre: 'Hielo', monto_requiere_autorizacion: dec(80) },

@@ -17,6 +17,7 @@ import { CuentasModule } from './modules/cuentas.module.js';
 import { DatabaseModule } from './modules/database.module.js';
 import { DispositivosModule } from './modules/dispositivos.module.js';
 import { InventarioModule } from './modules/inventario.module.js';
+import { MermasModule } from './modules/mermas.module.js';
 import { MesasModule } from './modules/mesas.module.js';
 import { MetodosPagoModule } from './modules/metodos-pago.module.js';
 import { ProductosModule } from './modules/productos.module.js';
@@ -58,6 +59,7 @@ import { ZonasModule } from './modules/zonas.module.js';
     ArchivosModule,
     ProductosModule,
     InventarioModule,
+    MermasModule,
     ComprasModule,
     ProveedoresModule,
     MetodosPagoModule,

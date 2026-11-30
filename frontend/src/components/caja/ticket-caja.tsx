@@ -32,6 +32,7 @@ export function TicketCaja({ reporte }: { reporte: ReporteCaja }) {
         <Linea titulo="Emitido" valor={formatoFechaHoraCorta(reporte.emitidoEn)} />
         <Linea titulo="Por" valor={reporte.emitidoPor} />
         <Linea titulo="Cuentas cobradas" valor={String(reporte.cantidadCobros)} />
+        <Linea titulo="Mermas (costo)" valor={formatoBs(reporte.mermasCosto)} />
         {reporte.cuentasAbiertas > 0 ? (
           <Linea titulo="Cuentas abiertas" valor={String(reporte.cuentasAbiertas)} />
         ) : null}

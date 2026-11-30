@@ -120,8 +120,8 @@ function operaciones(tx: Prisma.TransactionClient, sucursalId: string): Operacio
     fijarSaldo(id, stock, costo) {
       return fijarSaldoTx(tx, sucursalId, id, stock, costo);
     },
-    movimiento(datos) {
-      return movimientoTx(tx, sucursalId, datos);
+    async movimiento(datos) {
+      await movimientoTx(tx, sucursalId, datos);
     },
     buscarProveedor(id) {
       return tx.proveedor.findFirst({

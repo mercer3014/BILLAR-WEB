@@ -1140,11 +1140,12 @@ model TurnoCaja {
   cerrado_por     Usuario?         @relation("turno_cerrado_por", fields: [cerrado_por_id], references: [id])
   turno_anterior  TurnoCaja?       @relation("relevo_turno", fields: [turno_anterior_id], references: [id])
   turno_siguiente TurnoCaja?       @relation("relevo_turno")
-  conteos         ConteoCaja[]
-  arqueos         Arqueo[]
-  movimientos     MovimientoCaja[]
-  pagos           Pago[]
-  cuentas         Cuenta[]
+  conteos                ConteoCaja[]
+  arqueos                Arqueo[]
+  movimientos            MovimientoCaja[]
+  pagos                  Pago[]
+  cuentas                Cuenta[]
+  movimientos_inventario MovimientoInventario[]
 
   @@unique([sucursal_id, numero])
   @@index([caja_id, estado])
@@ -1789,7 +1790,10 @@ model MovimientoInventario {
   sucursal_id      String                   @db.Uuid
   producto_id      String                   @db.Uuid
   lote_id          String?                  @db.Uuid
+  turno_id         String?                  @db.Uuid
   tipo             TipoMovimientoInventario
+  /// Clase consultable para ajustes y mermas (ROTURA, CORTESIA, CONSUMO_PERSONAL, VENCIDO, OTRA, etc.)
+  clase_ajuste     String?                  @db.VarChar(30)
   /// Positivo entra, negativo sale (en unidad base)
   cantidad         Decimal                  @db.Decimal(12, 3)
   costo_unitario   Decimal                  @db.Decimal(12, 4)
@@ -1800,13 +1804,16 @@ model MovimientoInventario {
   usuario_id       String                   @db.Uuid
   fecha            DateTime                 @default(now()) @db.Timestamptz(6)
 
-  sucursal Sucursal @relation(fields: [sucursal_id], references: [id])
-  producto Producto @relation(fields: [producto_id], references: [id])
-  lote     Lote?    @relation(fields: [lote_id], references: [id])
-  usuario  Usuario  @relation(fields: [usuario_id], references: [id])
+  sucursal Sucursal   @relation(fields: [sucursal_id], references: [id])
+  producto Producto   @relation(fields: [producto_id], references: [id])
+  lote     Lote?      @relation(fields: [lote_id], references: [id])
+  turno    TurnoCaja? @relation(fields: [turno_id], references: [id])
+  usuario  Usuario    @relation(fields: [usuario_id], references: [id])
 
   @@index([producto_id, fecha])
   @@index([sucursal_id, fecha])
+  @@index([sucursal_id, turno_id])
+  @@index([sucursal_id, clase_ajuste, fecha])
   @@index([referencia_tipo, referencia_id])
   @@map("movimiento_inventario")
 }
