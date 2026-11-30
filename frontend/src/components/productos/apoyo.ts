@@ -1,4 +1,4 @@
-import type { ClaseAjuste, TipoMovimientoInventarioApi, TipoProductoApi } from '@taco/shared';
+import type { ClaseAjuste, FichaProducto, TipoMovimientoInventarioApi, TipoProductoApi } from '@taco/shared';
 
 export const CLASE_SELECT =
   'min-h-[44px] w-full border border-[var(--linf)] bg-[var(--bg)] px-3 text-[var(--txt)]';
@@ -49,6 +49,17 @@ export function normalizar(texto: string): string {
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase();
+}
+
+export function coincideProducto(producto: FichaProducto, busqueda: string, categoriaId = ''): boolean {
+  if (categoriaId && producto.categoria.id !== categoriaId) return false;
+  const q = normalizar(busqueda.trim());
+  if (!q) return true;
+  return (
+    normalizar(producto.nombre).includes(q) ||
+    normalizar(producto.codigo).includes(q) ||
+    normalizar(producto.codigoBarras ?? '').includes(q)
+  );
 }
 
 export function erroresZod(issues: { path: PropertyKey[]; message: string }[]): Record<string, string> {

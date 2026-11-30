@@ -34,7 +34,18 @@ export type NombreIcono =
   | 'grilla'
   | 'lista'
   | 'excel'
-  | 'cancelar';
+  | 'cancelar'
+  | 'ventas'
+  | 'inventario'
+  | 'compras'
+  | 'proveedores'
+  | 'usuarios'
+  | 'bitacora'
+  | 'dispositivos'
+  | 'panel-contraer'
+  | 'panel-expandir'
+  | 'menu-mas'
+  | 'cerrar';
 
 type PropsIcono = {
   nombre: NombreIcono;
@@ -294,6 +305,90 @@ export function Icono({
             <path d="M8 7v10M12 7v10M16 7v10M7 11h10" className="stroke-[#217346]" />
           </>
         );
+      case 'ventas':
+        return (
+          <>
+            <path d="M5 7h14l-1 14H6z" />
+            <path d="M9 7V5a3 3 0 0 1 6 0v2" />
+            <path className={a || 'stroke-[var(--neon)]'} d="M9 12h6M9 16h4" />
+          </>
+        );
+      case 'inventario':
+        return (
+          <>
+            <path d="M3 7l9-4 9 4v10l-9 4-9-4z" />
+            <path d="M3 7l9 4 9-4" />
+            <path className={a || 'stroke-[var(--neon)]'} d="M12 11v10" />
+          </>
+        );
+      case 'compras':
+        return (
+          <>
+            <path d="M2 6h13v10H2z" />
+            <path d="M15 10h4l3 3v3h-7z" />
+            <circle className={a || 'stroke-[var(--neon)]'} cx="6.5" cy="18.5" r="2" />
+            <circle className={a || 'stroke-[var(--neon)]'} cx="17.5" cy="18.5" r="2" />
+          </>
+        );
+      case 'proveedores':
+        return (
+          <>
+            <path d="M4 21V4h10v17" />
+            <path d="M14 9h6v12" />
+            <path d="M2 21h20" />
+            <path className={a || 'stroke-[var(--neon)]'} d="M7 8h4M7 12h4M7 16h4M17 13h.01M17 17h.01" />
+          </>
+        );
+      case 'usuarios':
+        return (
+          <>
+            <circle cx="9" cy="7" r="3.5" />
+            <path d="M2 21v-3.5l3-2.5h7" />
+            <path className={a || 'stroke-[var(--neon)]'} d="M17 11l4 1.5V16c0 2.5-1.7 4.2-4 5-2.3-.8-4-2.5-4-5v-3.5z" />
+          </>
+        );
+      case 'bitacora':
+        return (
+          <>
+            <path d="M5 3h14v18H5z" />
+            <path d="M8 8h8M8 12h8" />
+            <path className={a || 'stroke-[var(--neon)]'} d="M8 16h5" />
+          </>
+        );
+      case 'dispositivos':
+        return (
+          <>
+            <path d="M4 3h16v18H4z" />
+            <path d="M8 7h8" />
+            <path className={a || 'stroke-[var(--neon)]'} d="M11 18h2" />
+          </>
+        );
+      case 'panel-contraer':
+        return (
+          <>
+            <path d="M3 4h18v16H3z" />
+            <path d="M9 4v16" />
+            <path className={a} d="M16 9l-3 3 3 3" />
+          </>
+        );
+      case 'panel-expandir':
+        return (
+          <>
+            <path d="M3 4h18v16H3z" />
+            <path d="M9 4v16" />
+            <path className={a} d="M13 9l3 3-3 3" />
+          </>
+        );
+      case 'menu-mas':
+        return (
+          <>
+            <path d="M4 6h16" />
+            <path className={a} d="M4 12h16" />
+            <path d="M4 18h16" />
+          </>
+        );
+      case 'cerrar':
+        return <path d="M6 6l12 12M18 6L6 18" />;
       default:
         return null;
     }
