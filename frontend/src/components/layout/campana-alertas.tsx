@@ -79,10 +79,15 @@ export function CampanaAlertas() {
               <li key={alerta.id} className="border-b border-[var(--lin)] px-4 py-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className={alerta.gravedad === 'urgente' ? 'font-semibold text-[var(--peligro)]' : 'font-semibold'}>
+                    <p
+                      className={[
+                        'break-words',
+                        alerta.gravedad === 'urgente' ? 'font-semibold text-[var(--peligro)]' : 'font-semibold',
+                      ].join(' ')}
+                    >
                       {alerta.titulo}
                     </p>
-                    <p className="mt-1 text-sm text-[var(--sec)]">{alerta.detalle}</p>
+                    <p className="mt-1 break-words text-sm text-[var(--sec)]">{alerta.detalle}</p>
                     <p className="mt-1 text-xs text-[var(--sec)]">
                       {ahora ? tiempoRelativo(alerta.desde, ahora) : ''}
                       {alerta.monto != null ? ` · ${formatoBs(alerta.monto)}` : ''}
