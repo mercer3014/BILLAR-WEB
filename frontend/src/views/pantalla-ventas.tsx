@@ -146,6 +146,9 @@ export function PantallaVentas() {
         nota: ticket.nota.trim() || undefined,
         claveIdempotencia: clave,
       });
+      // Los productos ya están en la cuenta creada: el ticket se vacía ya, para que un segundo
+      // «Cobrar» (p. ej. tras un corte de red) no cree otra venta ni descuente stock dos veces.
+      vaciarTicket(setTicket);
       invalidar();
       void queryClient.invalidateQueries({ queryKey: CLAVE_VENTAS });
       setDialogo({ tipo: 'cobrar', cuentaId: detalle.id });
@@ -289,7 +292,7 @@ export function PantallaVentas() {
                 if (c.estado === 'ABIERTA') {
                   await avisar({
                     titulo: 'Venta en «Por cobrar»',
-                    mensaje: `La cuenta N.º ${c.numero} quedó abierta. Podés cobrarla desde aquí, la barra superior o Caja.`,
+                    mensaje: `La cuenta N.º ${c.numero} quedó abierta. Puedes cobrarla en «Ventas de hoy», la barra superior o Caja.`,
                   });
                 }
               } catch {

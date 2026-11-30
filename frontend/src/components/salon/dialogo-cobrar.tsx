@@ -167,7 +167,7 @@ export function DialogoCobrar({
       <Dialogo
         abierto
         extraAncho
-        titulo="Cobrar mesa"
+        titulo="Cobrar"
         mensaje={`Cobro · ${nombreMesa.toUpperCase()}`}
         onCerrar={() => {
           if (!enCurso.current) onCerrar();
