@@ -479,3 +479,13 @@
     transform: none;
   }
 }
+/* Barra de tiempo de los avisos que se cierran solos */
+@keyframes vaciar-barra-aviso {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+.barra-tiempo-aviso {
+  animation-name: vaciar-barra-aviso;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}

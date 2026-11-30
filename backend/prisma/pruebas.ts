@@ -77,6 +77,55 @@ const PROVEEDORES_PRUEBAS = [
     productos: [['P010', '85']] },
 ] as const;
 
+/** Descripción y código de barras de prueba por producto (solo se completan si están vacíos). */
+const EXTRA_PROD: Record<string, { descripcion: string; codigoBarras?: string }> = {
+  P001: { descripcion: 'Cerveza rubia nacional, botella retornable de 620 ml.', codigoBarras: '7771609000117' },
+  P002: { descripcion: 'Cerveza premium boliviana, botella de 620 ml.', codigoBarras: '7771609000216' },
+  P003: { descripcion: 'Gaseosa sabor cola, botella PET de 2 litros.', codigoBarras: '7751271000318' },
+  P004: { descripcion: 'Singani con gaseosa de lima limón y hielo, servido en vaso.' },
+  P005: { descripcion: 'Cigarrillo suelto. También se vende por cajetilla de 20.', codigoBarras: '7790040000519' },
+  P006: { descripcion: 'Papas fritas onduladas, bolsa personal de 28 g.', codigoBarras: '0041780000617' },
+  P007: { descripcion: 'Agua purificada sin gas, botella de 1,5 litros.', codigoBarras: '7771100000713' },
+  P008: { descripcion: 'Cerveza importada, botella de 355 ml. Se sirve con limón.', codigoBarras: '7501064100817' },
+  P009: { descripcion: 'Maní tostado con sal, bolsa de 100 g.', codigoBarras: '7771200000911' },
+  P010: { descripcion: 'Singani boliviano, botella de 1 litro para mesa.', codigoBarras: '7771300001017' },
+  P011: { descripcion: 'Gaseosa sabor cola en lata de 350 ml.', codigoBarras: '7751271001117' },
+  P012: { descripcion: 'Fernet con gaseosa cola y hielo, servido en vaso.' },
+  P013: { descripcion: 'Una Paceña 620 ml más una bolsa de papas fritas.' },
+};
+
+/** Datos de contacto de prueba para clientes (solo se completan si están vacíos). */
+const EXTRA_CLIENTE: Record<string, { correo?: string; tipo_documento?: 'CI' | 'NIT'; numero_documento?: string; notas?: string }> = {
+  'Diego Sánchez': { correo: 'diego.sanchez@correo.com', notas: 'Juega pool los viernes en la noche.' },
+  'Rolando M.': { correo: 'rolando.m@correo.com', tipo_documento: 'CI', numero_documento: '4587123', notas: 'Prefiere la mesa 3.' },
+  'Club Los Tigres': { correo: 'clublostigres@correo.com', tipo_documento: 'NIT', numero_documento: '402331025', notas: 'Grupo de 6 a 8 personas, reserva los sábados.' },
+  'Carla Mendoza': { correo: 'carla.mendoza@correo.com', tipo_documento: 'CI', numero_documento: '7812345', notas: 'Cliente frecuente de karaoke.' },
+  'Jorge Vaca': { correo: 'jorge.vaca@correo.com', notas: 'Paga con QR.' },
+  'Marcelo Rojas': { correo: 'marcelo.rojas@correo.com', tipo_documento: 'CI', numero_documento: '5123987', notas: 'Sin crédito: paga al contado.' },
+  'Ana Gutiérrez': { correo: 'ana.gutierrez@correo.com', tipo_documento: 'CI', numero_documento: '8456123', notas: 'Juega snooker entre semana.' },
+  'Liga Universitaria de Pool': { correo: 'liga.pool@correo.com', tipo_documento: 'NIT', numero_documento: '398765021', notas: 'Torneo interno el primer domingo del mes.' },
+  'Eventos Santa Cruz SRL': { correo: 'reservas@eventossc.com', notas: 'Alquila la sala privada para eventos de empresa.' },
+};
+
+/** Dirección y correo de prueba para proveedores (solo se completan si están vacíos). */
+const EXTRA_PROVEEDOR: Record<string, { direccion: string; correo: string }> = {
+  '1020304050': { direccion: 'Av. Cristo Redentor 4.º anillo, Santa Cruz', correo: 'pedidos@distpacena.com' },
+  '1007045021': { direccion: 'Parque Industrial Mz. 7, Santa Cruz', correo: 'preventa.norte@embol.com' },
+  '2034567018': { direccion: 'Mercado Mutualista, pasillo 12, Santa Cruz', correo: 'snacksoriente@correo.com' },
+  '3021987045': { direccion: 'Calle Sucre 345, centro, Santa Cruz', correo: 'ventas@labodega.com' },
+};
+
+/** Arma un `data` solo con los campos que hoy están vacíos en el registro. */
+function soloVacios<T extends Record<string, unknown>>(actual: Record<string, unknown>, nuevos: T): Partial<T> {
+  const data: Partial<T> = {};
+  for (const [k, v] of Object.entries(nuevos)) {
+    if (v !== undefined && (actual[k] === null || actual[k] === undefined || actual[k] === '')) {
+      (data as Record<string, unknown>)[k] = v;
+    }
+  }
+  return data;
+}
+
 type Tx = Prisma.TransactionClient;
 
 async function asegurarArchivo(tx: Tx, organizacionId: string, ruta: string, mime = 'image/webp') {
@@ -457,6 +506,12 @@ async function sembrarOrganizacion(): Promise<void> {
           });
         }
 
+        const extra = EXTRA_PROD[codigo];
+        if (extra) {
+          const data = soloVacios(p, { descripcion: extra.descripcion, codigo_barras: extra.codigoBarras });
+          if (Object.keys(data).length) p = await tx.producto.update({ where: { id: p.id }, data });
+        }
+
         productos[codigo] = { id: p.id, precio, costo, controla: !preparado, stock };
 
         if (!preparado) {
@@ -505,6 +560,11 @@ async function sembrarOrganizacion(): Promise<void> {
           },
         });
       }
+      {
+        const imgCombo = await asegurarArchivo(tx, org.id, '/demo/productos/combo-cerveza-papas.webp');
+        const data = soloVacios(combo, { imagen_id: imgCombo.id, descripcion: EXTRA_PROD.P013!.descripcion });
+        if (Object.keys(data).length) combo = await tx.producto.update({ where: { id: combo.id }, data });
+      }
       productos.P013 = { id: combo.id, precio: 25, costo: 18.75, controla: false, stock: 0 };
 
       await tx.componenteProducto.createMany({
@@ -531,6 +591,11 @@ async function sembrarOrganizacion(): Promise<void> {
             },
           });
         }
+        const extraProv = EXTRA_PROVEEDOR[pv.nit];
+        if (extraProv) {
+          const data = soloVacios(proveedor, extraProv);
+          if (Object.keys(data).length) await tx.proveedor.update({ where: { id: proveedor.id }, data });
+        }
         for (const [codigo, costo] of pv.productos) {
           const producto = productos[codigo];
           if (!producto) continue;
@@ -546,6 +611,16 @@ async function sembrarOrganizacion(): Promise<void> {
         const existe = await tx.cliente.findFirst({
           where: { sucursal_id: sucursal.id, nombre: c.nombre, telefono: c.telefono ?? null, eliminado_en: null },
         });
+        const extraCli = EXTRA_CLIENTE[c.nombre] ?? {};
+        if (existe) {
+          const data = soloVacios(existe, extraCli);
+          // El documento va en pareja: solo si faltan los dos
+          if (existe.numero_documento) {
+            delete data.tipo_documento;
+            delete data.numero_documento;
+          }
+          if (Object.keys(data).length) await tx.cliente.update({ where: { id: existe.id }, data });
+        }
         if (!existe) {
           await tx.cliente.create({
             data: {
@@ -557,6 +632,11 @@ async function sembrarOrganizacion(): Promise<void> {
               numero_documento: 'numero_documento' in c ? c.numero_documento : undefined,
               razon_social: 'razon_social' in c ? c.razon_social : undefined,
               limite_credito: c.limite_credito,
+              correo: extraCli.correo,
+              notas: extraCli.notas,
+              ...('numero_documento' in c
+                ? {}
+                : { tipo_documento: extraCli.tipo_documento, numero_documento: extraCli.numero_documento }),
             },
           });
         }

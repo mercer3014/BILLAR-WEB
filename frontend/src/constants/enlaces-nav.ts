@@ -127,13 +127,6 @@ export const enlacesOperacion: readonly EnlaceNav[] = [
     grupo: 'sistema',
     permisosAlguno: ['bitacora.ver'],
   },
-  {
-    href: '/sistema/dispositivos',
-    etiqueta: 'Dispositivos',
-    icono: 'dispositivos',
-    grupo: 'sistema',
-    permisosAlguno: ['dispositivos.gestionar'],
-  },
   // Configuración
   {
     href: '/ajustes',
