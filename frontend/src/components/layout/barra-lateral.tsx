@@ -165,7 +165,7 @@ export function BarraLateral() {
         </div>
 
         {/* Lista de grupos con scroll interno propio */}
-        <div className="sin-barra-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain py-2">
+        <div className="sin-barra-scroll relative min-h-0 flex-1 overflow-y-auto overscroll-contain py-2">
           {grupos.map((grupo, idx) => (
             <div key={grupo.id} role="group" aria-labelledby={`nav-grupo-${grupo.id}`}>
               {expandido ? (

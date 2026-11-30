@@ -105,12 +105,12 @@ export function PantallaIngreso() {
     <div className="relative isolate flex min-h-dvh flex-col overflow-hidden bg-[#0b1118] text-white">
       {/* Fondo: la foto del salón a pantalla completa */}
       <Image
-        src="/demo/fondos/ingreso.webp"
+        src="/demo/fondos/ingreso-mesa.webp"
         alt=""
         fill
         priority
         sizes="100vw"
-        className="-z-20 object-cover object-center"
+        className="-z-20 object-cover object-[50%_55%]"
       />
       <div
         className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_center,rgba(5,9,14,0.25)_0%,rgba(5,9,14,0.7)_100%)]"

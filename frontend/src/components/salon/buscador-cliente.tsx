@@ -41,7 +41,7 @@ export function BuscadorCliente({ elegido, onElegir, disabled }: Props) {
 
   return (
     <div className="flex flex-col gap-2">
-      <CampoTexto etiqueta="Buscar cliente" valor={texto} onCambio={setTexto} autoComplete="off" disabled={disabled} />
+      <CampoTexto etiqueta="Buscar cliente" buscador valor={texto} onCambio={setTexto} autoComplete="off" disabled={disabled} />
       {consulta.isError ? (
         <div className="flex flex-col items-start gap-2" role="alert">
           <p className="text-sm text-[var(--sec)]">{consulta.error.message}</p>
@@ -54,23 +54,28 @@ export function BuscadorCliente({ elegido, onElegir, disabled }: Props) {
       ) : consulta.data.length === 0 ? (
         <p className="text-sm text-[var(--sec)]">Ningún cliente coincide.</p>
       ) : (
-        <ul className="max-h-[28dvh] min-h-[88px] overflow-y-auto border border-[var(--lin)]" aria-label="Clientes">
+        <ul className="max-h-[7.5rem] overflow-y-auto border border-[var(--lin)]" aria-label="Clientes">
           {consulta.data.map((c) => (
             <li key={c.id} className="border-b border-[var(--lin)] last:border-b-0">
               <button
                 type="button"
                 disabled={disabled}
                 onClick={() => onElegir(c)}
-                className="flex min-h-11 w-full flex-col gap-0.5 px-3 py-2 text-left"
+                title={c.telefono ? `${c.nombre} · ${c.telefono}` : c.nombre}
+                className="flex min-h-10 w-full cursor-pointer items-center gap-2 px-3 py-1.5 text-left transition-colors hover:bg-[var(--ele)] disabled:cursor-not-allowed"
               >
-                <span className="text-sm font-semibold">
-                  {c.nombre}
-                  {c.telefono ? <span className="font-normal text-[var(--sec)]"> · {c.telefono}</span> : null}
-                </span>
-                <span className="text-xs text-[var(--sec)]">
+                <span className="min-w-0 flex-1 truncate text-sm font-semibold">{c.nombre}</span>
+                <span
+                  className={[
+                    'shrink-0 text-xs tabular-nums',
+                    c.saldoPendiente > 0 ? 'text-[var(--ocupada)]' : 'text-[var(--sec)]',
+                  ].join(' ')}
+                >
                   {c.limiteCredito > 0
-                    ? `Debe ${formatoBs(c.saldoPendiente)} · disponible ${formatoBs(c.disponible)}`
-                    : 'Sin crédito habilitado'}
+                    ? c.saldoPendiente > 0
+                      ? `Debe ${formatoBs(c.saldoPendiente)}`
+                      : `Disp. ${formatoBs(c.disponible)}`
+                    : 'Sin crédito'}
                 </span>
               </button>
             </li>

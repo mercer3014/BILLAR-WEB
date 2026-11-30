@@ -74,9 +74,9 @@ export function PantallaInventario() {
         <div className="h-64 bg-[var(--ele)]" aria-busy="true" aria-label="Cargando inventario" />
       ) : (
         <>
-          <div className="flex flex-wrap items-end gap-3">
+          <div className="flex flex-wrap items-center gap-2">
             <div className="min-w-0 flex-1 sm:min-w-[12rem]">
-              <CampoTexto etiqueta="Buscar" valor={busqueda} onCambio={setBusqueda} autoComplete="off" />
+              <CampoTexto etiqueta="Buscar producto" buscador valor={busqueda} onCambio={setBusqueda} autoComplete="off" />
             </div>
             <ExportarInventario
               visible={puedeStock}

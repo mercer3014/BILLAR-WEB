@@ -47,20 +47,20 @@ export function SeccionBitacora() {
   return (
     <MarcoAjustes titulo="Bitácora" descripcion="Historial de acciones en la sucursal (solo lectura).">
       <form
-        className="grid grid-cols-1 gap-2 border border-[var(--linf)] bg-[var(--sup)] p-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-[1fr_1fr_1fr_auto_auto_auto]"
+        className="flex flex-wrap items-center gap-2"
         onSubmit={(e) => {
           e.preventDefault();
           aplicarFiltros();
         }}
       >
-        <label className="flex min-w-0 flex-col gap-1 text-sm">
-          <span className="etiqueta texto-secundario">Usuario</span>
+        <label className="min-w-[10rem] flex-1 sm:max-w-[16rem]">
+          <span className="sr-only">Usuario</span>
           <select
-            className="min-h-[44px] w-full border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)]"
+            className="h-10 w-full cursor-pointer border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)] hover:border-[var(--txt)]"
             value={borrador.usuarioId}
             onChange={(e) => setBorrador((p) => ({ ...p, usuarioId: e.target.value }))}
           >
-            <option value="">Todos</option>
+            <option value="">Todos los usuarios</option>
             {(opciones.data?.usuarios ?? []).map((u) => (
               <option key={u.id} value={u.id}>
                 {u.nombre}
@@ -68,14 +68,14 @@ export function SeccionBitacora() {
             ))}
           </select>
         </label>
-        <label className="flex min-w-0 flex-col gap-1 text-sm">
-          <span className="etiqueta texto-secundario">Acción</span>
+        <label className="min-w-[10rem] flex-1 sm:max-w-[16rem]">
+          <span className="sr-only">Acción</span>
           <select
-            className="min-h-[44px] w-full border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)]"
+            className="h-10 w-full cursor-pointer border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)] hover:border-[var(--txt)]"
             value={borrador.accion}
             onChange={(e) => setBorrador((p) => ({ ...p, accion: e.target.value }))}
           >
-            <option value="">Todas</option>
+            <option value="">Todas las acciones</option>
             {(opciones.data?.acciones ?? []).map((a) => (
               <option key={a} value={a}>
                 {a}
@@ -83,14 +83,14 @@ export function SeccionBitacora() {
             ))}
           </select>
         </label>
-        <label className="flex min-w-0 flex-col gap-1 text-sm">
-          <span className="etiqueta texto-secundario">Entidad</span>
+        <label className="min-w-[10rem] flex-1 sm:max-w-[16rem]">
+          <span className="sr-only">Entidad</span>
           <select
-            className="min-h-[44px] w-full border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)]"
+            className="h-10 w-full cursor-pointer border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)] hover:border-[var(--txt)]"
             value={borrador.entidad}
             onChange={(e) => setBorrador((p) => ({ ...p, entidad: e.target.value }))}
           >
-            <option value="">Todas</option>
+            <option value="">Todas las entidades</option>
             {(opciones.data?.entidades ?? []).map((en) => (
               <option key={en} value={en}>
                 {en}
@@ -98,29 +98,30 @@ export function SeccionBitacora() {
             ))}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="etiqueta texto-secundario">Desde</span>
+        <label className="flex h-10 items-center border border-[var(--linf)] bg-[var(--bg)] text-sm hover:border-[var(--txt)]">
+          <span className="pl-2.5 text-xs font-semibold text-[var(--sec)]">Desde</span>
           <input
             type="date"
-            className="min-h-[44px] w-full border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)] xl:w-[9.5rem]"
+            className="h-full w-[8.75rem] border-0 bg-transparent px-2 text-sm text-[var(--txt)] outline-none"
             value={borrador.desde}
             onChange={(e) => setBorrador((p) => ({ ...p, desde: e.target.value }))}
           />
         </label>
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="etiqueta texto-secundario">Hasta</span>
+        <label className="flex h-10 items-center border border-[var(--linf)] bg-[var(--bg)] text-sm hover:border-[var(--txt)]">
+          <span className="pl-2.5 text-xs font-semibold text-[var(--sec)]">Hasta</span>
           <input
             type="date"
-            className="min-h-[44px] w-full border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)] xl:w-[9.5rem]"
+            className="h-full w-[8.75rem] border-0 bg-transparent px-2 text-sm text-[var(--txt)] outline-none"
             value={borrador.hasta}
             onChange={(e) => setBorrador((p) => ({ ...p, hasta: e.target.value }))}
           />
         </label>
-        <div className="flex flex-wrap items-end gap-2">
-          <Boton type="submit" variante="primario" className="w-full !px-4 xl:w-auto">
+        <div className="flex items-center gap-2">
+          <Boton type="submit" variante="primario" className="!min-h-10 !px-4">
             Buscar
           </Boton>
           <BotonExportarExcel
+            className="!min-h-10"
             onExportar={() =>
               descargarBitacoraExcel({
                 usuarioId: filtros.usuarioId,

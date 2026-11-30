@@ -129,11 +129,12 @@ export function PanelClientes({ puedeEditar, puedeCobrar, buscarSincronizado, on
       </dl>
 
       {/* Buscador, filtro rápido y alta en una fila */}
-      <div className="flex min-w-0 flex-wrap items-end justify-between gap-2">
-        <div className="flex min-w-0 max-w-full flex-wrap items-end gap-2">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
           <div className="w-full sm:w-64">
             <CampoTexto
               etiqueta="Buscar cliente"
+              buscador
               valor={busqueda}
               onCambio={setBusqueda}
               autoComplete="off"
