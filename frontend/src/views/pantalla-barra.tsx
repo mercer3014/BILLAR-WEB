@@ -115,7 +115,7 @@ export function PantallaBarra() {
   const vacio = pedidosVista.length === 0;
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-4 lg:px-6">
+    <div className="mx-auto flex min-w-0 w-full max-w-6xl flex-col gap-4 px-4 py-4 lg:px-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <FilaDesplazable etiqueta="Columnas de barra" className="lg:hidden">
           <button

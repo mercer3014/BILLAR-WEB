@@ -109,22 +109,23 @@ export function PanelClientes({ puedeEditar, puedeCobrar, buscarSincronizado, on
     <div className="flex min-w-0 flex-1 flex-col gap-3">
       {/* Indicadores compactos */}
       <dl className="grid grid-cols-3 gap-px border border-[var(--lin)] bg-[var(--lin)]">
-        <div className="bg-[var(--sup)] px-3 py-2">
+        <div className="min-w-0 bg-[var(--sup)] px-2 py-2 sm:px-3">
           <dt className="etiqueta text-[var(--sec)]">Clientes</dt>
-          <dd className="cifras-lg mt-0.5">{todosClientes.length}</dd>
+          <dd className="cifras-lg mt-0.5 truncate tabular-nums">{todosClientes.length}</dd>
         </div>
-        <div className="bg-[var(--sup)] px-3 py-2">
+        <div className="min-w-0 bg-[var(--sup)] px-2 py-2 sm:px-3">
           <dt className="etiqueta text-[var(--sec)]">Por cobrar</dt>
           <dd
-            className="cifras-lg mt-0.5"
+            className="cifras-sm mt-0.5 truncate tabular-nums sm:cifras-lg"
             style={totalPorCobrar > 0 ? { color: 'var(--excedida)' } : undefined}
+            title={formatoBs(totalPorCobrar)}
           >
             {formatoBs(totalPorCobrar)}
           </dd>
         </div>
-        <div className="bg-[var(--sup)] px-3 py-2">
+        <div className="min-w-0 bg-[var(--sup)] px-2 py-2 sm:px-3">
           <dt className="etiqueta text-[var(--sec)]">Con saldo</dt>
-          <dd className="cifras-lg mt-0.5">{cantidadConSaldo}</dd>
+          <dd className="cifras-lg mt-0.5 truncate tabular-nums">{cantidadConSaldo}</dd>
         </div>
       </dl>
 
@@ -411,17 +412,23 @@ function FichaClienteDetalle({
         ) : null}
 
         <dl className="grid grid-cols-3 gap-px border border-[var(--lin)] bg-[var(--lin)]">
-          <div className="bg-[var(--bg)] px-2.5 py-2">
+          <div className="min-w-0 bg-[var(--bg)] px-2 py-2 sm:px-2.5">
             <dt className="etiqueta text-[var(--sec)]">Saldo</dt>
-            <dd className="cifras-sm mt-0.5">{formatoBs(saldoTotal)}</dd>
+            <dd className="cifras-sm mt-0.5 truncate tabular-nums" title={formatoBs(saldoTotal)}>
+              {formatoBs(saldoTotal)}
+            </dd>
           </div>
-          <div className="bg-[var(--bg)] px-2.5 py-2">
+          <div className="min-w-0 bg-[var(--bg)] px-2 py-2 sm:px-2.5">
             <dt className="etiqueta text-[var(--sec)]">Límite</dt>
-            <dd className="cifras-sm mt-0.5">{formatoBs(cliente.limiteCredito)}</dd>
+            <dd className="cifras-sm mt-0.5 truncate tabular-nums" title={formatoBs(cliente.limiteCredito)}>
+              {formatoBs(cliente.limiteCredito)}
+            </dd>
           </div>
-          <div className="bg-[var(--bg)] px-2.5 py-2">
+          <div className="min-w-0 bg-[var(--bg)] px-2 py-2 sm:px-2.5">
             <dt className="etiqueta text-[var(--sec)]">Disponible</dt>
-            <dd className="cifras-sm mt-0.5">{formatoBs(disponible)}</dd>
+            <dd className="cifras-sm mt-0.5 truncate tabular-nums" title={formatoBs(disponible)}>
+              {formatoBs(disponible)}
+            </dd>
           </div>
         </dl>
 

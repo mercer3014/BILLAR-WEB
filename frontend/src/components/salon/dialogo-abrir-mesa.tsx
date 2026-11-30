@@ -144,7 +144,7 @@ export function DialogoAbrirMesa({ mesa, onCerrar, onCuentaCreada, alDevolverFoc
                     disabled={enviando}
                   />
                 </div>
-                <div className="grid grid-cols-4 gap-1.5 sm:col-span-12" role="group" aria-label="Minutos frecuentes">
+                <div className="grid grid-cols-2 gap-1.5 sm:col-span-12 sm:grid-cols-4" role="group" aria-label="Minutos frecuentes">
                   {MINUTOS_RAPIDOS.map((m) => (
                     <Opcion key={m} activa={Number(minutos) === m} onClick={() => setMinutos(String(m))}>
                       {m} min
