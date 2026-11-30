@@ -171,7 +171,7 @@ export function BarraInferior() {
                               className={[
                                 'relative flex min-h-[48px] items-center gap-3 border px-3 py-2 text-sm',
                                 activo
-                                  ? 'border-[var(--linf)] bg-[var(--ele)] font-semibold text-[var(--txt)] before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-[var(--neon)] before:content-[""]'
+                                  ? 'border-[var(--neon)] bg-[var(--neon)] font-semibold text-[var(--bg)] [&_svg_*]:!stroke-current'
                                   : 'border-transparent text-[var(--txt)] hover:bg-[var(--ele)]/60',
                               ].join(' ')}
                             >
