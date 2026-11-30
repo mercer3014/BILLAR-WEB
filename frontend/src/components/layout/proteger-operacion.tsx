@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useEffect, type ReactNode } from 'react';
 import { yo } from '@/services/auth.service';
+import { ErrorApiCliente } from '@/services/api';
 import { ProveedorSesion } from '@/components/providers/contexto-sesion';
 import { LayoutOperacion } from '@/components/layout/layout-operacion';
 import { enlacesOperacion } from '@/constants/enlaces-nav';
@@ -26,15 +27,19 @@ export function ProtegerOperacion({ children, pathname }: PropsProtegerOperacion
   const consulta = useQuery({
     queryKey: ['auth', 'yo'],
     queryFn: yo,
-    retry: false,
+    // Solo una sesión rechazada (401) saca al usuario. Un corte de red o un reinicio del
+    // servidor se reintenta sin perder la pantalla: el cajero no debe volver a iniciar sesión por eso.
+    retry: (intentos, error) => !sinSesion(error) && intentos < 30,
+    retryDelay: (intento) => Math.min(1000 * 2 ** intento, 5000),
     refetchOnWindowFocus: true,
   });
+  const sesionRechazada = consulta.isError && sinSesion(consulta.error);
 
   useEffect(() => {
-    if (consulta.isError) {
+    if (sesionRechazada) {
       router.replace('/ingreso');
     }
-  }, [consulta.isError, router]);
+  }, [sesionRechazada, router]);
 
   // Con la contraseña pendiente de cambiar, la API rechaza todo lo demás
   const debeCambiarClave = consulta.data?.usuario.debeCambiarClave === true;
@@ -50,8 +55,27 @@ export function ProtegerOperacion({ children, pathname }: PropsProtegerOperacion
     );
   }
 
-  if (consulta.isError || !consulta.data || debeCambiarClave) {
+  if (sesionRechazada || debeCambiarClave) {
     return null;
+  }
+
+  // Sin datos y con error de red: aviso y reintento, sin mandar a la pantalla de ingreso
+  if (!consulta.data) {
+    return (
+      <div
+        className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-[var(--bg)] px-6 text-center text-[var(--sec)]"
+        role="status"
+      >
+        <p>Sin conexión con el servidor. Reintentando…</p>
+        <button
+          type="button"
+          className="min-h-[44px] border border-[var(--linf)] px-4 text-sm font-semibold text-[var(--txt)] hover:bg-[var(--ele)]"
+          onClick={() => void consulta.refetch()}
+        >
+          Reintentar ahora
+        </button>
+      </div>
+    );
   }
 
   return (
@@ -64,4 +88,7 @@ export function ProtegerOperacion({ children, pathname }: PropsProtegerOperacion
       </LayoutOperacion>
     </ProveedorSesion>
   );
+}
+function sinSesion(error: unknown): boolean {
+  return error instanceof ErrorApiCliente && error.status === 401;
 }

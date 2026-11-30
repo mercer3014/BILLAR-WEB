@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { useCallback, useMemo, useRef, useState, type PointerEvent as PointerEventReact } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type { ProductoCatalogo } from '@taco/shared';
 import { Icono } from '@/components/ui/icono';
 import { formatoBs } from '@/utils/formato';
@@ -19,7 +19,6 @@ type Props = {
 };
 
 const IMAGEN_FALLBACK = '/demo/productos/papas-fritas.webp';
-const DEBOUNCE_MS = 250;
 
 export function CatalogoMesa({ productos, cantidades, onAgregar }: Props) {
   const [buscar, setBuscar] = useState('');
@@ -118,7 +117,6 @@ function TarjetaProducto({
   const [insigniaLocal, setInsigniaLocal] = useState(enCuenta);
   const [pop, setPop] = useState(false);
   const [destello, setDestello] = useState(false);
-  const ultimoToque = useRef<{ id: number; en: number } | null>(null);
 
   // Ajuste durante el render (patrón de React): cuando el servidor confirma otra cantidad,
   // la insignia vuelve a la real (también si bajó porque se quitó un ítem)
@@ -135,14 +133,9 @@ function TarjetaProducto({
     window.setTimeout(() => setDestello(false), 360);
   }, []);
 
-  const agregar = (ev: PointerEventReact | { key: string }) => {
+  // `click` llega una sola vez por toque real (y con Enter/Espacio): dos toques rápidos = 2 unidades
+  const agregar = () => {
     if (agotado) return;
-    if ('pointerId' in ev && typeof ev.pointerId === 'number') {
-      const ahora = Date.now();
-      const prev = ultimoToque.current;
-      if (prev && prev.id === ev.pointerId && ahora - prev.en < DEBOUNCE_MS) return;
-      ultimoToque.current = { id: ev.pointerId, en: ahora };
-    }
     setInsigniaLocal((n) => n + 1);
     dispararFeedback();
     onAgregar();
@@ -173,17 +166,8 @@ function TarjetaProducto({
           type="button"
           disabled={agotado}
           aria-label={etiqueta}
-          className="flex min-h-[44px] flex-1 flex-col text-left focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--pano)] disabled:cursor-not-allowed disabled:opacity-60"
-          onPointerUp={(e) => {
-            if (e.button !== 0) return;
-            agregar(e);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              agregar(e);
-            }
-          }}
+          className="flex min-h-[44px] flex-1 touch-manipulation flex-col text-left focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--pano)] disabled:cursor-not-allowed disabled:opacity-60"
+          onClick={agregar}
         >
           <div className="tarjeta-catalogo-foto relative h-[92px] overflow-hidden bg-[var(--ele)]">
             <Image src={src} alt="" fill sizes="(max-width:640px) 50vw, 25vw" className="object-cover" />
@@ -212,12 +196,10 @@ function TarjetaProducto({
             'disabled:cursor-not-allowed disabled:opacity-50',
           ].join(' ')}
           disabled={agotado}
-          aria-label={etiqueta}
-          onPointerUp={(e) => {
-            e.stopPropagation();
-            if (e.button !== 0) return;
-            agregar(e);
-          }}
+          // La tarjeta entera ya es el botón accesible: el + es solo un atajo visual, sin duplicar foco
+          tabIndex={-1}
+          aria-hidden
+          onClick={agregar}
         >
           <Icono nombre="mas" tamano={16} className="text-[var(--bg)]" />
         </button>

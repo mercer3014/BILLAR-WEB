@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import type { PartidaEnCurso } from '@taco/shared';
-import { sinTicReloj, suscribirTicReloj } from '@/hooks/reloj-tic-global';
+import { leerTicReloj, sinTicReloj, suscribirTicReloj } from '@/hooks/reloj-tic-global';
 import { instanteDeCalculo } from '@/utils/salon-vista';
 
 /**
@@ -11,7 +11,7 @@ import { instanteDeCalculo } from '@/utils/salon-vista';
  */
 export function useAhoraServidor(partida: PartidaEnCurso | null, desfaseMs: number): Date {
   const leer = useCallback(
-    () => (partida ? instanteDeCalculo(partida, Date.now() + desfaseMs) : 0),
+    () => (partida ? instanteDeCalculo(partida, leerTicReloj() + desfaseMs) : 0),
     [partida, desfaseMs],
   );
   const instante = useSyncExternalStore(partida ? suscribirTicReloj : sinTicReloj, leer, () => 0);
