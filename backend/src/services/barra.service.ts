@@ -146,7 +146,7 @@ function agruparPedidos(filas: ItemBarraFila[]): PedidoBarra[] {
 
 function etiquetaDestino(cuenta: ItemBarraFila['cuenta']): string {
   if (cuenta.mesa) return cuenta.mesa.nombre;
-  return `Mostrador ${cuenta.numero}`;
+  return `Mostrador N.º ${cuenta.numero}`;
 }
 
 function nombrePersona(persona: { nombres: string; apellidos: string | null }): string {
