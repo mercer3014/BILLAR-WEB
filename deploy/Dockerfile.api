@@ -1,0 +1,24 @@
+# API de TACO (NestJS) para el VPS ARM64. Se construye en el servidor con deploy/desplegar.sh.
+FROM node:24-bookworm-slim
+
+WORKDIR /app
+RUN corepack enable && corepack prepare pnpm@10.18.3 --activate
+
+# Dependencias primero (capa cacheable)
+COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+COPY shared/package.json shared/
+COPY backend/package.json backend/
+COPY frontend/package.json frontend/
+RUN pnpm install --frozen-lockfile --filter "@taco/backend..."
+
+COPY shared shared
+COPY backend backend
+RUN pnpm --filter @taco/shared build && pnpm --filter @taco/backend build
+
+ENV NODE_ENV=production
+WORKDIR /app/backend
+RUN mkdir -p /app/backend/subidas
+
+EXPOSE 3020
+# Las migraciones son idempotentes: se aplican en cada arranque antes de levantar la API.
+CMD ["sh", "-c", "npx prisma migrate deploy && node dist/main.js"]

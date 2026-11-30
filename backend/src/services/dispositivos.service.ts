@@ -52,6 +52,7 @@ export class DispositivosService {
       sameSite: 'lax',
       secure: esProduccion,
       path: '/',
+      ...dominioCookie(this.config.get<string>('COOKIE_DOMINIO')),
       maxAge: MS_COOKIE_DISPOSITIVO,
     };
   }
@@ -134,4 +135,8 @@ function mapearDispositivo(fila: DispositivoFila): DispositivoRespuesta {
     creadoEn: fila.creado_en.toISOString(),
     registradoPor: fila.registrado_por,
   };
+}
+
+function dominioCookie(dominio: string | undefined): { domain?: string } {
+  return dominio ? { domain: dominio } : {};
 }

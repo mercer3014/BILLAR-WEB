@@ -18,7 +18,8 @@ import { procesarImagen } from '../utils/procesar-imagen.js';
 import { urlArchivo } from '../utils/url-archivo.js';
 
 const MAX_BYTES = 5 * 1024 * 1024;
-const CACHE_UN_ANIO = 'public, max-age=31536000, immutable';
+// `private`: la foto exige sesión; ningún CDN intermedio (p. ej. el proxy de Vercel) debe guardarla
+const CACHE_UN_ANIO = 'private, max-age=31536000, immutable';
 
 const PERMISO_POR_USO: Record<UsoArchivo, string> = {
   producto: 'productos.editar',
