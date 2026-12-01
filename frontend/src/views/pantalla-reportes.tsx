@@ -33,6 +33,9 @@ const ETIQUETA_PRESET: Record<PresetRangoReporte, string> = {
   personalizado: 'Personalizado',
 };
 
+
+const ESTADO_ARQUEO: Record<string, string> = { CUADRA: 'Cuadra', FALTANTE: 'Faltante', SOBRANTE: 'Sobrante' };
+
 export function PantallaReportes() {
   const { usuario } = useSesion();
   const puedeVer =
@@ -283,7 +286,7 @@ function CuerpoReporte({ datos, filtro }: { datos: ReporteResumen; filtro: Filtr
               },
               {
                 id: 'fac',
-                titulo: 'Facturación',
+                titulo: 'Cobro por tiempo',
                 alinear: 'derecha',
                 valor: (m) => formatoBs(m.facturacion),
                 orden: (a, b) => a.facturacion - b.facturacion,
@@ -370,7 +373,7 @@ function CuerpoReporte({ datos, filtro }: { datos: ReporteResumen; filtro: Filtr
               valor: (t) => formatoBs(t.sangrias),
               orden: (a, b) => a.sangrias - b.sangrias,
             },
-            { id: 'arq', titulo: 'Arqueo', valor: (t) => t.estadoArqueo ?? '—' },
+            { id: 'arq', titulo: 'Arqueo', valor: (t) => ESTADO_ARQUEO[t.estadoArqueo ?? ''] ?? t.estadoArqueo ?? '—' },
           ]}
         />
       </section>
