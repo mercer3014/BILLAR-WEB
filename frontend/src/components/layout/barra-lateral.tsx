@@ -242,7 +242,7 @@ export function BarraLateral() {
                 href="/sucursales"
                 aria-label={`Sucursal ${nombreSucursal}. Cambiar sucursal`}
                 className={[
-                  'flex min-h-[44px] items-center gap-2.5 rounded-[var(--radio-chico)] bg-[var(--ele)] text-left transition-colors hover:bg-[color-mix(in_srgb,var(--neon)_14%,var(--ele))]',
+                  'flex min-h-[44px] items-center gap-2.5 rounded-[var(--radio-chico)] bg-[var(--ele)] text-left transition-colors hover:bg-[var(--lin)]',
                   expandido ? 'w-full px-3 py-2' : 'w-11 justify-center',
                 ].join(' ')}
               >

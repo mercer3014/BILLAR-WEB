@@ -174,7 +174,7 @@ export function PantallaSucursales() {
       {/* Barra superior del lobby: sin menú de operación porque todavía no se eligió sucursal */}
       <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-[var(--lin)] bg-[var(--sup)] px-4 py-2.5 sm:px-8">
         <div className="flex min-w-0 items-center gap-3">
-          <Insignia numero="8" color="#0b0b0b" tamano="md" />
+          <Insignia numero="8" color="#111110" tamano="md" />
           <div className="min-w-0 leading-tight">
             <p className="font-extrabold tracking-wide">TACO</p>
             <p className="truncate text-xs text-[var(--sec)]">Lobby de sucursales</p>
@@ -188,22 +188,23 @@ export function PantallaSucursales() {
 
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-6 sm:px-8 sm:py-8">
         {/* Bienvenida */}
-        <section className="flex flex-wrap items-center justify-between gap-4 rounded-[var(--radio-dialogo)] border border-[var(--lin)] bg-[var(--sup)] px-5 py-4 shadow-[0_1px_2px_rgba(0,0,0,0.06)]">
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded-[var(--radio-dialogo)] border border-[var(--lin)] bg-[var(--sup)] px-5 py-4 ">
           <div className="flex min-w-0 items-center gap-4">
             <span
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--neon)_14%,transparent)] text-lg font-extrabold text-[var(--neon)] ring-2 ring-[color-mix(in_srgb,var(--neon)_25%,transparent)]"
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[var(--radio-chico)] bg-[var(--txt)] text-lg font-bold text-[var(--bg)]"
               aria-hidden
             >
               {iniciales}
             </span>
             <div className="min-w-0">
               <h1 className="titulo-md truncate">Bienvenido, {nombre.split(/\s+/)[0]}</h1>
-              <span className="mt-1 inline-block rounded-full bg-[color-mix(in_srgb,var(--neon)_14%,transparent)] px-2.5 py-0.5 text-xs font-bold text-[var(--neon)]">
+              <span className="mt-1 inline-flex items-center gap-1.5 rounded-[var(--radio-chico)] border border-[var(--txt)] px-2 py-0.5 text-xs font-semibold">
+                <span className="h-1.5 w-1.5 bg-[var(--txt)]" aria-hidden />
                 {usuario.rol?.nombre ?? (esDueno ? 'Dueño' : 'Usuario')}
               </span>
             </div>
           </div>
-          <p className="text-sm italic text-[var(--sec)]">Selecciona la sucursal con la que deseas trabajar</p>
+          <p className="text-sm text-[var(--sec)]">Selecciona la sucursal con la que deseas trabajar</p>
         </section>
 
         {/* Buscador, contador, vista y alta */}
@@ -218,7 +219,7 @@ export function PantallaSucursales() {
               autoComplete="off"
             />
           </div>
-          <span className="rounded-full bg-[color-mix(in_srgb,var(--neon)_10%,transparent)] px-3.5 py-1.5 text-xs font-bold text-[var(--neon)]">
+          <span className="rounded-[var(--radio-chico)] border border-[var(--lin)] bg-[var(--sup)] px-3 py-1.5 font-[family-name:var(--fuente-cifras)] text-xs text-[var(--sec)]">
             {filtradas.length === filas.length
               ? `${filas.length} ${filas.length === 1 ? 'sucursal disponible' : 'sucursales disponibles'}`
               : `${filtradas.length} de ${filas.length} sucursales`}
@@ -351,7 +352,7 @@ function IconoSucursal({ grande = false }: { grande?: boolean }) {
   return (
     <span
       className={[
-        'flex shrink-0 items-center justify-center rounded-[var(--radio-dialogo)] bg-[color-mix(in_srgb,var(--neon)_12%,transparent)] text-[var(--neon)]',
+        'flex shrink-0 items-center justify-center rounded-[var(--radio-chico)] border border-[var(--linf)] text-[var(--txt)]',
         grande ? 'h-12 w-12' : 'h-10 w-10',
       ].join(' ')}
       aria-hidden
@@ -363,7 +364,7 @@ function IconoSucursal({ grande = false }: { grande?: boolean }) {
 
 function MarcaActual() {
   return (
-    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--neon)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--bg)]">
+    <span className="inline-flex shrink-0 items-center gap-1 rounded-[var(--radio-chico)] bg-[var(--txt)] px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--bg)]">
       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden>
         <path d="M20 6L9 17l-5-5" />
       </svg>
@@ -387,10 +388,9 @@ function FilaLista({ fila, actual, entrando, esDueno, onEntrar, onEditar, onDesa
   return (
     <article
       className={[
-        'group flex cursor-pointer flex-wrap items-center gap-3 rounded-[var(--radio-dialogo)] border bg-[var(--sup)] px-4 py-3 transition-[border-color,box-shadow] duration-150 sm:flex-nowrap',
-        actual
-          ? 'border-[var(--neon)] shadow-[0_2px_10px_color-mix(in_srgb,var(--neon)_18%,transparent)]'
-          : 'border-[var(--lin)] hover:border-[var(--linf)] hover:shadow-[0_2px_8px_rgba(0,0,0,0.08)]',
+        'group flex cursor-pointer flex-wrap items-center gap-3 rounded-[var(--radio-chico)] border border-l-[3px] bg-[var(--sup)] px-4 py-3 transition-colors duration-150 sm:flex-nowrap',
+        actual ? 'border-[var(--txt)]' : 'border-[var(--lin)] hover:border-[var(--linf)]',
+        r?.cajaAbierta ? '!border-l-[var(--neon)]' : '',
       ].join(' ')}
       onClick={onEntrar}
     >
@@ -402,10 +402,10 @@ function FilaLista({ fila, actual, entrando, esDueno, onEntrar, onEditar, onDesa
           {r ? (
             <>
               <span>
-                Hoy <strong className="tabular-nums text-[var(--txt)]">{formatoBs(r.ventasHoy)}</strong>
+                Hoy <strong className="font-[family-name:var(--fuente-cifras)] font-medium tabular-nums text-[var(--txt)]">{formatoBs(r.ventasHoy)}</strong>
               </span>
               <span>
-                Mesas <strong className="tabular-nums text-[var(--txt)]">{r.mesasEnUso}/{r.mesasTotal}</strong>
+                Mesas <strong className="font-[family-name:var(--fuente-cifras)] font-medium tabular-nums text-[var(--txt)]">{r.mesasEnUso}/{r.mesasTotal}</strong>
               </span>
               <EstadoCaja abierta={Boolean(r.cajaAbierta)} />
             </>
@@ -415,7 +415,7 @@ function FilaLista({ fila, actual, entrando, esDueno, onEntrar, onEditar, onDesa
       {actual ? <MarcaActual /> : null}
       {esDueno && r ? <AccionesDueno fila={fila} onEditar={onEditar} onDesactivar={onDesactivar} /> : null}
       <Boton
-        variante={actual ? 'acento' : 'primario'}
+        variante="primario"
         className="!min-h-10 !px-4 max-sm:w-full"
         disabled={entrando}
         aria-busy={entrando}
@@ -446,10 +446,9 @@ function TarjetaGrilla({ fila, actual, entrando, esDueno, onEntrar, onEditar, on
   return (
     <article
       className={[
-        'relative flex h-full cursor-pointer flex-col rounded-[var(--radio-dialogo)] border bg-[var(--sup)] p-5 transition-[border-color,box-shadow,transform] duration-150 hover:-translate-y-0.5',
-        actual
-          ? 'border-[var(--neon)] shadow-[0_4px_16px_color-mix(in_srgb,var(--neon)_20%,transparent)]'
-          : 'border-[var(--lin)] hover:border-[var(--linf)] hover:shadow-[0_4px_14px_rgba(0,0,0,0.1)]',
+        'relative flex h-full cursor-pointer flex-col rounded-[var(--radio-chico)] border border-t-[3px] bg-[var(--sup)] p-5 transition-colors duration-150',
+        actual ? 'border-[var(--txt)]' : 'border-[var(--lin)] hover:border-[var(--linf)]',
+        r ? (r.cajaAbierta ? '!border-t-[var(--neon)]' : '!border-t-[var(--linf)]') : '',
       ].join(' ')}
       onClick={onEntrar}
     >
@@ -462,11 +461,11 @@ function TarjetaGrilla({ fila, actual, entrando, esDueno, onEntrar, onEditar, on
       </div>
       <h2 className="mb-1 text-base font-bold leading-snug">{fila.nombre}</h2>
       {fila.direccion ? <p className="mb-3 truncate text-xs text-[var(--sec)]">{fila.direccion}</p> : <div className="mb-3" />}
-      <dl className="mb-4 grid grid-cols-2 gap-2">
+      <dl className="mb-4 grid grid-cols-2 gap-x-2 gap-y-3 border-t border-[var(--lin)] pt-3">
         {datos.map(([etq, val]) => (
           <div key={etq} className="min-w-0">
             <dt className="text-[10px] font-bold uppercase tracking-wider text-[var(--sec)]">{etq}</dt>
-            <dd className="truncate text-sm font-medium tabular-nums">{val}</dd>
+            <dd className="truncate font-[family-name:var(--fuente-cifras)] text-sm font-medium tabular-nums">{val}</dd>
           </div>
         ))}
       </dl>
@@ -476,7 +475,7 @@ function TarjetaGrilla({ fila, actual, entrando, esDueno, onEntrar, onEditar, on
         </p>
       ) : null}
       <Boton
-        variante={actual ? 'acento' : 'primario'}
+        variante="primario"
         className="mt-auto w-full"
         disabled={entrando}
         aria-busy={entrando}
@@ -495,7 +494,7 @@ function TarjetaGrilla({ fila, actual, entrando, esDueno, onEntrar, onEditar, on
 function EstadoCaja({ abierta, detalle = null }: { abierta: boolean; detalle?: string | null }) {
   return (
     <span className="inline-flex items-center gap-1.5">
-      <span className="h-2 w-2 rounded-full" style={{ backgroundColor: abierta ? 'var(--libre)' : 'var(--linf)' }} aria-hidden />
+      <span className="h-2 w-2" style={{ backgroundColor: abierta ? 'var(--libre)' : 'var(--linf)' }} aria-hidden />
       <span className={abierta ? 'font-semibold text-[var(--txt)]' : 'text-[var(--sec)]'}>
         Caja {abierta ? 'abierta' : 'cerrada'}
         {detalle ? ` · ${detalle}` : ''}

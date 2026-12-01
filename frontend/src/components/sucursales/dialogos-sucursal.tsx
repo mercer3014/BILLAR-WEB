@@ -147,7 +147,7 @@ export function AsistenteNuevaSucursal({
             <span
               className={[
                 'block h-1.5 rounded-full transition-colors duration-300',
-                i < indice || paso === 'lista' ? 'bg-[var(--neon)]' : i === indice ? 'bg-[color-mix(in_srgb,var(--neon)_55%,transparent)]' : 'bg-[var(--lin)]',
+                i < indice || paso === 'lista' ? 'bg-[var(--neon)]' : i === indice ? 'bg-[var(--linf)]' : 'bg-[var(--lin)]',
               ].join(' ')}
             />
             <span className="sr-only">{ETIQUETA_PASO[p]}</span>
@@ -239,7 +239,7 @@ export function AsistenteNuevaSucursal({
           </div>
         ) : (
           <div className="flex flex-col items-center gap-3 py-2 text-center">
-            <span className="aparecer-asistente flex h-14 w-14 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--libre)_16%,transparent)] text-[var(--libre)]">
+            <span className="aparecer-asistente flex h-14 w-14 items-center justify-center rounded-[var(--radio-chico)] bg-[var(--libre)] text-[var(--sup)]">
               <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <path d="M5 12.5l4.5 4.5L19 7.5" />
               </svg>
@@ -264,7 +264,7 @@ export function AsistenteNuevaSucursal({
 function EncabezadoPaso({ icono, titulo, subtitulo }: { icono: NombreIcono; titulo: string; subtitulo: ReactNode }) {
   return (
     <div className="mb-1 flex items-start gap-3">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radio-dialogo)] bg-[color-mix(in_srgb,var(--neon)_14%,transparent)] text-[var(--neon)]">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radio-chico)] border border-[var(--linf)] text-[var(--txt)]">
         <Icono nombre={icono} tamano={18} />
       </span>
       <div className="min-w-0">
