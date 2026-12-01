@@ -10,7 +10,7 @@ type PropsBoton = ButtonHTMLAttributes<HTMLButtonElement> & {
 
 const estilos: Record<VarianteBoton, string> = {
   // En botones sólidos el trazo de acento del ícono toma el color del texto (como .btn.prim .ic .a del prototipo)
-  primario: 'bg-[var(--txt)] text-[var(--bg)] font-semibold [&_svg_path]:stroke-current [&_svg_circle]:stroke-current',
+  primario: 'bg-[var(--accion)] text-[var(--sobre-accion)] font-semibold [&_svg_path]:stroke-current [&_svg_circle]:stroke-current',
   secundario: 'border border-[var(--linf)] text-[var(--txt)] font-semibold bg-transparent',
   fantasma: 'text-[var(--sec)] font-semibold bg-transparent',
   acento: 'bg-[var(--neon)] text-[var(--bg)] font-semibold [&_svg_path]:stroke-current [&_svg_circle]:stroke-current',
@@ -23,7 +23,7 @@ const interaccion =
 
 export function clasesBoton(variante: VarianteBoton = 'secundario', altoExtra = false, className = '') {
   const hover: Record<VarianteBoton, string> = {
-    primario: 'hover:opacity-90',
+    primario: 'hover:bg-[var(--accion-hover)]',
     secundario: 'hover:border-[var(--txt)] hover:bg-[var(--ele)]',
     fantasma: 'hover:bg-[var(--ele)] hover:text-[var(--txt)]',
     acento: 'hover:opacity-90',

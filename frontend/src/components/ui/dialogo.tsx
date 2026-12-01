@@ -76,8 +76,8 @@ function IconoVariante({ variante }: { variante: VarianteDialogo }) {
   const { color, etiqueta } = ESTILO_VARIANTE[variante];
   return (
     <span
-      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
-      style={{ backgroundColor: `color-mix(in srgb, ${color} 16%, transparent)`, color }}
+      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radio-chico)]"
+      style={{ backgroundColor: color, color: 'var(--sup)' }}
       role="img"
       aria-label={etiqueta}
     >

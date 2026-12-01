@@ -1,24 +1,21 @@
-import {
-  Atkinson_Hyperlegible_Next,
-  Bricolage_Grotesque,
-  Chivo_Mono,
-} from 'next/font/google';
+import { IBM_Plex_Mono, IBM_Plex_Sans } from 'next/font/google';
 
-export const fuenteTitulo = Bricolage_Grotesque({
+/* Paleta «Tinta de caja»: IBM Plex Sans para la interfaz y títulos, IBM Plex Mono para montos, códigos y mesas. */
+export const fuenteTitulo = IBM_Plex_Sans({
   subsets: ['latin'],
   display: 'swap',
   variable: '--fuente-titulo',
-  weight: ['200', '400', '600', '700', '800'],
+  weight: ['400', '600', '700'],
 });
 
-export const fuenteTexto = Atkinson_Hyperlegible_Next({
+export const fuenteTexto = IBM_Plex_Sans({
   subsets: ['latin'],
   display: 'swap',
   variable: '--fuente-texto',
-  weight: ['400', '700'],
+  weight: ['400', '500', '600', '700'],
 });
 
-export const fuenteCifras = Chivo_Mono({
+export const fuenteCifras = IBM_Plex_Mono({
   subsets: ['latin'],
   display: 'swap',
   variable: '--fuente-cifras',
