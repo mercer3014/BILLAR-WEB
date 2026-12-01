@@ -19,6 +19,12 @@ export interface RangoJornada {
   hasta: Date;
 }
 
+/**
+ * Cuentas que cuentan como venta: cobradas y fiadas (el fiado es venta a crédito: la mercadería
+ * ya salió). Las abiertas todavía no se venden y las anuladas nunca.
+ */
+const ESTADOS_VENDIDOS: ('COBRADA' | 'CREDITO')[] = ['COBRADA', 'CREDITO'];
+
 function whereJornada({ sucursalIds, desde, hasta }: RangoJornada): Prisma.JornadaWhereInput {
   return {
     sucursal_id: { in: sucursalIds },
@@ -81,7 +87,7 @@ export class ReportesModel {
       where: {
         estado: 'ACTIVO',
         sucursal_id: { in: r.sucursalIds },
-        cuenta: { estado: 'COBRADA', jornada: whereJornada(r) },
+        cuenta: { estado: { in: ESTADOS_VENDIDOS }, jornada: whereJornada(r) },
       },
       _sum: { subtotal: true },
     });
@@ -98,7 +104,7 @@ export class ReportesModel {
   async totalDescuentos(r: RangoJornada): Promise<Prisma.Decimal> {
     const rango = await this.db.descuento.aggregate({
       where: {
-        cuenta: { jornada: whereJornada(r) },
+        cuenta: { estado: { in: ESTADOS_VENDIDOS }, jornada: whereJornada(r) },
       },
       _sum: { monto: true },
     });
@@ -123,7 +129,7 @@ export class ReportesModel {
       where: {
         estado: { not: 'ANULADA' },
         sucursal_id: { in: r.sucursalIds },
-        cuenta: { jornada: whereJornada(r) },
+        cuenta: { estado: { in: ESTADOS_VENDIDOS }, jornada: whereJornada(r) },
       },
       select: {
         id: true,
@@ -151,7 +157,7 @@ export class ReportesModel {
         tipo: 'PRODUCTO',
         producto_id: { not: null },
         sucursal_id: { in: r.sucursalIds },
-        cuenta: { estado: 'COBRADA', jornada: whereJornada(r) },
+        cuenta: { estado: { in: ESTADOS_VENDIDOS }, jornada: whereJornada(r) },
       },
       select: {
         producto_id: true,

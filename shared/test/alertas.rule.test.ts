@@ -205,6 +205,21 @@ describe('hoy contra ayer a la misma hora en La Paz', () => {
     expect(resumen.consumo).toBe(80);
   });
 
+  it('un abono parcial reparte tiempo y consumo según lo cobrado, no por la cuenta entera', () => {
+    const resumen = resumirVentasMismaHora(
+      [{ cuentaId: 'a', sucursalId: SUC, fecha: '2026-11-29T16:00:00.000Z', monto: 10, estado: 'CONFIRMADO' }],
+      [
+        { cuentaId: 'a', sucursalId: SUC, tipo: 'TIEMPO', subtotal: 20 },
+        { cuentaId: 'a', sucursalId: SUC, tipo: 'PRODUCTO', subtotal: 30 },
+      ],
+      AHORA,
+      'America/La_Paz',
+    );
+    expect(resumen.ventasHoy).toBe(10);
+    expect(resumen.tiempo).toBe(4);
+    expect(resumen.consumo).toBe(6);
+  });
+
   it('sin ventas ayer no inventa un porcentaje', () => {
     const resumen = resumirVentasMismaHora(
       [{ cuentaId: 'a', sucursalId: SUC, fecha: '2026-11-29T16:00:00.000Z', monto: 40, estado: 'CONFIRMADO' }],

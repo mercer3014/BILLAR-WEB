@@ -330,7 +330,8 @@ export class ReportesService {
         fechaOperativa: t.jornada.fecha_operativa.toISOString().slice(0, 10),
         diferencia: arqueo ? Number(arqueo.diferencia) : null,
         sangrias: Number(sangrias),
-        estadoArqueo: arqueo ? (arqueo.dentro_tolerancia ? 'CUADRA' : 'CON_DIFERENCIA') : null,
+        // Lo que pasó en el conteo, esté o no dentro de la tolerancia (un faltante tolerado sigue siendo faltante)
+        estadoArqueo: arqueo ? estadoDeDiferencia(Number(arqueo.diferencia)) : null,
       };
     });
   }
@@ -408,4 +409,9 @@ function aPagoVentas(p: PagoReporteFila): PagoTurnoFila {
 export function verificarTotalesVentas(pagos: PagoReporteFila[], ventas: ReturnType<typeof agruparVentas>): boolean {
   const brutoPagos = pagos.reduce((s, p) => s.plus(p.monto), new Prisma.Decimal(0));
   return Math.abs(Number(brutoPagos) - totalVentasBruto(ventas)) < 0.01;
+}
+
+function estadoDeDiferencia(diferencia: number): 'CUADRA' | 'FALTANTE' | 'SOBRANTE' {
+  if (Math.abs(diferencia) < 0.005) return 'CUADRA';
+  return diferencia < 0 ? 'FALTANTE' : 'SOBRANTE';
 }

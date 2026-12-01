@@ -71,22 +71,26 @@ function variacion(hoy: number, ayer: number): { variacionPct: number | null; di
   return { variacionPct: pct, direccion: hoy > ayer ? 'sube' : 'baja' };
 }
 
-function sumarConfirmados(pagos: readonly PagoEnVentana[], inicio: Date, fin: Date): { total: number; cuentas: Set<string> } {
-  const cuentas = new Set<string>();
+function sumarConfirmados(
+  pagos: readonly PagoEnVentana[],
+  inicio: Date,
+  fin: Date,
+): { total: number; cuentas: Set<string>; porCuenta: Map<string, number> } {
+  const porCuenta = new Map<string, number>();
   let total = 0;
   for (const p of pagos) {
     if (p.estado !== 'CONFIRMADO') continue;
     if (!enVentana(p.fecha, inicio, fin)) continue;
     total += p.monto;
-    cuentas.add(p.cuentaId);
+    porCuenta.set(p.cuentaId, (porCuenta.get(p.cuentaId) ?? 0) + p.monto);
   }
-  return { total: redondearBs(total), cuentas };
+  return { total: redondearBs(total), cuentas: new Set(porCuenta.keys()), porCuenta };
 }
 
 /**
  * Ventas cobradas (pagos confirmados) de hoy frente a ayer cortado a la misma hora.
  * El ticket es el promedio por cuenta cobrada hoy. Tiempo y consumo salen de los ítems
- * de esas cuentas, una sola vez cada una. Lo pendiente no entra.
+ * de esas cuentas, en proporción a lo cobrado hoy de cada una. Lo pendiente no entra.
  */
 export function resumirVentasMismaHora(
   pagos: readonly PagoEnVentana[],
@@ -98,14 +102,22 @@ export function resumirVentasMismaHora(
   const hoy = sumarConfirmados(pagos, inicioHoy, finHoy);
   const ayer = sumarConfirmados(pagos, inicioAyer, finAyer);
 
+  // Tiempo y consumo en proporción a lo cobrado hoy de cada cuenta: un abono parcial o una
+  // cuenta fiada no cuenta entera, y los descuentos se reparten entre tiempo y consumo.
+  const brutoPorCuenta = new Map<string, number>();
+  for (const item of items) {
+    if (!hoy.porCuenta.has(item.cuentaId)) continue;
+    brutoPorCuenta.set(item.cuentaId, (brutoPorCuenta.get(item.cuentaId) ?? 0) + item.subtotal);
+  }
   let tiempo = 0;
   let consumo = 0;
-  const vistos = new Set<string>();
   for (const item of items) {
-    if (!hoy.cuentas.has(item.cuentaId) || vistos.has(`${item.cuentaId}:${item.tipo}`)) continue;
-    vistos.add(`${item.cuentaId}:${item.tipo}`);
-    if (item.tipo === 'TIEMPO') tiempo += item.subtotal;
-    else consumo += item.subtotal;
+    const cobrado = hoy.porCuenta.get(item.cuentaId);
+    const bruto = brutoPorCuenta.get(item.cuentaId) ?? 0;
+    if (cobrado === undefined || bruto <= 0) continue;
+    const parte = item.subtotal * Math.min(1, cobrado / bruto);
+    if (item.tipo === 'TIEMPO') tiempo += parte;
+    else consumo += parte;
   }
 
   const porSucursal = new Map<string, number>();

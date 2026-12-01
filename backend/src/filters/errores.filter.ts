@@ -66,6 +66,11 @@ export class FiltroErrores implements ExceptionFilter {
         res.status(estado).json(cuerpo);
         return;
       }
+      // ParseUUIDPipe: un id mal formado se explica en vez de un «Datos inválidos» genérico
+      if (estado === 400 && /uuid/i.test(JSON.stringify(cuerpo))) {
+        res.status(estado).json({ codigo: 'ID_INVALIDO', mensaje: 'El identificador no es válido.' } satisfies ErrorApi);
+        return;
+      }
       res.status(estado).json({ codigo: `HTTP_${estado}`, mensaje: mensajePorEstado(estado) } satisfies ErrorApi);
       return;
     }
