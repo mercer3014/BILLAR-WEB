@@ -30,7 +30,7 @@ export function PantallaIngreso() {
     try {
       await ingresar({ correo: correo.trim(), contrasena: clave });
       await queryClient.invalidateQueries({ queryKey: ['auth'] });
-      router.replace('/salon');
+      router.replace('/sucursales');
     } catch (err) {
       setClave('');
       const mensaje =

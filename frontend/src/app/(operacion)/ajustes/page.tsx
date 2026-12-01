@@ -7,6 +7,7 @@ export const metadata: Metadata = { title: 'Ajustes' };
 const REDIRECCION_SISTEMA: Record<string, string> = {
   usuarios: '/sistema/usuarios',
   bitacora: '/sistema/bitacora',
+  sucursales: '/sucursales',
 };
 
 type Props = {
