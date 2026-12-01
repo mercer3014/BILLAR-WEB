@@ -110,6 +110,9 @@ export function BarraLateral() {
 
   const grupos = useMemo(() => gruposVisiblesPara(usuario), [usuario]);
   const iniciales = inicialesUsuario(usuario.usuario.nombre);
+  const nombreSucursal = usuario.sucursal?.nombre ?? 'Sin sucursal';
+  const puedeCambiarSucursal =
+    usuario.usuario.esPropietario || usuario.sucursalesDisponibles.some((s) => s.id !== usuario.sucursal?.id);
 
   const cerrarSesion = async () => {
     if (!(await confirmarCerrarSesion())) return;
@@ -230,6 +233,30 @@ export function BarraLateral() {
             </div>
           ))}
         </div>
+
+        {/* Sucursal activa: vuelve al lobby para cambiar (como «Cambiar empresa» del sistema contable) */}
+        {puedeCambiarSucursal ? (
+          <div className={['shrink-0 border-t border-[var(--lin)]', expandido ? 'px-2 py-2' : 'flex justify-center py-2'].join(' ')}>
+            <TooltipLateral texto={`${nombreSucursal} · Cambiar sucursal`} activo={!expandido}>
+              <Link
+                href="/sucursales"
+                aria-label={`Sucursal ${nombreSucursal}. Cambiar sucursal`}
+                className={[
+                  'flex min-h-[44px] items-center gap-2.5 rounded-[var(--radio-chico)] bg-[var(--ele)] text-left transition-colors hover:bg-[color-mix(in_srgb,var(--neon)_14%,var(--ele))]',
+                  expandido ? 'w-full px-3 py-2' : 'w-11 justify-center',
+                ].join(' ')}
+              >
+                <Icono nombre="tienda" tamano={18} className="shrink-0" />
+                {expandido ? (
+                  <span className="min-w-0 flex-1 leading-tight">
+                    <span className="block truncate text-xs font-semibold text-[var(--txt)]">{nombreSucursal}</span>
+                    <span className="block text-[11px] text-[var(--sec)]">Cambiar sucursal</span>
+                  </span>
+                ) : null}
+              </Link>
+            </TooltipLateral>
+          </div>
+        ) : null}
 
         {/* Pie de sesión */}
         <div

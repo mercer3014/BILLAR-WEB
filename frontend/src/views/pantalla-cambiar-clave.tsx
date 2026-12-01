@@ -84,7 +84,7 @@ function Formulario({ sesion }: { sesion: UsuarioActual }) {
         mensaje: 'Usa la nueva desde ahora. Las sesiones abiertas en otros equipos se cerraron.',
       });
       queryClient.setQueryData(['auth', 'yo'], usuario);
-      router.replace('/salon');
+      router.replace('/sucursales');
     } catch (err) {
       setActual('');
       await avisar({ titulo: 'No se cambió', mensaje: err instanceof Error ? err.message : 'Intenta de nuevo.' });

@@ -12,9 +12,11 @@ import { tituloDesdeRuta } from '@/constants/enlaces-nav';
 type PropsProtegerOperacion = {
   children: ReactNode;
   pathname: string;
+  /** Pantallas fuera de la sucursal (lobby de sucursales): sesión sin el menú de operación. */
+  sinLayout?: boolean;
 };
 
-export function ProtegerOperacion({ children, pathname }: PropsProtegerOperacion) {
+export function ProtegerOperacion({ children, pathname, sinLayout = false }: PropsProtegerOperacion) {
   const router = useRouter();
   const consulta = useQuery({
     queryKey: ['auth', 'yo'],
@@ -72,12 +74,16 @@ export function ProtegerOperacion({ children, pathname }: PropsProtegerOperacion
 
   return (
     <ProveedorSesion usuario={consulta.data}>
-      <LayoutOperacion
-        titulo={tituloDesdeRuta(pathname)}
-        claveContenido={consulta.data.sucursal?.id ?? 'sin-sucursal'}
-      >
-        {children}
-      </LayoutOperacion>
+      {sinLayout ? (
+        children
+      ) : (
+        <LayoutOperacion
+          titulo={tituloDesdeRuta(pathname)}
+          claveContenido={consulta.data.sucursal?.id ?? 'sin-sucursal'}
+        >
+          {children}
+        </LayoutOperacion>
+      )}
     </ProveedorSesion>
   );
 }

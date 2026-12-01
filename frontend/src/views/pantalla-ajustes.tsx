@@ -4,7 +4,6 @@ import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { tienePermiso, type CodigoPermiso } from '@taco/shared';
 import { SeccionMesasZonas } from '@/components/ajustes/seccion-mesas-zonas';
 import { SeccionSucursal } from '@/components/ajustes/seccion-sucursal';
-import { SeccionSucursales } from '@/components/ajustes/seccion-sucursales';
 import { SeccionTarifas } from '@/components/ajustes/seccion-tarifas';
 import { SeccionTicket } from '@/components/ajustes/seccion-ticket';
 import { useSesion } from '@/components/providers/contexto-sesion';
@@ -12,7 +11,7 @@ import { FilaDesplazable } from '@/components/ui/fila-desplazable';
 import { Icono } from '@/components/ui/icono';
 import { useFlechasPestanas } from '@/hooks/use-pestanas-teclado';
 
-type IdSeccion = 'sucursal' | 'sucursales' | 'mesas' | 'tarifas' | 'ticket';
+type IdSeccion = 'sucursal' | 'mesas' | 'tarifas' | 'ticket';
 
 type SeccionAjustes = {
   id: IdSeccion;
@@ -37,13 +36,6 @@ export function PantallaAjustes() {
         descripcion: 'Datos y parámetros del local',
         visible: puede('sucursales.gestionar') && usuario.usuario.esPropietario,
         contenido: <SeccionSucursal />,
-      },
-      {
-        id: 'sucursales',
-        titulo: 'Sucursales',
-        descripcion: 'Locales de la organización',
-        visible: puede('sucursales.gestionar') && usuario.usuario.esPropietario,
-        contenido: <SeccionSucursales />,
       },
       {
         id: 'mesas',

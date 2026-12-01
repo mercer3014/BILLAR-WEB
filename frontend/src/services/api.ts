@@ -49,7 +49,17 @@ export async function api<T>(ruta: string, opciones: OpcionesApi = {}): Promise<
     body: body !== undefined ? JSON.stringify(body) : undefined,
   };
 
-  const respuesta = await fetch(`${baseUrl}${ruta}`, init);
+  let respuesta: Response;
+  try {
+    respuesta = await fetch(`${baseUrl}${ruta}`, init);
+  } catch (err) {
+    // Corte de red o servidor apagado: el navegador solo dice «Failed to fetch».
+    if (err instanceof DOMException && err.name === 'AbortError') throw err;
+    throw new ErrorApiCliente(0, {
+      codigo: 'SIN_CONEXION',
+      mensaje: 'No hay conexión con el servidor. Revisa tu internet e intenta de nuevo.',
+    });
+  }
 
   if (respuesta.status === 204) {
     if (!respuesta.ok) {

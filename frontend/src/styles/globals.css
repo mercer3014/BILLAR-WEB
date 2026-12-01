@@ -504,3 +504,9 @@
 @media (prefers-reduced-motion: reduce) {
   .paso-asistente, .aparecer-asistente { animation: none; }
 }
+
+/* Nada (por ejemplo, tooltips ocultos al borde) debe ensanchar la página: «clip» no rompe los sticky */
+html,
+body {
+  overflow-x: clip;
+}
