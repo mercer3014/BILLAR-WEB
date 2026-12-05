@@ -2,10 +2,10 @@ import type { EntradaCalculoTiempo, MesaSalon, PartidaEnCurso } from '@taco/shar
 import type { EstadoMesa } from '@/components/ui/chip';
 import type { NombreIcono } from '@/components/ui/icono';
 
-export type TipoMesaFiltro = 'todas' | 'pool' | 'cartas' | 'salas' | 'consumo';
+export type TipoMesaFiltro = 'todas' | 'pool' | 'consumo';
 
-const TIPOS_GRILLA = new Set(['pool', 'cartas']);
-const TIPOS_COMPACTA = new Set(['salas', 'consumo']);
+const TIPOS_GRILLA = new Set(['pool']);
+const TIPOS_COMPACTA = new Set(['consumo']);
 
 export function estadoMesaUi(estado: MesaSalon['estado']): EstadoMesa {
   switch (estado) {
@@ -28,17 +28,13 @@ export function estadoMesaUi(estado: MesaSalon['estado']): EstadoMesa {
 
 export function tipoFiltroDesdeMesa(mesa: MesaSalon): Exclude<TipoMesaFiltro, 'todas'> {
   const codigo = mesa.tipo.codigo.toUpperCase();
-  if (codigo === 'CARTAS') return 'cartas';
   if (codigo === 'CONSUMO') return 'consumo';
-  if (codigo === 'SALA' || codigo === 'KARAOKE') return 'salas';
   return 'pool';
 }
 
 export function iconoPorTipoFiltro(tipo: Exclude<TipoMesaFiltro, 'todas'>): NombreIcono {
   const mapa: Record<Exclude<TipoMesaFiltro, 'todas'>, NombreIcono> = {
     pool: 'pool',
-    cartas: 'cartas',
-    salas: 'salas',
     consumo: 'consumo',
   };
   return mapa[tipo];
@@ -82,10 +78,8 @@ export function numeroInsignia(mesa: MesaSalon): string {
 
 export function conteosPorTipoApi(mesas: MesaSalon[]) {
   const pool = mesas.filter((m) => tipoFiltroDesdeMesa(m) === 'pool').length;
-  const cartas = mesas.filter((m) => tipoFiltroDesdeMesa(m) === 'cartas').length;
-  const salas = mesas.filter((m) => tipoFiltroDesdeMesa(m) === 'salas').length;
   const consumo = mesas.filter((m) => tipoFiltroDesdeMesa(m) === 'consumo').length;
-  return { todas: mesas.length, pool, cartas, salas, consumo };
+  return { todas: mesas.length, pool, consumo };
 }
 
 export function conteosPorEstadoApi(mesas: MesaSalon[]) {
@@ -144,4 +138,9 @@ export function instanteDeCalculo(partida: PartidaEnCurso, ahoraMs: number): num
   // (useSyncExternalStore entra en bucle si el valor cambia en cada lectura.)
   const jugadoMs = ahoraMs - Date.parse(partida.iniciaEn) - pausadoMs;
   return ahoraMs - (jugadoMs % 60_000);
+}
+
+export function esMesaBillarApi(mesa: MesaSalon): boolean {
+  const codigo = mesa.tipo.codigo.toUpperCase();
+  return !['CARTAS', 'SALA', 'KARAOKE'].includes(codigo);
 }

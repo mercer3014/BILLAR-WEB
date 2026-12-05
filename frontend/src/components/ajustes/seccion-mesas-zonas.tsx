@@ -248,7 +248,7 @@ export function SeccionMesasZonas() {
           Mesas ({mesas.length})
         </h3>
         <ul className="divide-y divide-[var(--lin)]">
-          {mesas.map((m) => (
+          {mesas.filter((m) => ['POOL', 'SNOOKER', 'CARAMBOLA', 'CONSUMO'].includes(m.tipo_mesa.codigo)).map((m) => (
             <li key={m.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
               <Insignia numero={m.codigo} color={m.color_insignia} tamano="sm" />
               <div className="min-w-0 flex-1">
@@ -409,13 +409,13 @@ export function SeccionMesasZonas() {
             />
           </div>
           <label className="flex flex-col gap-0.5 text-sm sm:col-span-4">
-            <span className="etiqueta texto-secundario text-[10px] leading-tight">Tipo de mesa</span>
+            <span className="etiqueta texto-secundario text-xs leading-tight">Tipo de mesa</span>
             <select
               className={CLASE_CONTROL_COMPACTO}
               value={mesaNueva.tipoMesaId ?? ''}
               onChange={(e) => setMesaNueva((p) => ({ ...p, tipoMesaId: e.target.value }))}
             >
-              {(tiposQ.data ?? []).map((t) => (
+              {(tiposQ.data ?? []).filter((t) => ['POOL', 'SNOOKER', 'CARAMBOLA', 'CONSUMO'].includes(t.codigo)).map((t) => (
                 <option key={t.id} value={t.id}>
                   {t.nombre}
                 </option>
@@ -423,7 +423,7 @@ export function SeccionMesasZonas() {
             </select>
           </label>
           <label className="flex flex-col gap-0.5 text-sm sm:col-span-4">
-            <span className="etiqueta texto-secundario text-[10px] leading-tight">Zona</span>
+            <span className="etiqueta texto-secundario text-xs leading-tight">Zona</span>
             <select
               className={CLASE_CONTROL_COMPACTO}
               value={mesaNueva.zonaId ?? ''}
@@ -438,7 +438,7 @@ export function SeccionMesasZonas() {
             </select>
           </label>
           <label className="flex flex-col gap-0.5 text-sm sm:col-span-4">
-            <span className="etiqueta texto-secundario text-[10px] leading-tight">Tarifa</span>
+            <span className="etiqueta texto-secundario text-xs leading-tight">Tarifa</span>
             <select
               className={CLASE_CONTROL_COMPACTO}
               value={mesaNueva.tarifaId ?? ''}

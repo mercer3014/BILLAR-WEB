@@ -152,7 +152,7 @@ export function DialogoMovimiento({ clase, motivos, limite, onCerrar }: Props) {
 
         {opciones.length > 1 || (clase !== 'SANGRIA' && opciones.length > 0) ? (
           <fieldset className="flex flex-col gap-1 sm:col-span-12">
-            <legend className="etiqueta texto-secundario mb-0.5 text-[10px]">Motivo</legend>
+            <legend className="etiqueta texto-secundario mb-0.5 text-xs">Motivo</legend>
             <div className="flex flex-wrap gap-1.5">
               {opciones.map((m) => (
                 <button

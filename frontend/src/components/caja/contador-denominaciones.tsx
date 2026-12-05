@@ -30,7 +30,7 @@ export function ContadorDenominaciones({ denominaciones, cantidades, onCambio, d
         if (items.length === 0) return null;
         return (
           <fieldset key={grupo.tipo} className="flex min-w-0 flex-col gap-1.5">
-            <legend className="etiqueta texto-secundario mb-0.5 text-[10px]">{grupo.titulo}</legend>
+            <legend className="etiqueta texto-secundario mb-0.5 text-xs">{grupo.titulo}</legend>
             <div
               className={[
                 'grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3',

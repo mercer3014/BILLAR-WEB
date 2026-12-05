@@ -160,7 +160,10 @@ export function PantallaSalon() {
     [pausarOReanudar, router],
   );
 
-  const mesas = useMemo(() => consulta.data?.mesas ?? [], [consulta.data?.mesas]);
+  const mesas = useMemo(
+    () => (consulta.data?.mesas ?? []).filter((mesa) => !['CARTAS', 'SALA', 'KARAOKE'].includes(mesa.tipo.codigo.toUpperCase())),
+    [consulta.data?.mesas],
+  );
   const zonas = useMemo(() => ['todas', ...zonasDesdeMesas(mesas)], [mesas]);
   const conteosTipo = useMemo(() => conteosPorTipoApi(mesas), [mesas]);
   const conteosEstado = useMemo(() => conteosPorEstadoApi(mesas), [mesas]);
@@ -185,8 +188,8 @@ export function PantallaSalon() {
     });
   }, [mesas, tipoFiltro, zonaFiltro]);
 
-  const mostrarGrilla = tipoFiltro === 'todas' || tipoFiltro === 'pool' || tipoFiltro === 'cartas';
-  const mostrarCompactas = tipoFiltro === 'todas' || tipoFiltro === 'salas' || tipoFiltro === 'consumo';
+  const mostrarGrilla = tipoFiltro === 'todas' || tipoFiltro === 'pool';
+  const mostrarCompactas = tipoFiltro === 'todas' || tipoFiltro === 'consumo';
 
   const filtrosTipo: {
     id: TipoMesaFiltro;
@@ -194,9 +197,7 @@ export function PantallaSalon() {
     icono?: ReturnType<typeof iconoPorTipoFiltro>;
   }[] = [
     { id: 'todas', etiqueta: 'Todas' },
-    { id: 'pool', etiqueta: 'Pool', icono: iconoPorTipoFiltro('pool') },
-    { id: 'cartas', etiqueta: 'Cartas', icono: iconoPorTipoFiltro('cartas') },
-    { id: 'salas', etiqueta: 'Salas', icono: iconoPorTipoFiltro('salas') },
+    { id: 'pool', etiqueta: 'Billar', icono: iconoPorTipoFiltro('pool') },
     { id: 'consumo', etiqueta: 'Consumo', icono: iconoPorTipoFiltro('consumo') },
   ];
 
@@ -355,7 +356,7 @@ export function PantallaSalon() {
       {mostrarCompactas && mesasCompactasFiltradas.length > 0 ? (
         <section className="flex min-w-0 flex-col gap-3">
           <div className="flex min-w-0 items-center gap-3">
-            <h2 className="etiqueta shrink-0 text-[var(--sec)]">Salas y mesas de consumo</h2>
+            <h2 className="etiqueta shrink-0 text-[var(--sec)]">Mesas de consumo</h2>
             <div className="h-px min-w-0 flex-1 bg-[var(--lin)]" aria-hidden />
           </div>
           <div
@@ -371,6 +372,7 @@ export function PantallaSalon() {
                   permisos={permisos}
                   ocupado={pausando.has(mesa.id)}
                   onAccion={alAccionar}
+                  aria-label="Mesas de consumo"
                 />
               </div>
             ))}

@@ -167,7 +167,7 @@ export function DialogoCobrarFiado({ estadoCuenta, cuentaInicialId = null, onCer
     >
       <form id={ID_FORMULARIO} noValidate onSubmit={(e) => void enviar(e)} className="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
         <div className="flex flex-col gap-0.5 sm:col-span-7">
-          <label htmlFor={idSelectCuenta} className="etiqueta texto-secundario text-[10px] leading-tight">
+          <label htmlFor={idSelectCuenta} className="etiqueta texto-secundario text-xs leading-tight">
             Aplicar a
           </label>
           <select
@@ -187,7 +187,7 @@ export function DialogoCobrarFiado({ estadoCuenta, cuentaInicialId = null, onCer
         </div>
 
         <div className="flex flex-col gap-0.5 sm:col-span-5">
-          <label htmlFor={idSelectMetodo} className="etiqueta texto-secundario text-[10px] leading-tight">
+          <label htmlFor={idSelectMetodo} className="etiqueta texto-secundario text-xs leading-tight">
             Método de pago
           </label>
           <select

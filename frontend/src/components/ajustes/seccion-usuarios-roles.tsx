@@ -464,7 +464,7 @@ export function SeccionUsuariosRoles() {
                       </div>
                     </div>
                     <span
-                      className="min-w-0 max-w-[9rem] truncate border-2 px-1.5 py-0.5 text-[10px] font-bold tracking-[0.06em]"
+                      className="min-w-0 max-w-[9rem] truncate border-2 px-1.5 py-0.5 text-xs font-bold tracking-[0.06em]"
                       style={{ borderColor: badgeColor, color: badgeColor }}
                     >
                       {textoRol}
@@ -509,7 +509,7 @@ export function SeccionUsuariosRoles() {
                     </h3>
                     <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-[var(--sec)]">
                       <span
-                        className="border px-1.5 py-0.5 text-[10px] font-bold tracking-[0.06em]"
+                        className="border px-1.5 py-0.5 text-xs font-bold tracking-[0.06em]"
                         style={{
                           borderColor: colorBadgeRol(usuarioActivo),
                           color: colorBadgeRol(usuarioActivo),
@@ -712,7 +712,7 @@ export function SeccionUsuariosRoles() {
                         >
                           <div className="flex flex-col items-center gap-0.5">
                             <span className="text-xs font-bold text-[var(--txt)]">{r.nombre}</span>
-                            <span className="text-[11px] font-normal text-[var(--sec)]">
+                            <span className="text-xs font-normal text-[var(--sec)]">
                               {r.usuarios} {r.usuarios === 1 ? 'usuario' : 'usuarios'}
                             </span>
                             {!r.esSistema ? (
@@ -832,7 +832,7 @@ export function SeccionUsuariosRoles() {
             />
           </div>
           <label className="flex flex-col gap-0.5 text-sm sm:col-span-4">
-            <span className="etiqueta texto-secundario text-[10px] leading-tight">Rol en esta sucursal</span>
+            <span className="etiqueta texto-secundario text-xs leading-tight">Rol en esta sucursal</span>
             <select
               className={CLASE_CONTROL_COMPACTO}
               value={usuarioNuevo.rolId ?? ''}

@@ -156,7 +156,7 @@ export function DialogoMerma({ productoInicialId, onCerrar }: Props) {
         {/* Buscador y grilla compacta de productos (los más vendidos primero) */}
         <div className="flex flex-col gap-1.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="etiqueta texto-secundario text-[10px] leading-tight">
+            <span className="etiqueta texto-secundario text-xs leading-tight">
               Producto {productos.length > 0 ? '· más vendidos primero' : ''}
             </span>
             {seleccionado ? (
@@ -219,7 +219,7 @@ export function DialogoMerma({ productoInicialId, onCerrar }: Props) {
                     <MiniFotoMerma src={p.imagenUrl} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-xs font-semibold text-[var(--txt)]">{p.nombre}</span>
-                      <span className="block truncate text-[11px] text-[var(--sec)]">
+                      <span className="block truncate text-xs text-[var(--sec)]">
                         {agotado
                           ? 'Sin stock'
                           : `${formatoStock(p.stock)} ${p.unidadAbreviatura} · ${formatoBs(p.costo)}`}
@@ -240,7 +240,7 @@ export function DialogoMerma({ productoInicialId, onCerrar }: Props) {
 
         {/* Clase de merma: selección única con ícono */}
         <fieldset className="flex flex-col gap-1.5">
-          <legend className="etiqueta texto-secundario text-[10px] leading-tight">Motivo</legend>
+          <legend className="etiqueta texto-secundario text-xs leading-tight">Motivo</legend>
           <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-5" role="radiogroup" aria-label="Clase de merma">
             {CLASES_MERMA.map((c) => {
               const activa = clase === c;
@@ -270,7 +270,7 @@ export function DialogoMerma({ productoInicialId, onCerrar }: Props) {
         {/* Cantidad con − / + y Nota en una fila compacta */}
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-12 sm:items-start">
           <div className="flex flex-col gap-0.5 sm:col-span-5">
-            <span className="etiqueta texto-secundario text-[10px] leading-tight">Cantidad</span>
+            <span className="etiqueta texto-secundario text-xs leading-tight">Cantidad</span>
             <div className="flex items-stretch">
               <button
                 type="button"

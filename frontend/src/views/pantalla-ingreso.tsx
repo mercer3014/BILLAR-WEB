@@ -5,13 +5,13 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Boton } from '@/components/ui/boton';
-import { Insignia } from '@/components/ui/insignia';
 import { CampoClave, CampoCorreo } from '@/components/ui/campos';
 import { avisar } from '@/components/ui/dialogo';
 import { InterruptorTema } from '@/components/theme/interruptor-tema';
 import { ingresar } from '@/services/auth.service';
 import { ErrorApiCliente } from '@/services/api';
 import { textoPoliticaBloqueo } from '@/utils/texto-bloqueo';
+import { MarcaElJunte } from '@/components/ui/marca-el-junte';
 
 export function PantallaIngreso() {
   const router = useRouter();
@@ -53,15 +53,15 @@ export function PantallaIngreso() {
         className="-z-20 object-cover object-[50%_55%]"
       />
       <div
-        className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_center,rgba(5,9,14,0.25)_0%,rgba(5,9,14,0.7)_100%)]"
+        className="pointer-events-none absolute inset-0 -z-10 bg-[rgba(5,9,14,0.58)]"
         aria-hidden
       />
 
       <header className="flex items-center justify-between gap-4 px-5 py-4 sm:px-10 sm:py-6">
         <div className="flex items-center gap-3">
-          <Insignia numero="8" color="#0b0b0b" tamano="lg" />
+          <MarcaElJunte tamano="lg" />
           <div className="flex flex-col leading-none">
-            <span className="text-lg font-extrabold tracking-wide">TACO</span>
+            <span className="text-lg font-extrabold tracking-[0.18em]">TACO</span>
             <span className="mt-1 text-sm text-white/75">Billar El Junte</span>
           </div>
         </div>

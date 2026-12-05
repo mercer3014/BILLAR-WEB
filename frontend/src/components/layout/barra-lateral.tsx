@@ -5,7 +5,6 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { Tooltip } from 'radix-ui';
 import { useMemo, useSyncExternalStore, type ReactNode } from 'react';
-import { Insignia } from '@/components/ui/insignia';
 import { confirmarCerrarSesion } from '@/components/ui/dialogo';
 import { Icono } from '@/components/ui/icono';
 import { esRutaActiva, gruposVisiblesPara } from '@/constants/enlaces-nav';
@@ -13,6 +12,7 @@ import { useSesion } from '@/components/providers/contexto-sesion';
 import { useResumenBarras } from '@/hooks/use-resumen-barras';
 import { salir } from '@/services/auth.service';
 import { inicialesUsuario } from '@/utils/iniciales';
+import { MarcaElJunte } from '@/components/ui/marca-el-junte';
 
 const CLAVE_MODO_NAV = 'taco.nav.modo';
 type ModoBarra = 'expandido' | 'compacto';
@@ -152,8 +152,7 @@ export function BarraLateral() {
             ].join(' ')}
             aria-label="Ir al salón"
           >
-            <Insignia numero="8" color="#0b0b0b" tamano="md" />
-            <span className="etiqueta tracking-[0.2em]">TACO</span>
+            <MarcaElJunte />
           </Link>
 
           <TooltipLateral texto="Expandir menú" activo={!expandido}>
@@ -177,7 +176,7 @@ export function BarraLateral() {
                 <p
                   id={`nav-grupo-${grupo.id}`}
                   className={[
-                    'etiqueta px-4 pb-1 text-[11px] text-[var(--sec)]',
+                    'etiqueta px-4 pb-1 text-xs text-[var(--sec)]',
                     idx === 0 ? 'pt-1' : 'mt-2 border-t border-[var(--lin)] pt-3',
                   ].join(' ')}
                 >
@@ -216,7 +215,7 @@ export function BarraLateral() {
                           {esSalonConMesas ? (
                             <span
                               className={[
-                                'min-w-4 bg-[var(--ocupada)] px-1 text-center text-[10px] font-bold leading-4 text-[var(--bg)]',
+                                'min-w-4 bg-[var(--ocupada)] px-1 text-center text-xs font-bold leading-4 text-[var(--bg)]',
                                 expandido ? 'shrink-0' : 'absolute right-3 top-2',
                               ].join(' ')}
                             >
@@ -250,7 +249,7 @@ export function BarraLateral() {
                 {expandido ? (
                   <span className="min-w-0 flex-1 leading-tight">
                     <span className="block truncate text-xs font-semibold text-[var(--txt)]">{nombreSucursal}</span>
-                    <span className="block text-[11px] text-[var(--sec)]">Cambiar sucursal</span>
+                    <span className="block text-xs text-[var(--sec)]">Cambiar sucursal</span>
                   </span>
                 ) : null}
               </Link>
@@ -278,7 +277,7 @@ export function BarraLateral() {
               {expandido ? (
                 <div className="min-w-0">
                   <p className="truncate text-xs font-semibold text-[var(--txt)]">{usuario.usuario.nombre}</p>
-                  <p className="truncate text-[11px] text-[var(--sec)]">{usuario.rol?.nombre ?? 'Usuario'}</p>
+                  <p className="truncate text-xs text-[var(--sec)]">{usuario.rol?.nombre ?? 'Usuario'}</p>
                 </div>
               ) : null}
             </div>

@@ -14,9 +14,9 @@ import { BotonIcono } from '@/components/ui/boton-icono';
 import { CampoTexto } from '@/components/ui/campos';
 import { avisar, confirmar } from '@/components/ui/dialogo';
 import { Icono } from '@/components/ui/icono';
-import { Insignia } from '@/components/ui/insignia';
 import { desactivarSucursal, listarSucursales } from '@/services/sucursales.service';
 import { formatoBs } from '@/utils/formato';
+import { MarcaElJunte } from '@/components/ui/marca-el-junte';
 
 const CLAVE_LISTADO = ['sucursales', 'lobby'] as const;
 const CLAVE_VISTA = 'taco.vista-sucursales';
@@ -174,7 +174,7 @@ export function PantallaSucursales() {
       {/* Barra superior del lobby: sin menú de operación porque todavía no se eligió sucursal */}
       <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-[var(--lin)] bg-[var(--sup)] px-4 py-2.5 sm:px-8">
         <div className="flex min-w-0 items-center gap-3">
-          <Insignia numero="8" color="#111110" tamano="md" />
+          <MarcaElJunte tamano="md" />
           <div className="min-w-0 leading-tight">
             <p className="font-extrabold tracking-wide">TACO</p>
             <p className="truncate text-xs text-[var(--sec)]">Lobby de sucursales</p>
@@ -364,7 +364,7 @@ function IconoSucursal({ grande = false }: { grande?: boolean }) {
 
 function MarcaActual() {
   return (
-    <span className="inline-flex shrink-0 items-center gap-1 rounded-[var(--radio-chico)] bg-[var(--txt)] px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--bg)]">
+    <span className="inline-flex shrink-0 items-center gap-1 rounded-[var(--radio-chico)] bg-[var(--txt)] px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-[var(--bg)]">
       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden>
         <path d="M20 6L9 17l-5-5" />
       </svg>
@@ -464,7 +464,7 @@ function TarjetaGrilla({ fila, actual, entrando, esDueno, onEntrar, onEditar, on
       <dl className="mb-4 grid grid-cols-2 gap-x-2 gap-y-3 border-t border-[var(--lin)] pt-3">
         {datos.map(([etq, val]) => (
           <div key={etq} className="min-w-0">
-            <dt className="text-[10px] font-bold uppercase tracking-wider text-[var(--sec)]">{etq}</dt>
+            <dt className="text-xs font-bold uppercase tracking-wider text-[var(--sec)]">{etq}</dt>
             <dd className="truncate font-[family-name:var(--fuente-cifras)] text-sm font-medium tabular-nums">{val}</dd>
           </div>
         ))}

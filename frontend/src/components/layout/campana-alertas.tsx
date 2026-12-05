@@ -60,7 +60,7 @@ export function CampanaAlertas() {
         {cantidad > 0 ? (
           <span
             className={[
-              'absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center px-1 text-[10px] font-bold leading-none',
+              'absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center px-1 text-xs font-bold leading-none',
               hayUrgentes ? 'bg-[var(--peligro)] text-[var(--sobre-foto)]' : 'bg-[var(--ele)] text-[var(--sec)]',
               pulsa ? 'insignia-alerta' : '',
             ].join(' ')}

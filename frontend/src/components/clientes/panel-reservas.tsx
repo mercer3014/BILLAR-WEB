@@ -381,7 +381,7 @@ export function PanelReservas({ puedeVerClientes }: Props) {
                               {formatoHora(r.iniciaEn)}–{formatoHora(r.terminaEn)}
                             </span>
                             <span className="truncate font-semibold">{r.nombreContacto}</span>
-                            <span className="shrink-0 text-[11px] text-[var(--sec)]">{ESTILO_ESTADO[r.estado].texto}</span>
+                            <span className="shrink-0 text-xs text-[var(--sec)]">{ESTILO_ESTADO[r.estado].texto}</span>
                           </li>
                         ))}
                       </ul>

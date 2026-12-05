@@ -90,7 +90,7 @@ export function DialogoDescuento({ cuentaId, item, base, limite, onCerrar }: Pro
     >
       <form id={ID_FORMULARIO} noValidate onSubmit={(e) => void enviar(e)} className="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
         <div className="flex flex-col gap-0.5 sm:col-span-7">
-          <span className="etiqueta texto-secundario text-[10px] leading-tight">Tipo</span>
+          <span className="etiqueta texto-secundario text-xs leading-tight">Tipo</span>
           <div className="grid grid-cols-2 border border-[var(--linf)] bg-[var(--bg)]" role="group" aria-label="Tipo de descuento">
             {(
               [
