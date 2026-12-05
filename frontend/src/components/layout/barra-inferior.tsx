@@ -154,7 +154,7 @@ export function BarraInferior() {
                   <section key={grupo.id} aria-labelledby={`hoja-grupo-${grupo.id}`}>
                     <h2
                       id={`hoja-grupo-${grupo.id}`}
-                      className="etiqueta px-2 pb-1.5 text-[11px] text-[var(--sec)]"
+                      className="etiqueta px-2 pb-1.5 text-xs text-[var(--sec)]"
                     >
                       {grupo.etiqueta}
                     </h2>
@@ -178,7 +178,7 @@ export function BarraInferior() {
                               <Icono nombre={enlace.icono} tamano={20} accentuar={activo} />
                               <span className="min-w-0 flex-1 truncate">{enlace.etiqueta}</span>
                               {esSalonConMesas ? (
-                                <span className="min-w-5 bg-[var(--ocupada)] px-1 text-center text-[11px] font-bold leading-5 text-[var(--bg)]">
+                                <span className="min-w-5 bg-[var(--ocupada)] px-1 text-center text-xs font-bold leading-5 text-[var(--bg)]">
                                   {mesasEnUso}
                                   <span className="sr-only"> mesas en uso</span>
                                 </span>

@@ -107,7 +107,7 @@ export function DialogoTraspaso({ mesa, mesas, onCerrar, alDevolverFoco }: Props
               >
                 {m.nombre}
                 {m.estado === 'RESERVADA' && m.reserva ? (
-                  <span className="text-[11px] font-normal">Reservada {formatoHora(m.reserva.iniciaEn)}</span>
+                  <span className="text-xs font-normal">Reservada {formatoHora(m.reserva.iniciaEn)}</span>
                 ) : null}
               </button>
             ))}

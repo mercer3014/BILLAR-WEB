@@ -212,7 +212,7 @@ export function DialogoProducto({ ficha, categorias, unidades, productos, onCerr
           </div>
 
           <label htmlFor={idCategoria} className="flex flex-col gap-0.5 sm:col-span-4">
-            <span className="etiqueta texto-secundario text-[10px] leading-tight">Categoría</span>
+            <span className="etiqueta texto-secundario text-xs leading-tight">Categoría</span>
             <select
               id={idCategoria}
               className={CLASE_CONTROL_COMPACTO}
@@ -230,7 +230,7 @@ export function DialogoProducto({ ficha, categorias, unidades, productos, onCerr
             {errores.categoriaId ? <span className="text-xs text-[var(--ocupada)]">{errores.categoriaId}</span> : null}
           </label>
           <label htmlFor={idUnidad} className="flex flex-col gap-0.5 sm:col-span-4">
-            <span className="etiqueta texto-secundario text-[10px] leading-tight">Unidad</span>
+            <span className="etiqueta texto-secundario text-xs leading-tight">Unidad</span>
             <select
               id={idUnidad}
               className={CLASE_CONTROL_COMPACTO}
@@ -246,7 +246,7 @@ export function DialogoProducto({ ficha, categorias, unidades, productos, onCerr
             </select>
           </label>
           <label htmlFor={idTipo} className="flex flex-col gap-0.5 sm:col-span-4">
-            <span className="etiqueta texto-secundario text-[10px] leading-tight">Tipo</span>
+            <span className="etiqueta texto-secundario text-xs leading-tight">Tipo</span>
             <select
               id={idTipo}
               className={CLASE_CONTROL_COMPACTO}
@@ -270,7 +270,7 @@ export function DialogoProducto({ ficha, categorias, unidades, productos, onCerr
               className={`flex flex-col gap-0.5 ${ficha ? 'sm:col-span-3' : 'sm:col-span-4'}`}
               title="Con stock, el costo promedio solo cambia al registrar una compra."
             >
-              <span className="etiqueta texto-secundario text-[10px] leading-tight">Costo prom.</span>
+              <span className="etiqueta texto-secundario text-xs leading-tight">Costo prom.</span>
               <p className="cifras-sm flex min-h-[40px] items-center border border-[var(--lin)] bg-[var(--ele)] px-2.5 text-[var(--sec)] [@media(pointer:coarse)]:min-h-[44px]">
                 {formatoBs(ficha.costo)}
               </p>
@@ -290,7 +290,7 @@ export function DialogoProducto({ ficha, categorias, unidades, productos, onCerr
           </div>
           {ficha ? (
             <label className="flex flex-col gap-0.5 sm:col-span-3">
-              <span className="etiqueta texto-secundario text-[10px] leading-tight">Estado</span>
+              <span className="etiqueta texto-secundario text-xs leading-tight">Estado</span>
               <select
                 className={CLASE_CONTROL_COMPACTO}
                 value={estado}
@@ -330,7 +330,7 @@ export function DialogoProducto({ ficha, categorias, unidades, productos, onCerr
           {compuesto ? (
             <fieldset className="flex flex-col gap-2 border border-[var(--lin)] p-2.5 sm:col-span-12">
               <div className="flex items-center justify-between gap-2">
-                <legend className="etiqueta text-[10px] text-[var(--sec)]">Componentes ({componentes.length})</legend>
+                <legend className="etiqueta text-xs text-[var(--sec)]">Componentes ({componentes.length})</legend>
                 <Boton
                   variante="secundario"
                   className="!min-h-[34px] !px-2.5 text-xs [@media(pointer:coarse)]:!min-h-[44px]"

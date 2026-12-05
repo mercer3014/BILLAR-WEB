@@ -83,7 +83,7 @@ export function TarjetaMermasTurno({ turnoId, habilitado = true }: Props) {
                     <p className="truncate font-semibold text-[var(--txt)]">
                       {formatoStock(m.cantidad)} {m.unidadAbreviatura} · {m.productoNombre}
                     </p>
-                    <p className="break-words text-[11px] text-[var(--sec)]">
+                    <p className="break-words text-xs text-[var(--sec)]">
                       {formatoHora(m.fecha)} · {ETIQUETA_CLASE_MERMA[m.clase]} · {m.usuario}
                       {m.nota ? ` · ${m.nota}` : ''}
                     </p>

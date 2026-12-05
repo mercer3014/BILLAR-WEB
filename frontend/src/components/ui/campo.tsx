@@ -50,7 +50,7 @@ export function Campo({
         htmlFor={idCampo}
         className={[
           etiquetaOculta ? 'sr-only' : 'etiqueta texto-secundario',
-          esCompacto ? 'text-[10px] leading-tight' : '',
+          esCompacto ? 'text-xs leading-tight' : '',
         ].join(' ')}
       >
         {etiqueta}

@@ -95,8 +95,7 @@ async function main(): Promise<void> {
       });
       const tipos: Record<string, string> = {};
       for (const [codigo, nombre, cobra] of [
-        ['POOL', 'Pool', true], ['SNOOKER', 'Snooker', true], ['CARAMBOLA', 'Carambola', true], ['CARTAS', 'Cartas', true],
-        ['SALA', 'Sala privada', true], ['KARAOKE', 'Karaoke', true], ['CONSUMO', 'Consumo', false],
+        ['POOL', 'Pool', true], ['SNOOKER', 'Snooker', true], ['CARAMBOLA', 'Carambola', true], ['CONSUMO', 'Consumo', false],
       ] as const) {
         tipos[codigo] = (await tx.tipoMesa.create({ data: { organizacion_id: org.id, codigo, nombre, cobra_tiempo: cobra } })).id;
       }
@@ -191,9 +190,6 @@ async function main(): Promise<void> {
           Pool: await tarifa(sucursalId, 'Pool', 15, 20),
           'Pool VIP': await tarifa(sucursalId, 'Pool VIP', 25, 30),
           Snooker: await tarifa(sucursalId, 'Snooker', 20, 25),
-          Cartas: await tarifa(sucursalId, 'Cartas', 8, 10),
-          Karaoke: await tarifa(sucursalId, 'Karaoke', 30, 40),
-          'Sala privada': await tarifa(sucursalId, 'Sala privada', 50, 50, { paquete: 150, minutos: 180 }),
         };
         const mesas: Record<string, string> = {};
         for (const [i, d] of defs.entries()) {
@@ -229,16 +225,9 @@ async function main(): Promise<void> {
         { codigo: '6', nombre: 'Pool 6', desc: 'Pool 8 pies', tipo: 'POOL', zona: 'Zona B', tarifa: 'Pool', color: '#0F7A45', foto: 'pool-6' },
         { codigo: '7', nombre: 'Pool 7', desc: 'Pool 9 pies', tipo: 'POOL', zona: 'Zona B', tarifa: 'Pool', color: '#8B1E1E', foto: 'pool-7' },
         { codigo: '8', nombre: 'Snooker', desc: 'Snooker 12 pies', tipo: 'SNOOKER', zona: 'Zona C', tarifa: 'Snooker', color: '#0B0B0B', foto: 'snooker' },
-        { codigo: '9', nombre: 'Carambola', desc: 'Carambola', tipo: 'CARAMBOLA', zona: 'Zona C', tarifa: 'Snooker', color: '#F2B705', foto: 'carambola', estado: 'INACTIVA' },
-        { codigo: 'C1', nombre: 'Cartas 1', desc: 'Mesa de cartas', tipo: 'CARTAS', zona: 'Zona C', tarifa: 'Cartas', color: '#3A3A3C', foto: 'cartas-1' },
-        { codigo: 'C2', nombre: 'Cartas 2', desc: 'Mesa de cartas', tipo: 'CARTAS', zona: 'Zona C', tarifa: 'Cartas', color: '#3A3A3C', foto: 'cartas-2' },
-        { codigo: 'SP', nombre: 'Sala privada', desc: 'Paquete 3 h', tipo: 'SALA', zona: 'Salas', tarifa: 'Sala privada', color: '#3A3A3C', foto: 'sala-privada' },
-        { codigo: 'K', nombre: 'Karaoke', desc: 'Sala de karaoke', tipo: 'KARAOKE', zona: 'Salas', tarifa: 'Karaoke', color: '#3A3A3C', foto: 'karaoke' },
-        { codigo: 'M1', nombre: 'Consumo 1', desc: 'Solo consumo', tipo: 'CONSUMO', zona: 'Barra', tarifa: null, color: '#3A3A3C', foto: 'consumo-1' },
-        { codigo: 'M2', nombre: 'Consumo 2', desc: 'Solo consumo', tipo: 'CONSUMO', zona: 'Barra', tarifa: null, color: '#3A3A3C', foto: 'consumo-2' },
       ];
       const centro = await crearSucursalOperativa(cen, mesasCentro);
-      await crearSucursalOperativa(equ, mesasCentro.filter((m) => ['1', '2', '3', '4', '8', 'C1', 'M1'].includes(m.codigo)));
+      await crearSucursalOperativa(equ, mesasCentro.filter((m) => ['1', '2', '3', '4', '8', 'M1'].includes(m.codigo)));
       await crearSucursalOperativa(p3k, mesasCentro.filter((m) => ['1', '2', '5', '6', 'M1'].includes(m.codigo)));
 
       // ---- Productos (Centro)

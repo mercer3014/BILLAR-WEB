@@ -35,7 +35,7 @@ const CLASES_BOTON_FOTO = [
 ].join(' ');
 
 const CLASES_BOTON_ACCION_FOTO =
-  'flex h-9 min-h-9 flex-1 items-center justify-center gap-1.5 text-[13px] font-bold';
+  'flex h-9 min-h-9 flex-1 items-center justify-center gap-1.5 text-sm font-bold';
 
 const ESTADOS_CHIP = new Set<MesaSalon['estado']>([
   'EXCEDIDA',
@@ -185,7 +185,7 @@ export function TarjetaMesa({ mesa, ahora, ahoraMsVivo, destacada, permisos, ocu
         ) : null}
         {enUso ? (
           <div
-            className="absolute right-2.5 top-2.5 z-[1] flex items-center gap-1.5 bg-[rgba(0,0,0,0.7)] px-1.5 py-0.5 text-[10px] font-bold tracking-[0.08em]"
+            className="absolute right-2.5 top-2.5 z-[1] flex items-center gap-1.5 bg-[rgba(0,0,0,0.7)] px-1.5 py-0.5 text-xs font-bold tracking-[0.08em]"
             style={{ color: 'var(--c)' }}
           >
             <i className="h-[7px] w-[7px] rounded-full bg-[var(--c)] not-italic" aria-hidden />

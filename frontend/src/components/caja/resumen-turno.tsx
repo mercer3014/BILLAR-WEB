@@ -284,7 +284,7 @@ function Cifra({ titulo, valor, nota, acento }: { titulo: string; valor: string;
         <span className="cifras-lg break-words" style={acento ? { color: acento } : undefined}>
           {valor}
         </span>
-        {nota ? <span className="text-[11px] text-[var(--sec)]">{nota}</span> : null}
+        {nota ? <span className="text-xs text-[var(--sec)]">{nota}</span> : null}
       </dd>
     </div>
   );

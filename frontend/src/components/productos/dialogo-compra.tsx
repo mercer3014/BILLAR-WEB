@@ -119,7 +119,7 @@ export function DialogoCompra({ proveedores, productos, onCerrar }: PropsCompra)
       >
         <div className="grid min-w-0 grid-cols-1 gap-2.5 sm:grid-cols-6 lg:grid-cols-12 [&>*]:min-w-0">
           <label className="flex flex-col gap-0.5 sm:col-span-3 lg:col-span-4">
-            <span className="etiqueta texto-secundario text-[10px] leading-tight">Proveedor</span>
+            <span className="etiqueta texto-secundario text-xs leading-tight">Proveedor</span>
             <select
               className={CLASE_CONTROL_COMPACTO}
               value={proveedorId}
@@ -135,7 +135,7 @@ export function DialogoCompra({ proveedores, productos, onCerrar }: PropsCompra)
             {errores.proveedorId ? <span className="text-xs text-[var(--ocupada)]">{errores.proveedorId}</span> : null}
           </label>
           <label className="flex flex-col gap-0.5 sm:col-span-3 lg:col-span-2">
-            <span className="etiqueta texto-secundario text-[10px] leading-tight">Fecha</span>
+            <span className="etiqueta texto-secundario text-xs leading-tight">Fecha</span>
             <input
               className={CLASE_CONTROL_COMPACTO}
               type="date"
@@ -156,7 +156,7 @@ export function DialogoCompra({ proveedores, productos, onCerrar }: PropsCompra)
             />
           </div>
           <label className="flex flex-col gap-0.5 sm:col-span-2 lg:col-span-2">
-            <span className="etiqueta texto-secundario text-[10px] leading-tight">Condición</span>
+            <span className="etiqueta texto-secundario text-xs leading-tight">Condición</span>
             <select
               className={CLASE_CONTROL_COMPACTO}
               value={condicion}
@@ -174,7 +174,7 @@ export function DialogoCompra({ proveedores, productos, onCerrar }: PropsCompra)
 
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="etiqueta text-[10px] text-[var(--sec)]">Ítems ({filas.length})</span>
+            <span className="etiqueta text-xs text-[var(--sec)]">Ítems ({filas.length})</span>
             <Boton
               variante="secundario"
               className="!min-h-[34px] !px-3 text-xs [@media(pointer:coarse)]:!min-h-[44px]"
@@ -194,7 +194,7 @@ export function DialogoCompra({ proveedores, productos, onCerrar }: PropsCompra)
                   className="grid min-w-0 grid-cols-1 items-end gap-2 border border-[var(--lin)] bg-[var(--bg)]/40 p-2 sm:grid-cols-12 [&>*]:min-w-0"
                 >
                   <label className={`flex flex-col gap-0.5 ${tienePres ? 'sm:col-span-4' : 'sm:col-span-6'}`}>
-                    <span className="etiqueta texto-secundario text-[10px] leading-tight">Producto</span>
+                    <span className="etiqueta texto-secundario text-xs leading-tight">Producto</span>
                     <select
                       className={CLASE_CONTROL_COMPACTO}
                       aria-label="Producto"
@@ -211,7 +211,7 @@ export function DialogoCompra({ proveedores, productos, onCerrar }: PropsCompra)
                   </label>
                   {tienePres && producto ? (
                     <label className="flex flex-col gap-0.5 sm:col-span-3">
-                      <span className="etiqueta texto-secundario text-[10px] leading-tight">Presentación</span>
+                      <span className="etiqueta texto-secundario text-xs leading-tight">Presentación</span>
                       <select
                         className={CLASE_CONTROL_COMPACTO}
                         aria-label="Presentación"

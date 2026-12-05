@@ -93,7 +93,7 @@ function Metrica({
       <span className="etiqueta texto-secundario">{etiqueta}</span>
       <span
         className={[
-          'cifras-md min-w-0 break-words text-[17px]',
+          'cifras-md min-w-0 break-words text-lg',
           destacado ? 'texto-acento' : '',
           secundario ? 'text-[var(--sec)]' : '',
         ].join(' ')}

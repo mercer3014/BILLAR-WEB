@@ -120,7 +120,7 @@ export function SeccionTicket() {
               </div>
 
               <div className="flex flex-col gap-0.5 sm:col-span-4">
-                <span className="etiqueta texto-secundario text-[10px] leading-tight">Ancho de papel</span>
+                <span className="etiqueta texto-secundario text-xs leading-tight">Ancho de papel</span>
                 <div className="grid grid-cols-2 border border-[var(--linf)] bg-[var(--bg)]" role="group" aria-label="Ancho de papel">
                   {(
                     [
