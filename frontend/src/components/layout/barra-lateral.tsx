@@ -140,14 +140,14 @@ export function BarraLateral() {
           className={[
             'flex shrink-0 border-b border-[var(--lin)]',
             expandido
-              ? 'h-[64px] items-center justify-between px-3.5'
+              ? 'h-[var(--alto-barra)] items-center justify-between px-2.5'
               : 'flex-col items-center justify-center gap-1 py-2.5',
           ].join(' ')}
         >
           <Link
             href="/salon"
             className={[
-              'flex min-h-[44px] items-center gap-2.5 rounded-sm',
+              'flex items-center gap-2.5 rounded-sm',
               expandido ? 'px-1' : 'flex-col justify-center gap-0.5',
             ].join(' ')}
             aria-label="Ir al salón"
@@ -161,7 +161,7 @@ export function BarraLateral() {
               onClick={alternarModo}
               aria-label={expandido ? 'Contraer menú lateral' : 'Expandir menú lateral'}
               aria-expanded={expandido}
-              className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm text-[var(--sec)] hover:bg-[var(--ele)] hover:text-[var(--txt)]"
+              className="flex h-9 w-9 items-center justify-center rounded-sm text-[var(--sec)] hover:bg-[var(--ele)] hover:text-[var(--txt)] [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11"
             >
               <Icono nombre={expandido ? 'panel-contraer' : 'panel-expandir'} tamano={20} />
             </button>
@@ -203,7 +203,7 @@ export function BarraLateral() {
                           aria-current={activo ? 'page' : undefined}
                           aria-label={!expandido ? enlace.etiqueta : undefined}
                           className={[
-                            'relative flex min-h-[44px] items-center rounded-sm transition-colors duration-100',
+                            'relative flex min-h-[var(--control-h)] items-center rounded-sm transition-colors duration-100',
                             expandido ? 'gap-3 px-3 py-2 text-sm' : 'h-[48px] justify-center px-2',
                             activo
                               ? 'bg-[var(--neon)] font-semibold text-[var(--bg)] [&_svg_*]:!stroke-current'
@@ -241,7 +241,7 @@ export function BarraLateral() {
                 href="/sucursales"
                 aria-label={`Sucursal ${nombreSucursal}. Cambiar sucursal`}
                 className={[
-                  'flex min-h-[44px] items-center gap-2.5 rounded-sm bg-[var(--ele)] text-left transition-colors hover:bg-[var(--lin)]',
+                  'flex min-h-[var(--control-h)] items-center gap-2.5 rounded-sm bg-[var(--ele)] text-left transition-colors hover:bg-[var(--lin)]',
                   expandido ? 'w-full px-3 py-2' : 'w-11 justify-center',
                 ].join(' ')}
               >
@@ -286,7 +286,7 @@ export function BarraLateral() {
           <TooltipLateral texto="Salir" activo={!expandido}>
             <button
               type="button"
-              className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-sm text-[var(--sec)] hover:bg-[var(--ele)] hover:text-[var(--txt)]"
+              className="flex min-h-[var(--control-h)] min-w-[var(--control-h)] shrink-0 items-center justify-center rounded-sm text-[var(--sec)] hover:bg-[var(--ele)] hover:text-[var(--txt)]"
               aria-label="Salir"
               onClick={() => void cerrarSesion()}
             >

@@ -258,7 +258,7 @@ export function PantallaSalon() {
   }
 
   return conDialogos(
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-x-clip p-3 sm:p-4 lg:h-[calc(100dvh-64px)] lg:max-h-[calc(100dvh-64px)] lg:overflow-hidden">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-x-clip p-3 sm:p-4 lg:h-[calc(100dvh-var(--alto-barra))] lg:max-h-[calc(100dvh-var(--alto-barra))] lg:overflow-hidden">
       {sinConexionVivo ? (
         <p className="text-center text-xs text-[var(--sec)]" role="status">
           Sin conexión en vivo
@@ -284,7 +284,7 @@ export function PantallaSalon() {
                   key={f.id}
                   type="button"
                   className={[
-                    'flex min-h-[44px] items-center gap-2 border-l border-[var(--linf)] px-2.5 text-sm font-semibold first:border-l-0',
+                    'flex min-h-[var(--control-h)] items-center gap-2 border-l border-[var(--linf)] px-2.5 text-sm font-semibold first:border-l-0',
                     activo ? 'bg-[var(--txt)] text-[var(--bg)]' : '',
                   ].join(' ')}
                   onClick={() => setTipoFiltro(f.id)}
@@ -303,7 +303,7 @@ export function PantallaSalon() {
 
         <button
           type="button"
-          className="flex min-h-[44px] items-center gap-2 rounded-sm border border-[var(--linf)] px-3 text-sm font-semibold"
+          className="flex min-h-[var(--control-h)] items-center gap-2 rounded-sm border border-[var(--linf)] px-3 text-sm font-semibold"
           aria-label={`Zona: ${zonaFiltro === 'todas' ? 'todas' : zonaFiltro}`}
           onClick={() => {
             const idx = zonas.indexOf(zonaFiltro);

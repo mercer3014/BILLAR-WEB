@@ -63,7 +63,7 @@ export function BuscadorCliente({ elegido, onElegir, disabled }: Props) {
                 disabled={disabled}
                 onClick={() => onElegir(c)}
                 title={c.telefono ? `${c.nombre} · ${c.telefono}` : c.nombre}
-                className="flex min-h-[44px] w-full cursor-pointer items-center gap-2 px-3 py-1.5 text-left transition-colors hover:bg-[var(--ele)] disabled:cursor-not-allowed"
+                className="flex min-h-[var(--control-h)] w-full cursor-pointer items-center gap-2 px-3 py-1.5 text-left transition-colors hover:bg-[var(--ele)] disabled:cursor-not-allowed"
               >
                 <span className="min-w-0 flex-1 truncate text-sm font-semibold">{c.nombre}</span>
                 <span

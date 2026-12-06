@@ -103,7 +103,7 @@ export function InterruptorVistaCatalogo({
           aria-pressed={vista === 'grilla'}
           aria-label="Vista en grilla"
           className={[
-            'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border',
+            'inline-flex min-h-[var(--control-h)] min-w-[var(--control-h)] items-center justify-center rounded-sm border',
             'transition-colors duration-150 hover:bg-[var(--ele)] active:scale-[0.97] motion-reduce:active:scale-100',
             vista === 'grilla' ? 'border-[var(--txt)] bg-[var(--ele)]' : 'border-[var(--linf)]',
           ].join(' ')}
@@ -118,7 +118,7 @@ export function InterruptorVistaCatalogo({
           aria-pressed={vista === 'lista'}
           aria-label="Vista en lista"
           className={[
-            'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border',
+            'inline-flex min-h-[var(--control-h)] min-w-[var(--control-h)] items-center justify-center rounded-sm border',
             'transition-colors duration-150 hover:bg-[var(--ele)] active:scale-[0.97] motion-reduce:active:scale-100',
             vista === 'lista' ? 'border-[var(--txt)] bg-[var(--ele)]' : 'border-[var(--linf)]',
           ].join(' ')}
@@ -224,7 +224,7 @@ function TarjetaProductoAdmin({
     >
       <button
         type="button"
-        className="flex min-h-[44px] flex-1 flex-col rounded-md text-left focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--pano)]"
+        className="flex min-h-[var(--control-h)] flex-1 flex-col rounded-md text-left focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--pano)]"
         onClick={onEditar}
         aria-label={`Editar ${producto.nombre}`}
       >
@@ -307,7 +307,7 @@ function TablaProductos({
     >
       <button
         type="button"
-        className="flex min-h-[44px] w-full items-center gap-1 text-left hover:text-[var(--txt)]"
+        className="flex min-h-[var(--control-h)] w-full items-center gap-1 text-left hover:text-[var(--txt)]"
         onClick={() => onAlternarOrden(col)}
       >
         {etiqueta}

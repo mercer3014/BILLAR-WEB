@@ -111,7 +111,7 @@ export function DialogoCategoria({ categorias, onCerrar }: Props) {
             variante="primario"
             type="submit"
             form={ID_FORMULARIO}
-            className="!min-h-[40px] !px-3.5 [@media(pointer:coarse)]:!min-h-[44px]"
+            className="!min-h-[var(--control-h)] !px-3.5 [@media(pointer:coarse)]:!min-h-[var(--control-h)]"
             disabled={enviando}
           >
             {editando ? 'Guardar' : 'Agregar'}
@@ -119,7 +119,7 @@ export function DialogoCategoria({ categorias, onCerrar }: Props) {
           {editando ? (
             <Boton
               variante="fantasma"
-              className="!min-h-[40px] !px-2.5 [@media(pointer:coarse)]:!min-h-[44px]"
+              className="!min-h-[var(--control-h)] !px-2.5 [@media(pointer:coarse)]:!min-h-[var(--control-h)]"
               onClick={limpiar}
             >
               Cancelar

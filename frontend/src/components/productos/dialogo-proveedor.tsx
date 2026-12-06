@@ -156,7 +156,7 @@ export function DialogoProveedor({ proveedor, productos, onCerrar }: Props) {
           open={filas.length > 0 || Boolean(errores.productos)}
           className="group overflow-hidden rounded-md border border-[var(--lin)] sm:col-span-12"
         >
-          <summary className="flex min-h-[38px] cursor-pointer list-none items-center justify-between px-3 text-xs font-semibold [@media(pointer:coarse)]:min-h-[44px]">
+          <summary className="flex min-h-[38px] cursor-pointer list-none items-center justify-between px-3 text-xs font-semibold ">
             <span>Productos que provee{filas.length > 0 ? ` (${filas.length})` : ' (opcional)'}</span>
             <Icono nombre="chevron-abajo" tamano={15} className="text-[var(--sec)] group-open:rotate-180" />
           </summary>
@@ -190,7 +190,7 @@ export function DialogoProveedor({ proveedor, productos, onCerrar }: Props) {
                     />
                     <Boton
                       variante="fantasma"
-                      className="!min-h-[40px] !px-2 [@media(pointer:coarse)]:!min-h-[44px]"
+                      className="!min-h-[var(--control-h)] !px-2 [@media(pointer:coarse)]:!min-h-[var(--control-h)]"
                       onClick={() => setFilas((prev) => prev.filter((_, i) => i !== indice))}
                     >
                       Quitar
@@ -201,7 +201,7 @@ export function DialogoProveedor({ proveedor, productos, onCerrar }: Props) {
             ) : null}
             <Boton
               variante="secundario"
-              className="self-start !min-h-[36px] !px-3 text-xs [@media(pointer:coarse)]:!min-h-[44px]"
+              className="self-start !min-h-[36px] !px-3 text-xs [@media(pointer:coarse)]:!min-h-[var(--control-h)]"
               onClick={() => setFilas((prev) => [...prev, { productoId: '', costo: null }])}
             >
               Agregar producto

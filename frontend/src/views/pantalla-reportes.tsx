@@ -121,7 +121,7 @@ export function PantallaReportes() {
                     aria-pressed={preset === p}
                     onClick={() => cambiarPreset(p)}
                     className={[
-                      'min-h-[44px] shrink-0 whitespace-nowrap border-l border-[var(--linf)] px-3 text-sm font-semibold first:border-l-0',
+                      'min-h-[var(--control-h)] shrink-0 whitespace-nowrap border-l border-[var(--linf)] px-3 text-sm font-semibold first:border-l-0',
                       preset === p ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
                     ].join(' ')}
                   >
@@ -151,7 +151,7 @@ export function PantallaReportes() {
               {puedeConsolidar ? (
                 <select
                   aria-label="Sucursal"
-                  className="min-h-[44px] shrink-0 rounded-sm border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)]"
+                  className="min-h-[var(--control-h)] shrink-0 rounded-sm border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)]"
                   value={sucursalId ?? 'todas'}
                   onChange={(e) => setSucursalId(e.target.value as 'todas' | string)}
                 >
@@ -411,7 +411,7 @@ function CampoFecha({
     <input
       type="date"
       aria-label={etiqueta}
-      className="min-h-[44px] w-[min(100%,11rem)] max-w-full min-w-0 rounded-sm border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)]"
+      className="min-h-[var(--control-h)] w-[min(100%,11rem)] max-w-full min-w-0 rounded-sm border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)]"
       value={valor}
       onChange={(e) => onChange(e.target.value)}
     />

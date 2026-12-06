@@ -254,7 +254,7 @@ export function DialogoCobrar({
                     <div className="flex flex-wrap items-center gap-2 pt-0.5">
                       {puede('cuentas.descuento') && abierta && total > 0 ? (
                         <Boton
-                          className="!min-h-[38px] !px-3 text-xs [@media(pointer:coarse)]:!min-h-[44px]"
+                          className="!min-h-[38px] !px-3 text-xs [@media(pointer:coarse)]:!min-h-[var(--control-h)]"
                           disabled={bloqueado}
                           onClick={() => setInterno({ tipo: 'descuento', item: null })}
                         >
@@ -264,7 +264,7 @@ export function DialogoCobrar({
                       {puedeAnular ? (
                         <Boton
                           variante="fantasma"
-                          className="!min-h-[38px] !px-2.5 text-xs [@media(pointer:coarse)]:!min-h-[44px]"
+                          className="!min-h-[38px] !px-2.5 text-xs [@media(pointer:coarse)]:!min-h-[var(--control-h)]"
                           disabled={bloqueado}
                           onClick={() => setInterno({ tipo: 'anular' })}
                         >
@@ -294,7 +294,7 @@ export function DialogoCobrar({
                             disabled={bloqueado}
                             onClick={alternarFiado}
                             className={[
-                              'min-h-[36px] rounded-sm border border-[var(--linf)] px-3 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 [@media(pointer:coarse)]:min-h-[44px]',
+                              'min-h-[36px] rounded-sm border border-[var(--linf)] px-3 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 ',
                               fiar ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
                             ].join(' ')}
                           >
@@ -325,7 +325,7 @@ export function DialogoCobrar({
 
                       {puedeAgregar ? (
                         <Boton
-                          className="self-start !min-h-[36px] !px-3 text-xs [@media(pointer:coarse)]:!min-h-[44px]"
+                          className="self-start !min-h-[36px] !px-3 text-xs [@media(pointer:coarse)]:!min-h-[var(--control-h)]"
                           disabled={bloqueado}
                           onClick={agregarPago}
                         >

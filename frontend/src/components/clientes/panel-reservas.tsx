@@ -175,7 +175,7 @@ export function PanelReservas({ puedeVerClientes }: Props) {
               onChange={(e) => {
                 if (e.target.value) setFecha(e.target.value);
               }}
-              className="min-h-[44px] w-auto shrink-0 rounded-sm border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)]"
+              className="min-h-[var(--control-h)] w-auto shrink-0 rounded-sm border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)]"
             />
             <Boton
               variante="secundario"
@@ -201,7 +201,7 @@ export function PanelReservas({ puedeVerClientes }: Props) {
                 aria-label="Filtrar por mesa"
                 value={mesaFiltro}
                 onChange={(e) => setMesaFiltro(e.target.value)}
-                className="min-h-[44px] shrink-0 rounded-sm border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)]"
+                className="min-h-[var(--control-h)] shrink-0 rounded-sm border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)]"
               >
                 <option value="todas">Todas las mesas</option>
                 {mesas
@@ -218,7 +218,7 @@ export function PanelReservas({ puedeVerClientes }: Props) {
                 aria-pressed={soloVigentes}
                 onClick={() => setSoloVigentes((v) => !v)}
                 className={[
-                  'min-h-[44px] shrink-0 whitespace-nowrap rounded-sm border border-[var(--linf)] px-3 text-sm font-semibold',
+                  'min-h-[var(--control-h)] shrink-0 whitespace-nowrap rounded-sm border border-[var(--linf)] px-3 text-sm font-semibold',
                   soloVigentes ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
                 ].join(' ')}
               >

@@ -17,7 +17,7 @@ export function LayoutOperacion({ titulo, claveContenido, children }: PropsLayou
     <div className="flex min-h-dvh overflow-x-clip bg-[var(--bg)] text-[var(--txt)]">
       <a
         href="#contenido-principal"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:min-h-[44px] focus:rounded-sm focus:bg-[var(--sup)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-[var(--pano)]"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:min-h-[var(--control-h)] focus:rounded-sm focus:bg-[var(--sup)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-[var(--pano)]"
       >
         Saltar al contenido
       </a>

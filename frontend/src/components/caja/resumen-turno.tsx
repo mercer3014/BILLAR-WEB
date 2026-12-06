@@ -169,7 +169,7 @@ export function ResumenTurno({
                         aria-pressed={filtroMov === valor}
                         onClick={() => setFiltroMov(valor)}
                         className={[
-                          'min-h-[44px] shrink-0 whitespace-nowrap border-l border-[var(--linf)] px-2.5 text-xs font-semibold first:border-l-0',
+                          'min-h-[var(--control-h)] shrink-0 whitespace-nowrap border-l border-[var(--linf)] px-2.5 text-xs font-semibold first:border-l-0',
                           filtroMov === valor ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--sec)]',
                         ].join(' ')}
                       >
@@ -204,7 +204,7 @@ export function ResumenTurno({
             <Seccion titulo="Por verificar (QR, tarjeta, transferencia)">
               <ul className="divide-y divide-[var(--lin)]">
                 {turno.pendientes.map((p) => (
-                  <li key={p.id} className="flex min-h-[44px] items-center justify-between gap-2 px-3 py-2">
+                  <li key={p.id} className="flex min-h-[var(--control-h)] items-center justify-between gap-2 px-3 py-2">
                     <span className="min-w-0 text-sm">
                       <b>{p.metodo}</b> · {p.mesa ?? 'Mostrador'} · N.º {p.cuentaNumero}
                       <span className="block break-words text-xs text-[var(--sec)]">
@@ -249,7 +249,7 @@ export function ResumenTurno({
                 ) : (
                   <ul className="divide-y divide-[var(--lin)]">
                     {esperado.ventas.map((v) => (
-                      <li key={v.codigo} className="flex min-h-[44px] flex-wrap items-center justify-between gap-x-3 px-3 py-2 text-sm">
+                      <li key={v.codigo} className="flex min-h-[var(--control-h)] flex-wrap items-center justify-between gap-x-3 px-3 py-2 text-sm">
                         <b>{v.nombre}</b>
                         <span className="flex flex-wrap justify-end gap-x-3 tabular-nums">
                           <span>

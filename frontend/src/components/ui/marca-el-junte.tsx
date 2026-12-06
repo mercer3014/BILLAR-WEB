@@ -3,8 +3,8 @@ import Image from 'next/image';
 type TamanoMarca = 'sm' | 'md' | 'lg';
 
 const tamanos: Record<TamanoMarca, { ancho: number; alto: number }> = {
-  sm: { ancho: 36, alto: 36 },
-  md: { ancho: 48, alto: 48 },
+  sm: { ancho: 32, alto: 32 },
+  md: { ancho: 36, alto: 36 },
   lg: { ancho: 72, alto: 72 },
 };
 

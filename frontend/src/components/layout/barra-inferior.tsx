@@ -136,7 +136,7 @@ export function BarraInferior() {
                   <button
                     type="button"
                     aria-label="Cerrar menú"
-                    className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm text-[var(--sec)] hover:bg-[var(--ele)] hover:text-[var(--txt)]"
+                    className="flex min-h-[var(--control-h)] min-w-[var(--control-h)] items-center justify-center rounded-sm text-[var(--sec)] hover:bg-[var(--ele)] hover:text-[var(--txt)]"
                   >
                     <Icono nombre="cerrar" tamano={20} />
                   </button>

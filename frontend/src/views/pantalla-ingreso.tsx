@@ -71,10 +71,10 @@ export function PantallaIngreso() {
       </header>
 
       <div className="flex w-full flex-1 items-center justify-center px-4 pb-8 sm:px-8">
-        <main className="w-full sm:max-w-[440px]">
-          <div className="flex flex-col gap-5 rounded-lg border border-white/15 bg-[color-mix(in_srgb,var(--sup)_70%,transparent)] p-5 text-[var(--txt)] shadow-[0_24px_64px_rgba(0,0,0,0.45)] backdrop-blur-xl backdrop-saturate-150 sm:p-7">
-            <header className="flex flex-col gap-1.5">
-              <h1 className="titulo-lg">Bienvenido</h1>
+        <main className="w-full max-w-sm">
+          <div className="flex flex-col gap-4 rounded-lg border border-white/15 bg-[color-mix(in_srgb,var(--sup)_70%,transparent)] p-6 text-[var(--txt)] shadow-[0_24px_64px_rgba(0,0,0,0.45)] backdrop-blur-xl backdrop-saturate-150 ">
+            <header className="flex flex-col gap-1">
+              <h1 className="text-lg font-semibold">Bienvenido</h1>
               <p className="text-sm text-[var(--sec)]">Ingresa con tu correo y contraseña.</p>
             </header>
 
@@ -128,7 +128,7 @@ function FormularioCorreo({
         disabled={enviando}
       />
       <CampoClave etiqueta="Contraseña" valor={clave} onCambio={onClave} conIcono disabled={enviando} />
-      <Boton type="submit" variante="primario" altoExtra className="mt-1 w-full" disabled={enviando} aria-busy={enviando}>
+      <Boton type="submit" variante="primario" className="mt-1 w-full" disabled={enviando} aria-busy={enviando}>
         {enviando ? 'Verificando…' : 'Iniciar sesión'}
       </Boton>
       <p className="text-center text-xs leading-snug text-[var(--sec)]">{textoPoliticaBloqueo()}</p>

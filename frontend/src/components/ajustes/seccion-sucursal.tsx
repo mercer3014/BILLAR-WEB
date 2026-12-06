@@ -149,7 +149,7 @@ export function SeccionSucursal() {
                 />
               </div>
               <div className="flex flex-col gap-0.5 sm:col-span-4">
-                <label htmlFor={idCorteJornada} className="etiqueta texto-secundario text-xs leading-tight">
+                <label htmlFor={idCorteJornada} className="etiqueta-campo">
                   Corte de jornada
                 </label>
                 <input

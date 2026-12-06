@@ -21,7 +21,7 @@ function Casilla({
   onCambio: (v: boolean) => void;
 }) {
   return (
-    <label className="flex min-h-[38px] cursor-pointer items-center gap-2 text-xs font-medium [@media(pointer:coarse)]:min-h-[44px]">
+    <label className="flex min-h-[38px] cursor-pointer items-center gap-2 text-xs font-medium ">
       <input
         type="checkbox"
         className="h-4 w-4 shrink-0 accent-[var(--neon)]"
@@ -120,7 +120,7 @@ export function SeccionTicket() {
               </div>
 
               <div className="flex flex-col gap-0.5 sm:col-span-4">
-                <span className="etiqueta texto-secundario text-xs leading-tight">Ancho de papel</span>
+                <span className="etiqueta-campo">Ancho de papel</span>
                 <div className="grid grid-cols-2 overflow-hidden rounded-sm border border-[var(--linf)] bg-[var(--bg)]" role="group" aria-label="Ancho de papel">
                   {(
                     [
@@ -136,7 +136,7 @@ export function SeccionTicket() {
                         aria-pressed={activo}
                         onClick={() => cambiar('anchoPapel', valor)}
                         className={[
-                          'min-h-[40px] border-l border-[var(--linf)] px-2 text-xs font-semibold first:border-l-0 [@media(pointer:coarse)]:min-h-[44px]',
+                          'min-h-[var(--control-h)] border-l border-[var(--linf)] px-2 text-xs font-semibold first:border-l-0 ',
                           activo ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
                         ].join(' ')}
                       >

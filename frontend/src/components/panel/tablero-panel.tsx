@@ -76,7 +76,7 @@ export function TableroPanel({ panel, ahora }: Props) {
         {panel.alertas.length > 3 ? (
           <button
             type="button"
-            className="mt-3 min-h-[44px] px-1 text-sm font-semibold underline-offset-2 hover:underline"
+            className="mt-3 min-h-[var(--control-h)] px-1 text-sm font-semibold underline-offset-2 hover:underline"
             onClick={() => setVerTodas((v) => !v)}
           >
             {verTodas ? 'Ver menos' : 'Ver todas'}

@@ -105,7 +105,7 @@ export function PantallaAjustes() {
                   key={s.id}
                   type="button"
                   className={[
-                    'min-h-[44px] shrink-0 whitespace-nowrap border-l border-[var(--linf)] px-3.5 text-sm font-semibold first:border-l-0',
+                    'min-h-[var(--control-h)] shrink-0 whitespace-nowrap border-l border-[var(--linf)] px-3.5 text-sm font-semibold first:border-l-0',
                     seleccionada ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
                   ].join(' ')}
                   aria-current={seleccionada ? 'page' : undefined}
@@ -155,7 +155,7 @@ function BotonNav({
     <button
       type="button"
       className={[
-        'min-h-[44px] rounded-sm px-3 py-2 text-left text-sm transition-colors',
+        'min-h-[var(--control-h)] rounded-sm px-3 py-2 text-left text-sm transition-colors',
         seleccionado
           ? 'bg-[var(--ele)] font-semibold text-[var(--txt)]'
           : 'text-[var(--sec)] hover:bg-[var(--ele)] hover:text-[var(--txt)]',

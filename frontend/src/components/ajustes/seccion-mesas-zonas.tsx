@@ -233,7 +233,7 @@ export function SeccionMesasZonas() {
             <Boton
               type="submit"
               variante="secundario"
-              className="!min-h-[40px] [@media(pointer:coarse)]:!min-h-[44px]"
+              className="!min-h-[var(--control-h)] [@media(pointer:coarse)]:!min-h-[var(--control-h)]"
               disabled={enviandoZona}
               aria-busy={enviandoZona}
             >
@@ -409,7 +409,7 @@ export function SeccionMesasZonas() {
             />
           </div>
           <label className="flex flex-col gap-0.5 text-sm sm:col-span-4">
-            <span className="etiqueta texto-secundario text-xs leading-tight">Tipo de mesa</span>
+            <span className="etiqueta-campo">Tipo de mesa</span>
             <select
               className={CLASE_CONTROL_COMPACTO}
               value={mesaNueva.tipoMesaId ?? ''}
@@ -423,7 +423,7 @@ export function SeccionMesasZonas() {
             </select>
           </label>
           <label className="flex flex-col gap-0.5 text-sm sm:col-span-4">
-            <span className="etiqueta texto-secundario text-xs leading-tight">Zona</span>
+            <span className="etiqueta-campo">Zona</span>
             <select
               className={CLASE_CONTROL_COMPACTO}
               value={mesaNueva.zonaId ?? ''}
@@ -438,7 +438,7 @@ export function SeccionMesasZonas() {
             </select>
           </label>
           <label className="flex flex-col gap-0.5 text-sm sm:col-span-4">
-            <span className="etiqueta texto-secundario text-xs leading-tight">Tarifa</span>
+            <span className="etiqueta-campo">Tarifa</span>
             <select
               className={CLASE_CONTROL_COMPACTO}
               value={mesaNueva.tarifaId ?? ''}

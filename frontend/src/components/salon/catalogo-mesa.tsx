@@ -29,7 +29,7 @@ export function CatalogoMesa({ productos, cantidades, onAgregar, buscarRef, onEn
 
   return (
     <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 p-3 sm:p-4">
-      <div className="flex min-h-11 items-center gap-2 rounded-sm border border-[var(--linf)] bg-[var(--bg)] px-3">
+      <div className="flex min-h-[var(--control-h)] items-center gap-2 rounded-sm border border-[var(--linf)] bg-[var(--bg)] px-3">
         <Icono nombre="buscar" tamano={18} className="text-[var(--sec)]" />
         <input
           ref={buscarRef}
@@ -55,7 +55,7 @@ export function CatalogoMesa({ productos, cantidades, onAgregar, buscarRef, onEn
             type="button"
             aria-pressed={soloCombos}
             className={[
-              'btn-chip-catalogo min-h-11 rounded-sm border px-3 text-sm font-semibold',
+              'btn-chip-catalogo min-h-[var(--control-h)] rounded-sm border px-3 text-sm font-semibold',
               soloCombos ? 'border-[var(--txt)] bg-[var(--ele)]' : 'border-[var(--linf)]',
             ].join(' ')}
             onClick={() => setSoloCombos((v) => !v)}
@@ -170,7 +170,7 @@ function TarjetaProducto({
           type="button"
           disabled={agotado}
           aria-label={etiqueta}
-          className="flex min-h-[44px] flex-1 touch-manipulation flex-col text-left focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--pano)] disabled:cursor-not-allowed disabled:opacity-60"
+          className="flex min-h-[var(--control-h)] flex-1 touch-manipulation flex-col text-left focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--pano)] disabled:cursor-not-allowed disabled:opacity-60"
           onClick={agregar}
         >
           <div className="tarjeta-catalogo-foto relative h-[92px] overflow-hidden bg-[var(--ele)]">
@@ -195,7 +195,7 @@ function TarjetaProducto({
         <button
           type="button"
           className={[
-            'absolute bottom-2 right-2 z-[2] flex min-h-[44px] min-w-[44px] items-center justify-center bg-[var(--txt)] text-[var(--bg)]',
+            'absolute bottom-2 right-2 z-[2] flex min-h-[var(--control-h)] min-w-[var(--control-h)] items-center justify-center bg-[var(--txt)] text-[var(--bg)]',
             'transition-opacity duration-150 hover:opacity-90 active:scale-[0.97] motion-reduce:active:scale-100',
             'disabled:cursor-not-allowed disabled:opacity-50',
           ].join(' ')}

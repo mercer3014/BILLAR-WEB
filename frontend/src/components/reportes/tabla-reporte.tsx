@@ -60,7 +60,7 @@ export function TablaReporte<T extends object>({
                   type="button"
                   aria-pressed={activo}
                   className={[
-                    'min-h-[44px] shrink-0 whitespace-nowrap border-l border-[var(--linf)] px-3 text-sm font-semibold first:border-l-0',
+                    'min-h-[var(--control-h)] shrink-0 whitespace-nowrap border-l border-[var(--linf)] px-3 text-sm font-semibold first:border-l-0',
                     activo ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
                   ].join(' ')}
                   onClick={() => alternar(c.id, c)}
@@ -116,14 +116,14 @@ export function TablaReporte<T extends object>({
                   {c.orden ? (
                     <button
                       type="button"
-                      className={`etiqueta flex min-h-[44px] w-full items-center gap-1 ${derecha ? 'justify-end text-right' : 'text-left'}`}
+                      className={`etiqueta flex min-h-[var(--control-h)] w-full items-center gap-1 ${derecha ? 'justify-end text-right' : 'text-left'}`}
                       onClick={() => alternar(c.id, c)}
                     >
                       {c.titulo}
                       {ordenActivo ? (orden.asc ? ' ↑' : ' ↓') : null}
                     </button>
                   ) : (
-                    <span className={`etiqueta flex min-h-[44px] items-center ${derecha ? 'justify-end' : ''}`}>
+                    <span className={`etiqueta flex min-h-[var(--control-h)] items-center ${derecha ? 'justify-end' : ''}`}>
                       {c.titulo}
                     </span>
                   )}

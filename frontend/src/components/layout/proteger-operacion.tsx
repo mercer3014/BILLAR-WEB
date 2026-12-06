@@ -63,7 +63,7 @@ export function ProtegerOperacion({ children, pathname, sinLayout = false }: Pro
         <p>Sin conexión con el servidor. Reintentando…</p>
         <button
           type="button"
-          className="min-h-[44px] rounded-sm border border-[var(--linf)] px-4 text-sm font-semibold text-[var(--txt)] hover:bg-[var(--ele)]"
+          className="min-h-[var(--control-h)] rounded-sm border border-[var(--linf)] px-4 text-sm font-semibold text-[var(--txt)] hover:bg-[var(--ele)]"
           onClick={() => void consulta.refetch()}
         >
           Reintentar ahora

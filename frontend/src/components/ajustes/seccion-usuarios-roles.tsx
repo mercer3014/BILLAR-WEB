@@ -531,7 +531,7 @@ export function SeccionUsuariosRoles() {
                   <div className="flex flex-col gap-1">
                     <span className="etiqueta text-[var(--sec)]">PIN</span>
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <div className="flex min-h-[44px] min-w-[7.5rem] items-center justify-between gap-2 rounded-sm border border-[var(--linf)] bg-[var(--bg)] px-3">
+                      <div className="flex min-h-[var(--control-h)] min-w-[7.5rem] items-center justify-between gap-2 rounded-sm border border-[var(--linf)] bg-[var(--bg)] px-3">
                         <span className="cifras-sm tracking-widest text-[var(--txt)]">
                           {usuarioActivo.asignacion.tienePin ? '• • • •' : 'Sin PIN'}
                         </span>
@@ -559,7 +559,7 @@ export function SeccionUsuariosRoles() {
                   <label className="flex w-full min-w-0 max-w-full flex-col gap-1 text-sm sm:w-auto sm:min-w-[11rem] sm:max-w-xs">
                     <span className="etiqueta text-[var(--sec)]">Rol en esta sucursal</span>
                     <select
-                      className="min-h-[44px] w-full min-w-0 max-w-full rounded-sm border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)]"
+                      className="min-h-[var(--control-h)] w-full min-w-0 max-w-full rounded-sm border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)]"
                       value={usuarioActivo.asignacion.rolId}
                       onChange={(e) => void cambiarRolUsuario(usuarioActivo, e.target.value)}
                       disabled={usuarioActivo.esTuUsuario}
@@ -677,7 +677,7 @@ export function SeccionUsuariosRoles() {
                             onClick={() => alternarCeldaPermiso(r, p)}
                             aria-label={`${r.nombre} · ${p.descripcion}: ${activo ? etiquetaVal : 'Sin conceder'}`}
                             className={[
-                              'inline-flex min-h-[44px] max-w-full min-w-0 items-center gap-2 rounded-sm border px-2.5',
+                              'inline-flex min-h-[var(--control-h)] max-w-full min-w-0 items-center gap-2 rounded-sm border px-2.5',
                               resaltado ? 'border-[var(--pano)] bg-[var(--pano)]/10' : 'border-[var(--linf)]',
                             ].join(' ')}
                           >
@@ -751,7 +751,7 @@ export function SeccionUsuariosRoles() {
                               disabled={guardandoMatriz}
                               onClick={() => alternarCeldaPermiso(r, p)}
                               aria-label={`${r.nombre} · ${p.descripcion}: ${activo ? etiquetaVal : 'Sin conceder'}`}
-                              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm px-1.5"
+                              className="inline-flex min-h-[var(--control-h)] min-w-[var(--control-h)] items-center justify-center rounded-sm px-1.5"
                             >
                               <MarcaPermiso permiso={p} activo={activo} etiqueta={etiquetaVal} />
                             </button>
@@ -832,7 +832,7 @@ export function SeccionUsuariosRoles() {
             />
           </div>
           <label className="flex flex-col gap-0.5 text-sm sm:col-span-4">
-            <span className="etiqueta texto-secundario text-xs leading-tight">Rol en esta sucursal</span>
+            <span className="etiqueta-campo">Rol en esta sucursal</span>
             <select
               className={CLASE_CONTROL_COMPACTO}
               value={usuarioNuevo.rolId ?? ''}

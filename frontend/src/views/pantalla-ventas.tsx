@@ -233,7 +233,7 @@ export function PantallaVentas() {
   );
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col lg:h-[calc(100dvh-64px)] lg:max-h-[calc(100dvh-64px)] lg:overflow-hidden">
+    <div className="flex min-h-0 flex-1 flex-col lg:h-[calc(100dvh-var(--alto-barra))] lg:max-h-[calc(100dvh-var(--alto-barra))] lg:overflow-hidden">
       <FilaDesplazable etiqueta="Sección de ventas" className="border-b border-[var(--lin)] px-3 py-2">
         <h2 className="sr-only">Ventas</h2>
         <div className="inline-flex overflow-hidden rounded-sm border border-[var(--linf)] bg-[var(--bg)]" role="tablist">
@@ -249,7 +249,7 @@ export function PantallaVentas() {
               role="tab"
               aria-selected={pestaña === id}
               className={[
-                'min-h-[44px] shrink-0 border-l border-[var(--lin)] px-4 text-sm font-semibold first:border-l-0',
+                'min-h-[var(--control-h)] shrink-0 border-l border-[var(--lin)] px-4 text-sm font-semibold first:border-l-0',
                 pestaña === id ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--sec)]',
               ].join(' ')}
               onClick={() => setPestaña(id)}
@@ -409,7 +409,7 @@ function MiniaturaProducto({ nombre, src }: { nombre: string; src: string | null
 }
 
 const CLASE_PASO =
-  '!h-8 !min-h-8 !w-8 !min-w-8 !rounded-full [@media(pointer:coarse)]:!h-11 [@media(pointer:coarse)]:!min-h-11 [@media(pointer:coarse)]:!w-11 [@media(pointer:coarse)]:!min-w-11';
+  '!h-8 !min-h-8 !w-8 !min-w-8 !rounded-full [@media(pointer:coarse)]:!h-11 [@media(pointer:coarse)]:!min-h-[var(--control-h)] [@media(pointer:coarse)]:!w-11 [@media(pointer:coarse)]:!min-w-11';
 
 function ControlCantidad({
   cantidad,

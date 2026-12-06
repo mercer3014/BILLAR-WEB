@@ -122,7 +122,7 @@ export function SelectorImagen({
 
       {/* Galerías plegadas: no alargan el formulario hasta que el usuario las abre */}
       <details className="group overflow-hidden rounded-md border border-[var(--lin)]">
-        <summary className="flex min-h-[40px] cursor-pointer list-none items-center justify-between px-3 text-sm font-semibold">
+        <summary className="flex min-h-[var(--control-h)] cursor-pointer list-none items-center justify-between px-3 text-sm font-semibold">
           Elegir de la galería
           <Icono nombre="chevron-abajo" tamano={16} className="text-[var(--sec)] group-open:rotate-180" />
         </summary>

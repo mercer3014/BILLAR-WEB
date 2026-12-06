@@ -152,7 +152,7 @@ export function PanelClientes({ puedeEditar, puedeCobrar, buscarSincronizado, on
                 aria-pressed={filtroSaldo === 'todos'}
                 onClick={() => setFiltroSaldo('todos')}
                 className={[
-                  'min-h-[44px] shrink-0 whitespace-nowrap px-3 text-xs font-semibold',
+                  'min-h-[var(--control-h)] shrink-0 whitespace-nowrap px-3 text-xs font-semibold',
                   filtroSaldo === 'todos' ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
                 ].join(' ')}
               >
@@ -163,7 +163,7 @@ export function PanelClientes({ puedeEditar, puedeCobrar, buscarSincronizado, on
                 aria-pressed={filtroSaldo === 'conSaldo'}
                 onClick={() => setFiltroSaldo('conSaldo')}
                 className={[
-                  'min-h-[44px] shrink-0 whitespace-nowrap border-l border-[var(--linf)] px-3 text-xs font-semibold',
+                  'min-h-[var(--control-h)] shrink-0 whitespace-nowrap border-l border-[var(--linf)] px-3 text-xs font-semibold',
                   filtroSaldo === 'conSaldo' ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
                 ].join(' ')}
               >

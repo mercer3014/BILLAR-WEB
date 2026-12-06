@@ -92,7 +92,7 @@ export function PantallaClientes() {
                 onClick={() => setPestanaElegida('clientes')}
                 onKeyDown={onFlechas}
                 className={[
-                  'min-h-[44px] shrink-0 whitespace-nowrap px-4 text-sm font-semibold',
+                  'min-h-[var(--control-h)] shrink-0 whitespace-nowrap px-4 text-sm font-semibold',
                   pestanaActiva === 'clientes' ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
                 ].join(' ')}
               >
@@ -111,7 +111,7 @@ export function PantallaClientes() {
                 onClick={() => setPestanaElegida('reservas')}
                 onKeyDown={onFlechas}
                 className={[
-                  'min-h-[44px] shrink-0 whitespace-nowrap border-l border-[var(--linf)] px-4 text-sm font-semibold first:border-l-0',
+                  'min-h-[var(--control-h)] shrink-0 whitespace-nowrap border-l border-[var(--linf)] px-4 text-sm font-semibold first:border-l-0',
                   pestanaActiva === 'reservas' ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
                 ].join(' ')}
               >

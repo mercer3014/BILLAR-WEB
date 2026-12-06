@@ -127,7 +127,7 @@ export const TarjetaCompacta = memo(function TarjetaCompacta({
               key={texto}
               type="button"
               className={[
-                'min-h-11 flex-1 rounded-sm px-2 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-50',
+                'min-h-[var(--control-h)] flex-1 rounded-sm px-2 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-50',
                 accion === 'agregar'
                   ? 'bg-[var(--txt)] text-[var(--bg)]'
                   : 'border border-[var(--linf)] bg-[var(--bg)] text-[var(--txt)]',

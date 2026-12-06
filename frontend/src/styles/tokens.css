@@ -31,11 +31,17 @@
   --esp-6: 1.5rem;
 
   /* Redondeo: escala única. xs chips/insignias · sm botones y campos · md tarjetas y filas · lg diálogos y paneles · full píldoras y avatares */
-  --radio-xs: 6px;
-  --radio-sm: 10px;
-  --radio-md: 14px;
-  --radio-lg: 20px;
+  --radio-xs: 4px;
+  --radio-sm: 8px;
+  --radio-md: 12px;
+  --radio-lg: 16px;
   --radio-full: 9999px;
+  /* Alturas (como YoContador): cabecera 44 px; botones y campos 34 px (28 compactos) con mouse,
+     44 px en pantallas táctiles */
+  --alto-barra: 2.75rem;
+  --control-h: 2.125rem;
+  --control-h-sm: 1.75rem;
+
   /* Alias de la escala anterior (no usar en código nuevo) */
   --radio-chico: var(--radio-sm);
   --radio-dialogo: var(--radio-lg);
@@ -71,6 +77,13 @@
   --sombra-dialogo: 0 18px 48px rgba(16, 24, 39, 0.16);
 
   color-scheme: light;
+}
+
+@media (pointer: coarse) {
+  :root {
+    --control-h: 2.75rem;
+    --control-h-sm: 2.75rem;
+  }
 }
 
 @theme inline {

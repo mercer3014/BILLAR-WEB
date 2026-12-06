@@ -152,7 +152,7 @@ export function DialogoMovimiento({ clase, motivos, limite, onCerrar }: Props) {
 
         {opciones.length > 1 || (clase !== 'SANGRIA' && opciones.length > 0) ? (
           <fieldset className="flex flex-col gap-1 sm:col-span-12">
-            <legend className="etiqueta texto-secundario mb-0.5 text-xs">Motivo</legend>
+            <legend className="etiqueta-campo mb-1">Motivo</legend>
             <div className="flex flex-wrap gap-1.5">
               {opciones.map((m) => (
                 <button
@@ -162,7 +162,7 @@ export function DialogoMovimiento({ clase, motivos, limite, onCerrar }: Props) {
                   disabled={bloqueado}
                   onClick={() => setMotivoId(m.id)}
                   className={[
-                    'min-h-[38px] rounded-sm border border-[var(--linf)] px-3 py-1 text-xs font-semibold disabled:cursor-not-allowed [@media(pointer:coarse)]:min-h-[44px]',
+                    'min-h-[38px] rounded-sm border border-[var(--linf)] px-3 py-1 text-xs font-semibold disabled:cursor-not-allowed ',
                     m.id === motivo?.id ? 'bg-[var(--txt)] text-[var(--bg)]' : 'bg-[var(--bg)] text-[var(--txt)]',
                   ].join(' ')}
                 >

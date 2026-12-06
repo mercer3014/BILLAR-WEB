@@ -67,6 +67,14 @@
   font-size: clamp(1rem, 0.95rem + 0.2vw, 1.125rem);
 }
 
+/* Etiqueta de campo de formulario (como YoContador): 12 px, peso medio, sin mayúsculas */
+.etiqueta-campo {
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--sec);
+}
+
 .etiqueta {
   font-weight: 700;
   font-size: 0.75rem;

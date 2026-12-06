@@ -194,7 +194,7 @@ export function PantallaDetalleMesa({ mesaId }: Props) {
   const motivoSinDividir = motivoDividirDeshabilitado(puedeCobrar, detalle);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col lg:h-[calc(100dvh-64px)] lg:max-h-[calc(100dvh-64px)] lg:overflow-hidden">
+    <div className="flex min-h-0 flex-1 flex-col lg:h-[calc(100dvh-var(--alto-barra))] lg:max-h-[calc(100dvh-var(--alto-barra))] lg:overflow-hidden">
       <header className="flex flex-wrap items-center gap-3 border-b border-[var(--lin)] px-3 py-2.5 sm:px-4">
         <Link href="/salon" className="text-sm text-[var(--sec)] hover:text-[var(--txt)]">
           Salón
@@ -357,7 +357,7 @@ function PestañasDetalle({
           role="tab"
           aria-selected={valor === o.id}
           className={[
-            'min-h-11 flex-1 text-sm font-semibold',
+            'min-h-[var(--control-h)] flex-1 text-sm font-semibold',
             valor === o.id ? 'border-b-2 border-[var(--txt)]' : 'text-[var(--sec)]',
           ].join(' ')}
           onClick={() => onCambiar(o.id)}

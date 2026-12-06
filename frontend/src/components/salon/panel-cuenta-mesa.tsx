@@ -87,7 +87,7 @@ export function PanelCuentaMesa({
               <div className="ml-auto flex w-full shrink-0 items-center justify-end gap-1 sm:w-auto">
                 <button
                   type="button"
-                  className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[var(--linf)] disabled:opacity-40"
+                  className="flex min-h-[var(--control-h)] min-w-[var(--control-h)] items-center justify-center rounded-sm border border-[var(--linf)] disabled:opacity-40"
                   disabled={enviando}
                   aria-label="Quitar una unidad"
                   onClick={() => onRestar(item)}
@@ -97,7 +97,7 @@ export function PanelCuentaMesa({
                 <span className="cifras-sm min-w-6 text-center tabular-nums">{item.cantidad}</span>
                 <button
                   type="button"
-                  className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[var(--linf)] disabled:opacity-40"
+                  className="flex min-h-[var(--control-h)] min-w-[var(--control-h)] items-center justify-center rounded-sm border border-[var(--linf)] disabled:opacity-40"
                   disabled={enviando}
                   aria-label="Sumar una unidad"
                   onClick={() => onSumar(item)}
@@ -108,7 +108,7 @@ export function PanelCuentaMesa({
                 {puedeAnular ? (
                   <button
                     type="button"
-                    className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center text-[var(--sec)]"
+                    className="flex min-h-[var(--control-h)] min-w-[var(--control-h)] shrink-0 items-center justify-center text-[var(--sec)]"
                     disabled={enviando}
                     aria-label={`Quitar ${item.descripcion}`}
                     onClick={() => onAnular(item)}
@@ -136,7 +136,7 @@ export function PanelCuentaMesa({
         <FilaTotal saldo={saldo} />
         <button
           type="button"
-          className="flex min-h-11 items-center justify-center gap-2 bg-[var(--txt)] text-sm font-bold text-[var(--bg)] disabled:opacity-50"
+          className="flex min-h-[var(--control-h)] items-center justify-center gap-2 bg-[var(--txt)] text-sm font-bold text-[var(--bg)] disabled:opacity-50"
           disabled={enviando}
           onClick={onCobrar}
         >
@@ -146,14 +146,14 @@ export function PanelCuentaMesa({
         <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
-            className="min-h-11 rounded-sm border border-[var(--linf)] text-sm font-semibold"
+            className="min-h-[var(--control-h)] rounded-sm border border-[var(--linf)] text-sm font-semibold"
             onClick={onPreCuenta}
           >
             Pre-cuenta
           </button>
           <button
             type="button"
-            className="min-h-11 rounded-sm border border-[var(--linf)] text-sm font-semibold"
+            className="min-h-[var(--control-h)] rounded-sm border border-[var(--linf)] text-sm font-semibold"
             onClick={onDescuento}
           >
             Descuento

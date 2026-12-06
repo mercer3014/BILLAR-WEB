@@ -136,7 +136,7 @@ export function DialogoConsumo({ cuentaId, nombreMesa, puedeAnular, onCerrar, al
                 <div className="flex items-center" role="group" aria-label="Cantidad">
                   <Boton
                     aria-label="Quitar una unidad"
-                    className="!min-h-[40px] !px-0 w-10 [@media(pointer:coarse)]:!min-h-[44px] [@media(pointer:coarse)]:w-11"
+                    className="!min-h-[var(--control-h)] !px-0 w-10 [@media(pointer:coarse)]:!min-h-[var(--control-h)] [@media(pointer:coarse)]:w-11"
                     disabled={cantidad <= 1}
                     onClick={() => setCantidad((c) => Math.max(1, c - 1))}
                   >
@@ -147,7 +147,7 @@ export function DialogoConsumo({ cuentaId, nombreMesa, puedeAnular, onCerrar, al
                   </output>
                   <Boton
                     aria-label="Sumar una unidad"
-                    className="!min-h-[40px] !px-0 w-10 [@media(pointer:coarse)]:!min-h-[44px] [@media(pointer:coarse)]:w-11"
+                    className="!min-h-[var(--control-h)] !px-0 w-10 [@media(pointer:coarse)]:!min-h-[var(--control-h)] [@media(pointer:coarse)]:w-11"
                     disabled={cantidad >= maximo}
                     onClick={() => setCantidad((c) => Math.min(maximo, c + 1))}
                   >
@@ -156,7 +156,7 @@ export function DialogoConsumo({ cuentaId, nombreMesa, puedeAnular, onCerrar, al
                 </div>
                 <Boton
                   variante="primario"
-                  className="flex-1 !min-h-[40px] [@media(pointer:coarse)]:!min-h-[44px]"
+                  className="flex-1 !min-h-[var(--control-h)] [@media(pointer:coarse)]:!min-h-[var(--control-h)]"
                   disabled={enviando || !abierta || maximo < 1}
                   aria-busy={enviando}
                   aria-label={`Agregar ${cantidad} de ${seleccionado.nombre} a ${nombreMesa}`}
@@ -228,7 +228,7 @@ function FilaProducto({
         disabled={agotado}
         onClick={onElegir}
         className={[
-          'flex min-h-11 w-full items-center gap-3 px-3 py-2 text-left disabled:cursor-not-allowed disabled:opacity-50',
+          'flex min-h-[var(--control-h)] w-full items-center gap-3 px-3 py-2 text-left disabled:cursor-not-allowed disabled:opacity-50',
           activo ? 'bg-[var(--txt)] text-[var(--bg)]' : '',
         ].join(' ')}
       >

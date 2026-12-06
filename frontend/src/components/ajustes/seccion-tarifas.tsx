@@ -375,7 +375,7 @@ export function SeccionTarifas() {
                       />
                     </div>
                     <label className="flex flex-col gap-0.5 text-sm sm:col-span-5">
-                      <span className="etiqueta texto-secundario text-xs leading-tight">Modalidad</span>
+                      <span className="etiqueta-campo">Modalidad</span>
                       <select
                         className={CLASE_CONTROL_COMPACTO}
                         value={datosEditor.modalidad}
@@ -423,7 +423,7 @@ export function SeccionTarifas() {
                               ],
                             }))
                           }
-                          className="min-h-[44px] rounded-sm px-2 text-xs font-semibold text-[var(--neon)]"
+                          className="min-h-[var(--control-h)] rounded-sm px-2 text-xs font-semibold text-[var(--neon)]"
                         >
                           + Agregar franja
                         </button>
@@ -463,7 +463,7 @@ export function SeccionTarifas() {
                                       franjas: p.franjas.filter((_, i) => i !== idx),
                                     }))
                                   }
-                                  className="mt-5 min-h-[44px] rounded-sm px-2 text-xs font-semibold text-[var(--sec)] hover:text-[var(--ocupada)]"
+                                  className="mt-5 min-h-[var(--control-h)] rounded-sm px-2 text-xs font-semibold text-[var(--sec)] hover:text-[var(--ocupada)]"
                                   aria-label={`Quitar franja ${franja.nombre}`}
                                 >
                                   Quitar
@@ -486,7 +486,7 @@ export function SeccionTarifas() {
                                       ),
                                     }))
                                   }
-                                  className="min-h-[44px] w-full rounded-sm border border-[var(--linf)] bg-[var(--sup)] px-2 text-xs text-[var(--txt)]"
+                                  className="min-h-[var(--control-h)] w-full rounded-sm border border-[var(--linf)] bg-[var(--sup)] px-2 text-xs text-[var(--txt)]"
                                 />
                               </label>
                               <label className="flex flex-col gap-1">
@@ -503,7 +503,7 @@ export function SeccionTarifas() {
                                       ),
                                     }))
                                   }
-                                  className="min-h-[44px] w-full rounded-sm border border-[var(--linf)] bg-[var(--sup)] px-2 text-xs text-[var(--txt)]"
+                                  className="min-h-[var(--control-h)] w-full rounded-sm border border-[var(--linf)] bg-[var(--sup)] px-2 text-xs text-[var(--txt)]"
                                 />
                               </label>
                             </div>
@@ -540,7 +540,7 @@ export function SeccionTarifas() {
                               disabled={guardandoEdicion}
                               onClick={() => actualizarEditor((p) => ({ ...p, minutosBloque: min }))}
                               className={[
-                                'cifras-sm min-h-[44px] rounded-sm border font-semibold',
+                                'cifras-sm min-h-[var(--control-h)] rounded-sm border font-semibold',
                                 activo
                                   ? 'border-[var(--txt)] bg-[var(--txt)] text-[var(--bg)]'
                                   : 'border-[var(--linf)] bg-[var(--bg)] text-[var(--txt)]',
@@ -658,7 +658,7 @@ export function SeccionTarifas() {
             <div className="flex items-end gap-2">
               <Boton
                 variante="secundario"
-                className="min-w-[44px] !px-3"
+                className="min-w-[var(--control-h)] !px-3"
                 onClick={() => ajustarSimMinutos(-5)}
                 aria-label="Restar 5 minutos"
               >
@@ -669,7 +669,7 @@ export function SeccionTarifas() {
               </div>
               <Boton
                 variante="secundario"
-                className="min-w-[44px] !px-3"
+                className="min-w-[var(--control-h)] !px-3"
                 onClick={() => ajustarSimMinutos(5)}
                 aria-label="Sumar 5 minutos"
               >
@@ -714,7 +714,7 @@ export function SeccionTarifas() {
                               type="button"
                               onClick={() => setSimMinutos(String(ej.min))}
                               className={[
-                                'flex min-h-[44px] w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-1 text-left',
+                                'flex min-h-[var(--control-h)] w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-1 text-left',
                                 coincide
                                   ? 'bg-[var(--ele)]'
                                   : 'hover:bg-[var(--ele)]/50',
@@ -768,7 +768,7 @@ export function SeccionTarifas() {
               />
             </div>
             <label className="flex flex-col gap-0.5 text-sm sm:col-span-5">
-              <span className="etiqueta texto-secundario text-xs leading-tight">Modalidad</span>
+              <span className="etiqueta-campo">Modalidad</span>
               <select
                 className={CLASE_CONTROL_COMPACTO}
                 value={borrador.modalidad}
@@ -846,7 +846,7 @@ export function SeccionTarifas() {
 
           {borrador.modalidad !== 'SIN_TIEMPO' ? (
             <div className="border-t border-[var(--lin)] pt-2.5">
-              <p className="etiqueta texto-secundario mb-1.5 text-xs">Franja inicial</p>
+              <p className="etiqueta-campo mb-1">Franja inicial</p>
               <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-12 [&>*]:min-w-0">
                 <div className="sm:col-span-4">
                   <CampoTexto
@@ -873,7 +873,7 @@ export function SeccionTarifas() {
                   />
                 </div>
                 <div className="flex flex-col gap-0.5 sm:col-span-3">
-                  <label htmlFor={idHoraInicio} className="etiqueta texto-secundario text-xs leading-tight">
+                  <label htmlFor={idHoraInicio} className="etiqueta-campo">
                     Desde
                   </label>
                   <input
@@ -891,7 +891,7 @@ export function SeccionTarifas() {
                   />
                 </div>
                 <div className="flex flex-col gap-0.5 sm:col-span-3">
-                  <label htmlFor={idHoraFin} className="etiqueta texto-secundario text-xs leading-tight">
+                  <label htmlFor={idHoraFin} className="etiqueta-campo">
                     Hasta
                   </label>
                   <input

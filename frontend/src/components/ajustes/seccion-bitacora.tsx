@@ -56,7 +56,7 @@ export function SeccionBitacora() {
         <label className="w-full min-w-0 max-w-full sm:w-auto sm:min-w-[10rem] sm:max-w-[16rem] sm:flex-1">
           <span className="sr-only">Usuario</span>
           <select
-            className="min-h-[44px] w-full min-w-0 max-w-full cursor-pointer rounded-sm border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)] hover:border-[var(--txt)]"
+            className="min-h-[var(--control-h)] w-full min-w-0 max-w-full cursor-pointer rounded-sm border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)] hover:border-[var(--txt)]"
             value={borrador.usuarioId}
             onChange={(e) => setBorrador((p) => ({ ...p, usuarioId: e.target.value }))}
           >
@@ -71,7 +71,7 @@ export function SeccionBitacora() {
         <label className="w-full min-w-0 max-w-full sm:w-auto sm:min-w-[10rem] sm:max-w-[16rem] sm:flex-1">
           <span className="sr-only">Acción</span>
           <select
-            className="min-h-[44px] w-full min-w-0 max-w-full cursor-pointer rounded-sm border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)] hover:border-[var(--txt)]"
+            className="min-h-[var(--control-h)] w-full min-w-0 max-w-full cursor-pointer rounded-sm border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)] hover:border-[var(--txt)]"
             value={borrador.accion}
             onChange={(e) => setBorrador((p) => ({ ...p, accion: e.target.value }))}
           >
@@ -86,7 +86,7 @@ export function SeccionBitacora() {
         <label className="w-full min-w-0 max-w-full sm:w-auto sm:min-w-[10rem] sm:max-w-[16rem] sm:flex-1">
           <span className="sr-only">Entidad</span>
           <select
-            className="min-h-[44px] w-full min-w-0 max-w-full cursor-pointer rounded-sm border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)] hover:border-[var(--txt)]"
+            className="min-h-[var(--control-h)] w-full min-w-0 max-w-full cursor-pointer rounded-sm border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)] hover:border-[var(--txt)]"
             value={borrador.entidad}
             onChange={(e) => setBorrador((p) => ({ ...p, entidad: e.target.value }))}
           >
@@ -98,7 +98,7 @@ export function SeccionBitacora() {
             ))}
           </select>
         </label>
-        <label className="flex min-h-[44px] w-full min-w-0 max-w-full items-center overflow-hidden rounded-sm border border-[var(--linf)] bg-[var(--bg)] text-sm hover:border-[var(--txt)] sm:w-auto">
+        <label className="flex min-h-[var(--control-h)] w-full min-w-0 max-w-full items-center overflow-hidden rounded-sm border border-[var(--linf)] bg-[var(--bg)] text-sm hover:border-[var(--txt)] sm:w-auto">
           <span className="shrink-0 pl-2.5 text-xs font-semibold text-[var(--sec)]">Desde</span>
           <input
             type="date"
@@ -107,7 +107,7 @@ export function SeccionBitacora() {
             onChange={(e) => setBorrador((p) => ({ ...p, desde: e.target.value }))}
           />
         </label>
-        <label className="flex min-h-[44px] w-full min-w-0 max-w-full items-center overflow-hidden rounded-sm border border-[var(--linf)] bg-[var(--bg)] text-sm hover:border-[var(--txt)] sm:w-auto">
+        <label className="flex min-h-[var(--control-h)] w-full min-w-0 max-w-full items-center overflow-hidden rounded-sm border border-[var(--linf)] bg-[var(--bg)] text-sm hover:border-[var(--txt)] sm:w-auto">
           <span className="shrink-0 pl-2.5 text-xs font-semibold text-[var(--sec)]">Hasta</span>
           <input
             type="date"

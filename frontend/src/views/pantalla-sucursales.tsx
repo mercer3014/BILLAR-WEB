@@ -248,7 +248,7 @@ export function PantallaSucursales() {
             ))}
           </div>
           {esDueno ? (
-            <Boton variante="primario" className="!min-h-10 sm:ml-auto" onClick={() => setCreando(true)}>
+            <Boton variante="primario" className="!min-h-[var(--control-h)] sm:ml-auto" onClick={() => setCreando(true)}>
               <Icono nombre="mas" tamano={18} />
               Nueva sucursal
             </Boton>
@@ -415,7 +415,7 @@ function FilaLista({ fila, actual, entrando, esDueno, onEntrar, onEditar, onDesa
       {esDueno && r ? <AccionesDueno fila={fila} onEditar={onEditar} onDesactivar={onDesactivar} /> : null}
       <Boton
         variante="primario"
-        className="!min-h-10 !px-4 max-sm:w-full"
+        className="!min-h-[var(--control-h)] !px-4 max-sm:w-full"
         disabled={entrando}
         aria-busy={entrando}
         onClick={(e) => {

@@ -65,7 +65,7 @@ export function TarjetaMermasTurno({ turnoId, habilitado = true }: Props) {
             type="button"
             aria-expanded={abierto}
             onClick={() => setAbierto((v) => !v)}
-            className="flex min-h-[44px] w-full items-center justify-between gap-2 border-t border-[var(--lin)] bg-[var(--ele)] px-3 text-xs font-semibold text-[var(--txt)] hover:bg-[var(--bg)]"
+            className="flex min-h-[var(--control-h)] w-full items-center justify-between gap-2 border-t border-[var(--lin)] bg-[var(--ele)] px-3 text-xs font-semibold text-[var(--txt)] hover:bg-[var(--bg)]"
           >
             <span>{abierto ? 'Ocultar detalle' : `Ver detalle (${datos.items.length})`}</span>
             <Icono
@@ -78,7 +78,7 @@ export function TarjetaMermasTurno({ turnoId, habilitado = true }: Props) {
           {abierto ? (
             <ul className="divide-y divide-[var(--lin)] border-t border-[var(--lin)]">
               {datos.items.map((m) => (
-                <li key={m.id} className="flex min-h-[44px] items-center justify-between gap-3 px-3 py-2 text-xs">
+                <li key={m.id} className="flex min-h-[var(--control-h)] items-center justify-between gap-3 px-3 py-2 text-xs">
                   <div className="min-w-0">
                     <p className="truncate font-semibold text-[var(--txt)]">
                       {formatoStock(m.cantidad)} {m.unidadAbreviatura} · {m.productoNombre}
