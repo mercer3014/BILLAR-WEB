@@ -108,11 +108,13 @@ export const TarjetaCompacta = memo(function TarjetaCompacta({
           </div>
         </div>
         <div className="flex min-w-0 flex-1 flex-col justify-center gap-1 px-3 py-2">
+          <h2 className="titulo-md min-w-0 truncate" title={mesa.nombre}>
+            {mesa.nombre}
+          </h2>
           <div className="flex min-w-0 items-center gap-2">
-            <h2 className="titulo-md min-w-0 flex-1 truncate">{mesa.nombre}</h2>
             <Chip estado={estadoUi} texto={textoChip} />
+            {secundario ? <p className="min-w-0 truncate text-sm text-[var(--sec)]">{secundario}</p> : null}
           </div>
-          {secundario ? <p className="truncate text-sm text-[var(--sec)]">{secundario}</p> : null}
           <p className="cifras-lg">
             {mesa.partida ? <MontoPartida partida={mesa.partida} desfaseMs={desfaseMs} /> : monto}
           </p>

@@ -5,14 +5,12 @@ import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 import { calcularCobroTiempo, type MesaSalon } from '@taco/shared';
 import { cuentaDeMesa, puedeAbrirse, type AlAccionarMesa, type PermisosMesa } from '@/components/salon/acciones-mesa';
-import { Chip } from '@/components/ui/chip';
 import { Insignia } from '@/components/ui/insignia';
 import { Icono } from '@/components/ui/icono';
 import { formatoBs, formatoCronometro } from '@/utils/formato';
 import {
   descripcionMesa,
   entradaCalculoDesdePartida,
-  estadoMesaUi,
   imagenMesa,
   numeroInsignia,
   segundosJugados,
@@ -37,13 +35,15 @@ const CLASES_BOTON_FOTO = [
 const CLASES_BOTON_ACCION_FOTO =
   'flex h-9 min-h-9 flex-1 items-center justify-center gap-1.5 text-sm font-bold';
 
-const ESTADOS_CHIP = new Set<MesaSalon['estado']>([
-  'EXCEDIDA',
-  'PAUSADA',
-  'RESERVADA',
-  'INACTIVA',
-  'MANTENIMIENTO',
-]);
+const ETIQUETA_ESTADO: Record<MesaSalon['estado'], string> = {
+  LIBRE: 'LIBRE',
+  OCUPADA: 'EN USO',
+  EXCEDIDA: 'EXCEDIDA',
+  PAUSADA: 'EN PAUSA',
+  RESERVADA: 'RESERVADA',
+  INACTIVA: 'INACTIVA',
+  MANTENIMIENTO: 'MANT.',
+};
 
 type PropsTarjetaMesa = {
   mesa: MesaSalon;
@@ -59,14 +59,15 @@ type PropsTarjetaMesa = {
 
 export function TarjetaMesa({ mesa, ahora, ahoraMsVivo, destacada, permisos, ocupado, onAccion }: PropsTarjetaMesa) {
   const msVivo = ahoraMsVivo ?? ahora.getTime();
-  const estadoUi = estadoMesaUi(mesa.estado);
   const abrible = puedeAbrirse(mesa, permisos);
   const conCuenta = cuentaDeMesa(mesa) !== null;
   const descripcionTarjeta = mesa.descripcion ?? descripcionMesa(mesa);
   const etiquetaAccesible = `${mesa.nombre}. ${descripcionTarjeta}`;
 
   let cronometro = '';
+  let etiquetaTiempo = 'Estado';
   let montoTexto = '';
+  let etiquetaMonto = 'Total';
   let pie = '';
   let textoChip: string | undefined;
 
@@ -74,11 +75,14 @@ export function TarjetaMesa({ mesa, ahora, ahoraMsVivo, destacada, permisos, ocu
     cronometro = 'Libre';
     const ph = mesa.precioHoraActual;
     montoTexto = ph != null ? `${formatoBs(ph)}/h` : '—';
+    etiquetaMonto = 'Tarifa';
   } else if (mesa.estado === 'RESERVADA' && mesa.reserva) {
     const inicio = new Date(mesa.reserva.iniciaEn);
+    etiquetaTiempo = 'Reserva';
     cronometro = formatoHora(inicio);
-    montoTexto = mesa.reserva.contacto;
-    pie = `${mesa.reserva.personas ?? '—'} pers.`;
+    etiquetaMonto = 'Personas';
+    montoTexto = String(mesa.reserva.personas ?? '—');
+    pie = mesa.reserva.contacto;
   } else if (mesa.partida) {
     const entrada = entradaCalculoDesdePartida(mesa.partida, ahora);
     const r = calcularCobroTiempo(entrada);
@@ -88,11 +92,14 @@ export function TarjetaMesa({ mesa, ahora, ahoraMsVivo, destacada, permisos, ocu
     const enFijo = mesa.partida.modalidad !== 'LIBRE' && contratados > 0;
     if (enFijo && !r.excedeContratado) {
       const restantes = Math.max(0, contratados * 60 - segundos);
-      cronometro = `Quedan ${formatoCronometro(restantes)}`;
+      etiquetaTiempo = 'Quedan';
+      cronometro = formatoCronometro(restantes);
     } else if (enFijo && r.excedeContratado) {
       const extraSeg = Math.max(0, segundos - contratados * 60);
-      cronometro = `Extra ${formatoCronometro(extraSeg)}`;
+      etiquetaTiempo = 'Tiempo extra';
+      cronometro = formatoCronometro(extraSeg);
     } else {
+      etiquetaTiempo = 'Tiempo';
       cronometro = formatoCronometro(segundos);
     }
     montoTexto = formatoBs(total);
@@ -115,37 +122,26 @@ export function TarjetaMesa({ mesa, ahora, ahoraMsVivo, destacada, permisos, ocu
     }
   } else if (mesa.cuentaAbierta) {
     cronometro = 'En uso';
+    etiquetaMonto = 'Consumo';
     montoTexto = formatoBs(Math.max(0, mesa.cuentaAbierta.consumo - (mesa.cuentaAbierta.descuento ?? 0)));
     pie = 'Solo consumo';
   } else if (mesa.precioHoraActual != null) {
     cronometro = 'Libre';
     montoTexto = `${formatoBs(mesa.precioHoraActual)}/h`;
+    etiquetaMonto = 'Tarifa';
   }
 
   if (mesa.estado === 'INACTIVA') textoChip = 'INACTIVA';
   if (mesa.estado === 'MANTENIMIENTO') textoChip = 'MANT.';
 
-  const mostrarChip = ESTADOS_CHIP.has(mesa.estado) || Boolean(textoChip);
-
-  const enUso =
-    mesa.partida !== null &&
-    (mesa.estado === 'OCUPADA' || mesa.estado === 'EXCEDIDA' || mesa.estado === 'PAUSADA');
-
-  const etiquetaFoto = mesa.estado === 'PAUSADA' ? 'EN PAUSA' : 'EN USO';
+  // Un solo indicador de estado, sobre la foto: así el nombre y las cifras tienen todo el ancho
+  const etiquetaFoto = textoChip ?? ETIQUETA_ESTADO[mesa.estado];
 
   const oscurecerFoto =
     mesa.estado === 'OCUPADA' || mesa.estado === 'EXCEDIDA' || mesa.estado === 'PAUSADA';
 
   const colorBola = mesa.colorInsignia || '#2a3a4a';
   const pausada = mesa.estado === 'PAUSADA';
-  let avanceBloque = 0;
-  if (mesa.partida && mesa.estado !== 'LIBRE' && mesa.estado !== 'RESERVADA') {
-    const bloque = mesa.partida.tarifaAplicada.minutosBloque || 15;
-    const segundos = segundosJugados(mesa.partida, msVivo);
-    const minutosReales = segundos / 60;
-    avanceBloque = bloque > 0 ? Math.min(1, (minutosReales % bloque) / bloque) : 0;
-  }
-
   const tituloTarjeta = abrible
     ? mesa.partida
       ? `Ver consumo de ${mesa.nombre}`
@@ -182,15 +178,10 @@ export function TarjetaMesa({ mesa, ahora, ahoraMsVivo, destacada, permisos, ocu
         {oscurecerFoto ? (
           <div className="pointer-events-none absolute inset-0 bg-[rgba(0,0,0,0.35)]" aria-hidden />
         ) : null}
-        {enUso ? (
-          <div
-            className="absolute right-2.5 top-2.5 z-[1] flex items-center gap-1.5 bg-[rgba(0,0,0,0.7)] px-1.5 py-0.5 text-xs font-bold tracking-[0.08em]"
-            style={{ color: 'var(--c)' }}
-          >
-            <i className="h-[7px] w-[7px] rounded-full bg-[var(--c)] not-italic" aria-hidden />
-            {etiquetaFoto}
-          </div>
-        ) : null}
+        <div className="absolute right-2 top-2 z-[1] flex items-center gap-1.5 rounded-[var(--radio-chico)] bg-[rgba(0,0,0,0.72)] px-2 py-1 text-xs font-bold tracking-[0.06em] text-[var(--sobre-foto)]">
+          <i className="h-2 w-2 rounded-full bg-[var(--c)] not-italic" aria-hidden />
+          {etiquetaFoto}
+        </div>
         {mesa.partida && permisos.abrir ? (
           <div className="absolute left-2 top-2 z-[1] flex gap-1.5">
             <button
@@ -256,7 +247,7 @@ export function TarjetaMesa({ mesa, ahora, ahoraMsVivo, destacada, permisos, ocu
       </div>
       <div
         className={[
-          'flex flex-1 flex-col gap-1 px-3 py-2',
+          'flex min-w-0 flex-1 flex-col gap-2 px-3 py-2.5',
           conCuenta ? 'cursor-pointer' : '',
         ].join(' ')}
         onClick={() => {
@@ -272,48 +263,44 @@ export function TarjetaMesa({ mesa, ahora, ahoraMsVivo, destacada, permisos, ocu
         tabIndex={conCuenta ? 0 : undefined}
         aria-label={conCuenta ? `Ver detalle de ${etiquetaAccesible}` : undefined}
       >
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 items-center gap-2">
           <Insignia numero={numeroInsignia(mesa)} color={colorBola} />
-          <h2 className="titulo-md min-w-0 flex-1 truncate">{mesa.nombre}</h2>
-          {mostrarChip ? <Chip estado={estadoUi} texto={textoChip} /> : null}
+          <h2 className="titulo-md min-w-0 flex-1 truncate" title={mesa.nombre}>
+            {mesa.nombre}
+          </h2>
         </div>
-        {mesa.partida && mesa.estado !== 'LIBRE' && mesa.estado !== 'RESERVADA' ? (
-          <div className="h-1 overflow-hidden bg-[var(--ele)]" aria-hidden>
-            <div
-              className="barra-bloque-tiempo h-full bg-[var(--txt)]"
-              style={{ width: `${Math.round(avanceBloque * 100)}%` }}
-            />
+        <dl className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-3 border-t border-[var(--lin)] pt-2">
+          <div className="min-w-0">
+            <dt className="text-xs text-[var(--sec)]">{etiquetaTiempo}</dt>
+            <dd
+              className={[
+                'cifras-md truncate tabular-nums',
+                mesa.estado === 'LIBRE' || mesa.estado === 'PAUSADA'
+                  ? 'text-[var(--sec)]'
+                  : cronometroExcedido
+                    ? 'texto-acento'
+                    : '',
+              ].join(' ')}
+            >
+              {cronometro}
+            </dd>
           </div>
-        ) : (
-          <div className="h-1 bg-[var(--ele)]" aria-hidden />
-        )}
-        <div className="fila-cifras-mesa">
-          <span
-            className={[
-              'cifra-cronometro cifras-md',
-              mesa.estado === 'LIBRE' || mesa.estado === 'RESERVADA' || mesa.estado === 'PAUSADA'
-                ? 'text-[var(--sec)]'
-                : cronometroExcedido
-                  ? 'texto-acento'
-                  : '',
-            ].join(' ')}
-          >
-            {cronometro}
-          </span>
-          <MontoVivo
-            texto={montoTexto}
-            destacar={mesa.estado === 'EXCEDIDA'}
-            apagado={mesa.estado === 'LIBRE'}
-          />
-        </div>
+          <div className="min-w-0 text-right">
+            <dt className="text-xs text-[var(--sec)]">{etiquetaMonto}</dt>
+            <dd>
+              <MontoVivo texto={montoTexto} destacar={mesa.estado === 'EXCEDIDA'} apagado={mesa.estado === 'LIBRE'} />
+            </dd>
+          </div>
+        </dl>
         <p
+          title={pie || undefined}
           className={[
             'min-h-[1.25rem] truncate text-sm',
             !pie ? 'invisible' : '',
             mesa.estado === 'EXCEDIDA' ? 'texto-acento' : mesa.estado === 'PAUSADA' ? 'text-[var(--pausada)]' : 'text-[var(--sec)]',
           ].join(' ')}
         >
-          {pie || '\u00a0'}
+          {pie || ' '}
         </p>
       </div>
       {abrible ? (
@@ -350,7 +337,7 @@ function MontoVivo({
   return (
     <span
       className={[
-        'cifra-monto cifras-md',
+        'cifras-md whitespace-nowrap tabular-nums',
         destacar ? 'texto-acento' : apagado ? 'text-[var(--sec)]' : '',
         destello ? 'monto-destello' : '',
       ].join(' ')}
