@@ -248,7 +248,7 @@ export function SeccionMesasZonas() {
           Mesas ({mesas.length})
         </h3>
         <ul className="divide-y divide-[var(--lin)]">
-          {mesas.filter((m) => ['POOL', 'SNOOKER', 'CARAMBOLA', 'CONSUMO'].includes(m.tipo_mesa.codigo)).map((m) => (
+          {mesas.map((m) => (
             <li key={m.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
               <Insignia numero={m.codigo} color={m.color_insignia} tamano="sm" />
               <div className="min-w-0 flex-1">
@@ -415,7 +415,7 @@ export function SeccionMesasZonas() {
               value={mesaNueva.tipoMesaId ?? ''}
               onChange={(e) => setMesaNueva((p) => ({ ...p, tipoMesaId: e.target.value }))}
             >
-              {(tiposQ.data ?? []).filter((t) => ['POOL', 'SNOOKER', 'CARAMBOLA', 'CONSUMO'].includes(t.codigo)).map((t) => (
+              {(tiposQ.data ?? []).map((t) => (
                 <option key={t.id} value={t.id}>
                   {t.nombre}
                 </option>

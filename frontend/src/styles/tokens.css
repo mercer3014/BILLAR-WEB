@@ -13,7 +13,8 @@
   --libre: #35c86a;
   --ocupada: #ef493e;
   --excedida: #ff8a34;
-  --pausada: #f6c700;
+  /* Pausada en azul: el amarillo ya es el acento y no se distinguiría */
+  --pausada: #5b9dff;
   --reservada: #c84ba5;
   --peligro: #ef493e;
   --peligro-suave: rgba(239, 73, 62, 0.14);
@@ -45,8 +46,10 @@
   --linf: #8a887f;
   --txt: #111110;
   --sec: #575652;
-  --pano: #f6c700;
-  --neon: #f6c700;
+  /* El amarillo de marca no se lee sobre fondo claro (1,4:1): en claro el acento es ámbar oscuro (4,8:1)
+     y el amarillo queda en el botón principal, sobre azul noche */
+  --pano: #101827;
+  --neon: #8a6100;
   --libre: #136f3a;
   --ocupada: #b42318;
   --excedida: #b83b00;

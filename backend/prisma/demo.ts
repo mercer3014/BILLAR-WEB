@@ -225,6 +225,8 @@ async function main(): Promise<void> {
         { codigo: '6', nombre: 'Pool 6', desc: 'Pool 8 pies', tipo: 'POOL', zona: 'Zona B', tarifa: 'Pool', color: '#0F7A45', foto: 'pool-6' },
         { codigo: '7', nombre: 'Pool 7', desc: 'Pool 9 pies', tipo: 'POOL', zona: 'Zona B', tarifa: 'Pool', color: '#8B1E1E', foto: 'pool-7' },
         { codigo: '8', nombre: 'Snooker', desc: 'Snooker 12 pies', tipo: 'SNOOKER', zona: 'Zona C', tarifa: 'Snooker', color: '#0B0B0B', foto: 'snooker' },
+        { codigo: 'M1', nombre: 'Consumo 1', desc: 'Solo consumo', tipo: 'CONSUMO', zona: 'Barra', tarifa: null, color: '#3A3A3C', foto: 'consumo-1' },
+        { codigo: 'M2', nombre: 'Consumo 2', desc: 'Solo consumo', tipo: 'CONSUMO', zona: 'Barra', tarifa: null, color: '#3A3A3C', foto: 'consumo-2' },
       ];
       const centro = await crearSucursalOperativa(cen, mesasCentro);
       await crearSucursalOperativa(equ, mesasCentro.filter((m) => ['1', '2', '3', '4', '8', 'M1'].includes(m.codigo)));
@@ -389,8 +391,6 @@ async function main(): Promise<void> {
       await abrirMesa('4', 39, { consumo: [['P008', 2], ['P009', 1]] });
       await abrirMesa('5', 50, { pausaHaceMin: 8, consumo: [['P007', 1]] });
       await abrirMesa('6', 12);
-      await abrirMesa('C1', 131, { consumo: [['P004', 1], ['P011', 2]], jugadores: 4 });
-      await abrirMesa('SP', 108, { consumo: [['P010', 1], ['P011', 4]], jugadores: 6 });
       await abrirMesa('M1', 25, { consumo: [['P001', 2], ['P006', 2]], jugadores: 4 });
       await tx.correlativo.update({ where: { sucursal_id_tipo: { sucursal_id: cen, tipo: 'CUENTA' } }, data: { ultimo_numero: numeroCuenta } });
 
@@ -400,7 +400,7 @@ async function main(): Promise<void> {
         data: { sucursal_id: cen, mesa_id: centro.mesas['7']!, nombre_contacto: 'Carla M.', telefono_contacto: '77123456', inicia_en: enMin(40), termina_en: enMin(160), personas: 4, estado: 'CONFIRMADA', registrada_por_id: mariela.id },
       });
       await tx.reserva.create({
-        data: { sucursal_id: cen, mesa_id: centro.mesas.K!, nombre_contacto: 'Cumpleaños Diego', telefono_contacto: '77712345', inicia_en: enMin(70), termina_en: enMin(250), personas: 12, estado: 'PENDIENTE', registrada_por_id: mariela.id },
+        data: { sucursal_id: cen, mesa_id: centro.mesas['2']!, nombre_contacto: 'Cumpleaños Diego', telefono_contacto: '77712345', inicia_en: enMin(70), termina_en: enMin(250), personas: 12, estado: 'PENDIENTE', registrada_por_id: mariela.id },
       });
 
       // ---- Clientes
