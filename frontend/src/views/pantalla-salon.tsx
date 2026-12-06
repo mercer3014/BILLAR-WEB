@@ -323,10 +323,6 @@ export function PantallaSalon() {
           <Leyenda color="var(--reservada)" cantidad={conteosEstado.reservada} texto="reserv." />
         </div>
 
-        <div className="flex h-11 w-full min-w-0 items-center gap-2 border border-[var(--linf)] bg-[var(--bg)] px-3 sm:w-full sm:max-w-[360px] lg:w-[min(360px,100%)]">
-          <Icono nombre="buscar" tamano={18} className="text-[var(--sec)]" />
-          <span className="flex-1 text-[var(--sec)]">Buscar</span>
-        </div>
       </div>
 
       {mesas.length === 0 ? (
