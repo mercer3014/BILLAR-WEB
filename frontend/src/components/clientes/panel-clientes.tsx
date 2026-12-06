@@ -224,7 +224,7 @@ export function PanelClientes({ puedeEditar, puedeCobrar, buscarSincronizado, on
                         className={[
                           'grid min-h-[48px] w-full grid-cols-[1fr_auto] items-center gap-3 px-3 py-1.5 text-left sm:grid-cols-[1fr_6.5rem_6.5rem]',
                           activo
-                            ? 'border-l-2 border-l-[var(--neon)] bg-[var(--ele)] pl-[10px]'
+                            ? 'bg-[var(--ele)]'
                             : 'bg-transparent hover:bg-[var(--ele)]/50',
                         ].join(' ')}
                       >

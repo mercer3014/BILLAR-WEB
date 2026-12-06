@@ -309,7 +309,7 @@ export function SeccionTarifas() {
                     className={[
                       'flex min-h-[48px] w-full items-center justify-between gap-2 px-3 py-2 text-left',
                       activa
-                        ? 'border-l-2 border-l-[var(--neon)] bg-[var(--ele)] pl-[10px]'
+                        ? 'bg-[var(--ele)]'
                         : 'hover:bg-[var(--ele)]/50',
                       t.estado === 'INACTIVO' ? 'opacity-60' : '',
                     ].join(' ')}
@@ -646,7 +646,7 @@ export function SeccionTarifas() {
 
         {/* Columna derecha: simulador compacto con ejemplos */}
         <section
-          className="flex min-w-0 flex-col border border-[var(--linf)] border-t-4 border-t-[var(--neon)] bg-[var(--sup)] xl:col-span-4"
+          className="flex min-w-0 flex-col border border-[var(--linf)] bg-[var(--sup)] xl:col-span-4"
           aria-label="Simulador de cobro"
         >
           <header className="flex items-center justify-between gap-2 border-b border-[var(--lin)] px-3.5 py-2.5">
@@ -716,7 +716,7 @@ export function SeccionTarifas() {
                               className={[
                                 'flex min-h-[44px] w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-1 text-left',
                                 coincide
-                                  ? 'border-l-2 border-l-[var(--neon)] bg-[var(--ele)] pl-[10px]'
+                                  ? 'bg-[var(--ele)]'
                                   : 'hover:bg-[var(--ele)]/50',
                               ].join(' ')}
                             >

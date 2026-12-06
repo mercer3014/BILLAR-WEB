@@ -388,9 +388,8 @@ function FilaLista({ fila, actual, entrando, esDueno, onEntrar, onEditar, onDesa
   return (
     <article
       className={[
-        'group flex cursor-pointer flex-wrap items-center gap-3 rounded-[var(--radio-chico)] border border-l-[3px] bg-[var(--sup)] px-4 py-3 transition-colors duration-150 sm:flex-nowrap',
+        'group flex cursor-pointer flex-wrap items-center gap-3 rounded-[var(--radio-chico)] border bg-[var(--sup)] px-4 py-3 transition-colors duration-150 sm:flex-nowrap',
         actual ? 'border-[var(--txt)]' : 'border-[var(--lin)] hover:border-[var(--linf)]',
-        r?.cajaAbierta ? '!border-l-[var(--neon)]' : '',
       ].join(' ')}
       onClick={onEntrar}
     >
@@ -446,9 +445,8 @@ function TarjetaGrilla({ fila, actual, entrando, esDueno, onEntrar, onEditar, on
   return (
     <article
       className={[
-        'relative flex h-full cursor-pointer flex-col rounded-[var(--radio-chico)] border border-t-[3px] bg-[var(--sup)] p-5 transition-colors duration-150',
+        'relative flex h-full cursor-pointer flex-col rounded-[var(--radio-chico)] border bg-[var(--sup)] p-5 transition-colors duration-150',
         actual ? 'border-[var(--txt)]' : 'border-[var(--lin)] hover:border-[var(--linf)]',
-        r ? (r.cajaAbierta ? '!border-t-[var(--neon)]' : '!border-t-[var(--linf)]') : '',
       ].join(' ')}
       onClick={onEntrar}
     >

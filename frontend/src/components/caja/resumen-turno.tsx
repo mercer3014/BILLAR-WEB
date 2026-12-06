@@ -119,7 +119,7 @@ export function ResumenTurno({
       </dl>
 
       {turno.cuentasAbiertas.length > 0 ? (
-        <p className="border border-[var(--linf)] border-l-4 border-l-[var(--excedida)] bg-[var(--sup)] px-3 py-2 text-xs">
+        <p className="border border-[var(--excedida)] bg-[var(--sup)] px-3 py-2 text-xs">
           <b>
             {turno.cuentasAbiertas.length === 1
               ? 'Hay 1 cuenta abierta'

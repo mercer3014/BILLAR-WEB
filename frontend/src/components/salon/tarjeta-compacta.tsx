@@ -99,9 +99,8 @@ export const TarjetaCompacta = memo(function TarjetaCompacta({
       ].join(' ')}
       style={{ ['--c' as string]: colorEstado[mesa.estado] }}
     >
-      <div className="absolute bottom-0 left-0 top-0 w-1.5 bg-[var(--c)]" aria-hidden />
       <div className="flex min-w-0 flex-1">
-        <div className="relative ml-1.5 min-h-[88px] w-20 shrink-0" style={{ backgroundColor: colorBola }}>
+        <div className="relative min-h-[88px] w-20 shrink-0" style={{ backgroundColor: colorBola }}>
           <Image src={imagenMesa(mesa)} alt={mesa.nombre} fill sizes="80px" className="object-cover" />
           <div className="pointer-events-none absolute inset-0 bg-[rgba(0,0,0,0.3)]" aria-hidden />
           <div className="absolute inset-0 flex items-center justify-center" aria-hidden>
@@ -120,7 +119,7 @@ export const TarjetaCompacta = memo(function TarjetaCompacta({
         </div>
       </div>
       {acciones.length > 0 ? (
-        <div className="ml-1.5 flex flex-wrap gap-1.5 border-t border-[var(--lin)] p-1.5">
+        <div className="flex flex-wrap gap-1.5 border-t border-[var(--lin)] p-1.5">
           {acciones.map(({ accion, texto, etiqueta }) => (
             <button
               key={texto}

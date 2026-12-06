@@ -437,7 +437,7 @@ export function SeccionUsuariosRoles() {
                     className={[
                       'flex min-h-[54px] w-full items-center justify-between gap-2 px-3 py-2 text-left',
                       seleccionado
-                        ? 'border-l-2 border-l-[var(--neon)] bg-[var(--ele)] pl-[10px]'
+                        ? 'bg-[var(--ele)]'
                         : 'hover:bg-[var(--ele)]/50',
                       !u.activo ? 'opacity-60' : '',
                     ].join(' ')}
@@ -707,7 +707,7 @@ export function SeccionUsuariosRoles() {
                           scope="col"
                           className={[
                             'w-28 px-2 py-2 text-center align-middle',
-                            resaltado ? 'border-t-2 border-t-[var(--pano)] bg-[var(--pano)]/20' : '',
+                            resaltado ? 'bg-[var(--ele)]' : '',
                           ].join(' ')}
                         >
                           <div className="flex flex-col items-center gap-0.5">

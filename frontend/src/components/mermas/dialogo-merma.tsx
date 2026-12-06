@@ -211,7 +211,7 @@ export function DialogoMerma({ productoInicialId, onCerrar }: Props) {
                     className={[
                       'flex min-h-[48px] items-center gap-2 border px-2 py-1.5 text-left transition-colors',
                       activo
-                        ? 'border-[var(--txt)] border-l-4 border-l-[var(--neon)] bg-[var(--ele)]'
+                        ? 'border-[var(--txt)] bg-[var(--ele)]'
                         : 'border-[var(--lin)] bg-[var(--sup)] hover:border-[var(--linf)]',
                       agotado ? 'cursor-not-allowed opacity-50' : '',
                     ].join(' ')}
@@ -325,7 +325,7 @@ export function DialogoMerma({ productoInicialId, onCerrar }: Props) {
         </div>
 
         {/* Resumen de impacto antes de confirmar */}
-        <p className="flex flex-wrap items-center justify-between gap-2 border border-[var(--linf)] border-l-4 border-l-[var(--ocupada)] bg-[var(--ele)] px-3 py-2 text-xs">
+        <p className="flex flex-wrap items-center justify-between gap-2 border border-[var(--ocupada)] bg-[var(--ele)] px-3 py-2 text-xs">
           {seleccionado ? (
             <>
               <span className="text-[var(--txt)]">

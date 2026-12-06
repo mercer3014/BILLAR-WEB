@@ -171,7 +171,6 @@ export function TarjetaMesa({ mesa, ahora, ahoraMsVivo, destacada, permisos, ocu
       ].join(' ')}
       style={{ ['--c' as string]: colorEstado[mesa.estado] }}
     >
-      <div className="franja-estado h-1.5 bg-[var(--c)]" />
       <div className="relative h-[112px] min-[1920px]:h-[140px]" style={{ backgroundColor: colorBola }}>
         <Image
           src={imagenMesa(mesa)}
