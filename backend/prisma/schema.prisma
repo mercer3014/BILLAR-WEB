@@ -2022,6 +2022,12 @@ model ConfiguracionTicket {
   abrir_gaveta       Boolean    @default(true)
   imprimir_al_cobrar Boolean    @default(true)
   nombre_impresora   String?    @db.VarChar(120)
+  /// Qué se imprime en el ticket (la fecha y el número siempre salen)
+  mostrar_cliente    Boolean    @default(true)
+  mostrar_mesa       Boolean    @default(true)
+  mostrar_cajero     Boolean    @default(true)
+  mostrar_tiempo     Boolean    @default(true)
+  mostrar_logo       Boolean    @default(true)
   actualizado_en     DateTime   @updatedAt @db.Timestamptz(6)
 
   sucursal Sucursal @relation(fields: [sucursal_id], references: [id])

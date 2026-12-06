@@ -2,10 +2,11 @@
 
 import { useState, type ReactNode } from 'react';
 import type { ClaseMovimientoCaja, MovimientoCajaDetalle, ResumenTurnoCaja } from '@taco/shared';
-import { TarjetaMermasTurno } from '@/components/mermas/tarjeta-mermas-turno';
+import { ACCION_MOVIMIENTO, ACCION_RESUMEN } from '@/components/caja/textos-caja';
 import { Boton } from '@/components/ui/boton';
 import { FilaDesplazable } from '@/components/ui/fila-desplazable';
-import { formatoConSigno, formatoDia, NOMBRE_CLASE } from '@/utils/caja-vista';
+import { Icono, type NombreIcono } from '@/components/ui/icono';
+import { formatoConSigno, formatoDia } from '@/utils/caja-vista';
 import { formatoFechaHoraCorta, formatoHora } from '@/utils/fecha';
 import { formatoBs } from '@/utils/formato';
 import { usePanelPorCobrar } from '@/components/layout/panel-por-cobrar';
@@ -15,8 +16,6 @@ type FiltroMovimiento = 'TODOS' | 'INGRESO' | 'EGRESO' | 'SANGRIA';
 type Props = {
   turno: ResumenTurnoCaja;
   puedeMover: boolean;
-  puedeMerma: boolean;
-  puedeVerMermas: boolean;
   puedeVerReporte: boolean;
   /** Su propio turno, o permiso para aprobar diferencias */
   puedeCerrar: boolean;
@@ -24,22 +23,21 @@ type Props = {
   /** La lista de pagos por verificar se muestra en otra parte de la pantalla */
   ocultarPendientes?: boolean;
   onMovimiento: (clase: ClaseMovimientoCaja) => void;
-  onMerma: () => void;
   onReporteX: () => void;
   onCerrar: () => void;
 };
 
+/** Orden de las acciones secundarias: lo más frecuente primero. */
+const CLASES_ACCION: ClaseMovimientoCaja[] = ['EGRESO', 'SANGRIA', 'INGRESO'];
+
 export function ResumenTurno({
   turno,
   puedeMover,
-  puedeMerma,
-  puedeVerMermas,
   puedeVerReporte,
   puedeCerrar,
   cargandoReporte,
   ocultarPendientes,
   onMovimiento,
-  onMerma,
   onReporteX,
   onCerrar,
 }: Props) {
@@ -51,11 +49,14 @@ export function ResumenTurno({
   const movimientosOrdenados = [...turno.movimientos].reverse();
   const movimientosVisibles =
     filtroMov === 'TODOS' ? movimientosOrdenados : movimientosOrdenados.filter((m) => m.clase === filtroMov);
+  const hayAcciones = puedeMover || puedeVerReporte;
 
   return (
     <div className="mx-auto flex w-full max-w-[88rem] flex-col gap-3">
-      <header className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
+      {/* Acción principal: cerrar la caja. Va sola y grande para que no se confunda con lo demás. */}
+      <header className="flex flex-col gap-3 rounded-md border border-[var(--linf)] bg-[var(--sup)] p-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 flex-col gap-0.5">
+          <p className="etiqueta texto-secundario">Caja abierta</p>
           <h2 className="titulo-md">
             Turno N.º {turno.numero} · {turno.caja.nombre}
           </h2>
@@ -64,37 +65,49 @@ export function ResumenTurno({
             {formatoDia(turno.fechaOperativa)}
           </p>
         </div>
-        <div className="grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap" role="group" aria-label="Acciones de caja">
-          {puedeMover ? (
-            <>
-              <Boton className="!px-3.5" onClick={() => onMovimiento('SANGRIA')}>
-                Sangría
-              </Boton>
-              <Boton className="!px-3.5" onClick={() => onMovimiento('INGRESO')}>
-                Ingreso
-              </Boton>
-              <Boton className="!px-3.5" onClick={() => onMovimiento('EGRESO')}>
-                Egreso
-              </Boton>
-            </>
-          ) : null}
-          {puedeMerma ? (
-            <Boton className="!px-3.5" onClick={onMerma}>
-              Merma
-            </Boton>
-          ) : null}
-          {puedeVerReporte ? (
-            <Boton className="!px-3.5" onClick={onReporteX} disabled={cargandoReporte} aria-busy={cargandoReporte}>
-              Reporte X
-            </Boton>
-          ) : null}
-          {puedeCerrar ? (
-            <Boton variante="primario" className="max-sm:col-span-2 !px-4" onClick={onCerrar}>
+        {puedeCerrar ? (
+          <div className="flex flex-col items-stretch gap-1 sm:items-end">
+            <Boton variante="primario" altoExtra className="!px-6" onClick={onCerrar}>
+              <Icono nombre="caja" tamano={20} />
               Cerrar caja
             </Boton>
-          ) : null}
-        </div>
+            <span className="text-xs text-[var(--sec)] sm:text-right">Cuentas el efectivo y terminas el turno.</span>
+          </div>
+        ) : null}
       </header>
+
+      {hayAcciones ? (
+        <section aria-labelledby="titulo-otras-acciones" className="flex flex-col gap-1.5">
+          <h3 id="titulo-otras-acciones" className="etiqueta texto-secundario">
+            Durante el turno
+          </h3>
+          <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 xl:grid-cols-4">
+            {puedeMover
+              ? CLASES_ACCION.map((clase) => {
+                  const a = ACCION_MOVIMIENTO[clase];
+                  return (
+                    <AccionSecundaria
+                      key={clase}
+                      icono={a.icono}
+                      titulo={a.titulo}
+                      ayuda={a.ayuda}
+                      onClick={() => onMovimiento(clase)}
+                    />
+                  );
+                })
+              : null}
+            {puedeVerReporte ? (
+              <AccionSecundaria
+                icono={ACCION_RESUMEN.icono}
+                titulo={ACCION_RESUMEN.titulo}
+                ayuda={ACCION_RESUMEN.ayuda}
+                onClick={onReporteX}
+                cargando={cargandoReporte}
+              />
+            ) : null}
+          </div>
+        </section>
+      ) : null}
 
       {!puedeCerrar ? (
         <p className="text-xs text-[var(--sec)]">
@@ -158,9 +171,9 @@ export function ResumenTurno({
                     {(
                       [
                         ['TODOS', 'Todos'],
-                        ['EGRESO', 'Egresos'],
-                        ['INGRESO', 'Ingresos'],
-                        ['SANGRIA', 'Sangrías'],
+                        ['EGRESO', ACCION_MOVIMIENTO.EGRESO.plural],
+                        ['SANGRIA', ACCION_MOVIMIENTO.SANGRIA.plural],
+                        ['INGRESO', ACCION_MOVIMIENTO.INGRESO.plural],
                       ] as const
                     ).map(([valor, texto]) => (
                       <button
@@ -184,7 +197,7 @@ export function ResumenTurno({
             {movimientosVisibles.length === 0 ? (
               <p className="px-3 py-3 text-sm text-[var(--sec)]">
                 {turno.movimientos.length === 0
-                  ? 'Todavía no hay sangrías, ingresos ni egresos.'
+                  ? 'Todavía no hay gastos, retiros a la caja fuerte ni efectivo agregado.'
                   : 'Sin movimientos en esta categoría.'}
               </p>
             ) : (
@@ -198,8 +211,6 @@ export function ResumenTurno({
         </div>
 
         <div className="flex min-w-0 flex-col gap-3 lg:col-span-5">
-          {puedeVerMermas ? <TarjetaMermasTurno turnoId={turno.id} habilitado={puedeVerMermas} /> : null}
-
           {turno.pendientes.length > 0 && !ocultarPendientes ? (
             <Seccion titulo="Por verificar (QR, tarjeta, transferencia)">
               <ul className="divide-y divide-[var(--lin)]">
@@ -226,16 +237,16 @@ export function ResumenTurno({
                   <Renglon titulo="Fondo inicial" valor={formatoBs(esperado.efectivo.fondoInicial)} />
                   <Renglon titulo="Cobros en efectivo" valor={`+ ${formatoBs(esperado.efectivo.cobros)}`} />
                   <Renglon
-                    titulo="Ingresos"
+                    titulo="Efectivo agregado"
                     valor={`+ ${formatoBs(esperado.efectivo.ingresos)}`}
                     color={esperado.efectivo.ingresos > 0 ? 'var(--libre)' : undefined}
                   />
                   <Renglon
-                    titulo="Egresos"
+                    titulo="Gastos y pagos"
                     valor={`− ${formatoBs(esperado.efectivo.egresos)}`}
                     color={esperado.efectivo.egresos > 0 ? 'var(--ocupada)' : undefined}
                   />
-                  <Renglon titulo="Sangrías" valor={`− ${formatoBs(esperado.efectivo.sangrias)}`} />
+                  <Renglon titulo="Retirado a caja fuerte" valor={`− ${formatoBs(esperado.efectivo.sangrias)}`} />
                   <div className="flex items-baseline justify-between gap-3 border-t border-[var(--linf)] py-2 font-semibold">
                     <dt>Esperado en la gaveta</dt>
                     <dd className="cifras-md shrink-0 tabular-nums">{formatoBs(esperado.efectivo.esperado)}</dd>
@@ -273,6 +284,36 @@ export function ResumenTurno({
         </div>
       </div>
     </div>
+  );
+}
+
+function AccionSecundaria({
+  icono,
+  titulo,
+  ayuda,
+  onClick,
+  cargando = false,
+}: {
+  icono: NombreIcono;
+  titulo: string;
+  ayuda: string;
+  onClick: () => void;
+  cargando?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={cargando}
+      aria-busy={cargando}
+      className="flex min-h-[var(--control-h)] items-start gap-2.5 rounded-md border border-[var(--linf)] bg-[var(--sup)] px-3 py-2 text-left transition-colors duration-150 hover:border-[var(--txt)] hover:bg-[var(--ele)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pano)] disabled:cursor-wait disabled:opacity-60 motion-reduce:transition-none"
+    >
+      <Icono nombre={icono} tamano={20} className="mt-0.5 shrink-0 text-[var(--sec)]" />
+      <span className="flex min-w-0 flex-col gap-0.5">
+        <span className="text-sm font-semibold">{cargando ? 'Preparando…' : titulo}</span>
+        <span className="text-xs text-[var(--sec)]">{ayuda}</span>
+      </span>
+    </button>
   );
 }
 
@@ -322,7 +363,7 @@ function FilaMovimiento({ movimiento: m }: { movimiento: MovimientoCajaDetalle }
         <span className="min-w-0 text-sm">
           <span className="font-semibold">{m.concepto}</span>
           <span className="block break-words text-xs text-[var(--sec)]">
-            {NOMBRE_CLASE[m.clase]}
+            {ACCION_MOVIMIENTO[m.clase].corto}
             {m.motivo && m.clase !== 'SANGRIA' ? ` · ${m.motivo}` : ''}
             {' · '}
             {m.registradoPor}

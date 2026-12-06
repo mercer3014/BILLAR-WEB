@@ -7,7 +7,12 @@ import type { ResumenSucursal } from '@taco/shared';
 import { MenuUsuario } from '@/components/layout/menu-usuario';
 import { aplicarCambioDeSucursal } from '@/components/layout/selector-sucursal';
 import { useSesion } from '@/components/providers/contexto-sesion';
-import { AsistenteNuevaSucursal, DialogoSucursal, type ModoDialogo } from '@/components/sucursales/dialogos-sucursal';
+import {
+  AsistenteNuevaSucursal,
+  DialogoMarcaNegocio,
+  DialogoSucursal,
+  type ModoDialogo,
+} from '@/components/sucursales/dialogos-sucursal';
 import { InterruptorTema } from '@/components/theme/interruptor-tema';
 import { Boton } from '@/components/ui/boton';
 import { BotonIcono } from '@/components/ui/boton-icono';
@@ -16,7 +21,8 @@ import { avisar, confirmar } from '@/components/ui/dialogo';
 import { Icono } from '@/components/ui/icono';
 import { desactivarSucursal, listarSucursales } from '@/services/sucursales.service';
 import { formatoBs } from '@/utils/formato';
-import { MarcaElJunte } from '@/components/ui/marca-el-junte';
+import { MarcaElJunte, NombreNegocio } from '@/components/ui/marca-el-junte';
+import { useMarcaNegocio } from '@/hooks/use-marca-negocio';
 
 const CLAVE_LISTADO = ['sucursales', 'lobby'] as const;
 const CLAVE_VISTA = 'taco.vista-sucursales';
@@ -67,6 +73,8 @@ export function PantallaSucursales() {
   const [entrandoId, setEntrandoId] = useState<string | null>(null);
   const [creando, setCreando] = useState(false);
   const [editando, setEditando] = useState<ModoDialogo | null>(null);
+  const [editandoMarca, setEditandoMarca] = useState(false);
+  const marca = useMarcaNegocio();
 
   const filas = useMemo<Fila[]>(() => {
     if (esDueno && consulta.data) {
@@ -176,8 +184,8 @@ export function PantallaSucursales() {
         <div className="flex min-w-0 items-center gap-3">
           <MarcaElJunte tamano="md" />
           <div className="min-w-0 leading-tight">
-            <p className="font-extrabold tracking-wide">TACO</p>
-            <p className="truncate text-xs text-[var(--sec)]">Lobby de sucursales</p>
+            <NombreNegocio className="block truncate font-extrabold tracking-wide" />
+            <p className="truncate text-xs text-[var(--sec)]">TACO · Lobby de sucursales</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -248,10 +256,21 @@ export function PantallaSucursales() {
             ))}
           </div>
           {esDueno ? (
-            <Boton variante="primario" className="!min-h-[var(--control-h)] sm:ml-auto" onClick={() => setCreando(true)}>
-              <Icono nombre="mas" tamano={18} />
-              Nueva sucursal
-            </Boton>
+            <div className="flex flex-wrap gap-2 sm:ml-auto">
+              <Boton
+                className="!min-h-[var(--control-h)]"
+                disabled={!marca.data}
+                title="Cambia el logo y el nombre que se ven al ingresar, en este lobby y en el menú"
+                onClick={() => setEditandoMarca(true)}
+              >
+                <MarcaElJunte tamano="sm" className="!h-5 !w-5" />
+                Logo y nombre del negocio
+              </Boton>
+              <Boton variante="primario" className="!min-h-[var(--control-h)]" onClick={() => setCreando(true)}>
+                <Icono nombre="mas" tamano={18} />
+                Nueva sucursal
+              </Boton>
+            </div>
           ) : null}
         </div>
 
@@ -323,6 +342,9 @@ export function PantallaSucursales() {
             void entrar(id);
           }}
         />
+      ) : null}
+      {editandoMarca && marca.data ? (
+        <DialogoMarcaNegocio marca={marca.data} onCerrar={() => setEditandoMarca(false)} />
       ) : null}
       {editando ? (
         <DialogoSucursal

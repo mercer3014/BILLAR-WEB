@@ -66,8 +66,11 @@ export function AperturaCaja({ cajas, denominaciones }: Props) {
     <form noValidate onSubmit={(e) => void enviar(e)} className="mx-auto flex w-full max-w-[64rem] flex-col gap-3">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-0.5">
+          <p className="etiqueta texto-secundario">Caja cerrada</p>
           <h2 className="titulo-md">Abrir caja</h2>
-          <p className="text-xs text-[var(--sec)]">Cuenta el fondo por billete y moneda. El total se calcula solo.</p>
+          <p className="text-xs text-[var(--sec)]">
+            Cuenta el dinero con el que empiezas (el cambio de la gaveta), billete por billete. El total se calcula solo.
+          </p>
         </div>
 
         <dl className="flex flex-wrap gap-2 text-sm">
@@ -125,7 +128,7 @@ export function AperturaCaja({ cajas, denominaciones }: Props) {
             {formatoBs(total)}
           </output>
         </p>
-        <Boton type="submit" variante="primario" disabled={enviando} aria-busy={enviando}>
+        <Boton type="submit" variante="primario" altoExtra className="!px-6" disabled={enviando} aria-busy={enviando}>
           {enviando ? 'Abriendo…' : 'Abrir caja'}
         </Boton>
       </div>

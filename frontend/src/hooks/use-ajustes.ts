@@ -6,7 +6,7 @@ import type { FiltrosBitacora, FiltrosBitacoraOpciones } from '@taco/shared';
 import { listarBitacora, opcionesBitacora } from '@/services/bitacora.service';
 import { listarMesas } from '@/services/mesas.service';
 import { listarRoles, listarUsuarios } from '@/services/usuarios.service';
-import { obtenerSucursalActual, listarFotosSucursal } from '@/services/sucursales.service';
+import { obtenerSucursalActual } from '@/services/sucursales.service';
 import { listarTarifas } from '@/services/tarifas.service';
 import { obtenerConfiguracionTicket } from '@/services/ticket.service';
 import { listarTiposMesa, listarZonas } from '@/services/zonas.service';
@@ -14,7 +14,6 @@ import { listarTiposMesa, listarZonas } from '@/services/zonas.service';
 const RAIZ = ['ajustes'] as const;
 
 export const CLAVE_SUCURSAL = [...RAIZ, 'sucursal'] as const;
-export const CLAVE_FOTOS_SUCURSAL = [...RAIZ, 'fotos-sucursal'] as const;
 export const CLAVE_ZONAS = [...RAIZ, 'zonas'] as const;
 export const CLAVE_TIPOS_MESA = [...RAIZ, 'tipos-mesa'] as const;
 export const CLAVE_MESAS = [...RAIZ, 'mesas'] as const;
@@ -33,10 +32,6 @@ export function claveBitacoraOpciones(filtros: FiltrosBitacoraOpciones) {
 
 export function useSucursalAjustes(enabled: boolean) {
   return useQuery({ queryKey: CLAVE_SUCURSAL, queryFn: obtenerSucursalActual, enabled });
-}
-
-export function useFotosSucursal(enabled: boolean) {
-  return useQuery({ queryKey: CLAVE_FOTOS_SUCURSAL, queryFn: listarFotosSucursal, enabled, staleTime: 5 * 60_000 });
 }
 
 export function useZonas(enabled: boolean) {

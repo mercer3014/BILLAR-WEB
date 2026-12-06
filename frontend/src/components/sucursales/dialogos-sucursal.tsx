@@ -1,9 +1,12 @@
 'use client';
 
+import { useQueryClient } from '@tanstack/react-query';
 import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import {
   datosSucursalSchema,
+  marcaNegocioSchema,
   type DatosSucursal,
+  type MarcaNegocio,
   type ResumenSucursal,
   type SucursalDatos,
 } from '@taco/shared';
@@ -12,8 +15,10 @@ import { Campo } from '@/components/ui/campo';
 import { CampoTexto } from '@/components/ui/campos';
 import { avisar, Dialogo } from '@/components/ui/dialogo';
 import { Icono, type NombreIcono } from '@/components/ui/icono';
+import { CLAVE_MARCA_NEGOCIO, LOGO_POR_DEFECTO } from '@/hooks/use-marca-negocio';
 import { ErrorApiCliente } from '@/services/api';
-import { actualizarDatosSucursal, crearSucursal } from '@/services/sucursales.service';
+import { subirImagen } from '@/services/archivos.service';
+import { actualizarDatosSucursal, crearSucursal, guardarMarcaNegocio } from '@/services/sucursales.service';
 
 const ID_FORMULARIO = 'form-sucursal';
 const ID_FORMULARIO_NUEVA = 'form-sucursal-nueva';
@@ -449,5 +454,143 @@ function CampoCodigoSucursal({
       maxLength={5}
       onChange={(e) => onCambio(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5))}
     />
+  );
+}
+
+/**
+ * «Logo y nombre del negocio»: se cambia fuera de la sucursal (en el lobby) porque vale
+ * para todo el negocio. Lo muestran el ingreso, el lobby y el menú lateral.
+ */
+export function DialogoMarcaNegocio({ marca, onCerrar }: { marca: MarcaNegocio; onCerrar: () => void }) {
+  const queryClient = useQueryClient();
+  const idArchivo = useId();
+  const [nombre, setNombre] = useState(marca.nombreComercial);
+  const [logoId, setLogoId] = useState<string | null>(marca.logoId);
+  const [vista, setVista] = useState<string | null>(marca.logoUrl);
+  const [error, setError] = useState<string | undefined>();
+  const [subiendo, setSubiendo] = useState(false);
+  const [enviando, setEnviando] = useState(false);
+  const ocupado = subiendo || enviando;
+
+  const subir = async (archivo: File | undefined) => {
+    if (!archivo || ocupado) return;
+    setSubiendo(true);
+    try {
+      const subido = await subirImagen('sucursal', archivo);
+      setLogoId(subido.id);
+      setVista(subido.imagenUrl);
+    } catch (err) {
+      await avisar({ titulo: 'No se subió el logo', mensaje: err instanceof Error ? err.message : 'Intenta de nuevo.' });
+    } finally {
+      setSubiendo(false);
+    }
+  };
+
+  const guardar = async (e: FormEvent) => {
+    e.preventDefault();
+    if (ocupado) return;
+    const parsed = marcaNegocioSchema.safeParse({ nombreComercial: nombre, logoId });
+    if (!parsed.success) {
+      setError(parsed.error.issues.find((i) => i.path[0] === 'nombreComercial')?.message ?? 'Revisa los datos');
+      return;
+    }
+    setEnviando(true);
+    try {
+      const guardada = await guardarMarcaNegocio(parsed.data);
+      queryClient.setQueryData(CLAVE_MARCA_NEGOCIO, guardada);
+      onCerrar();
+      await avisar({ titulo: 'Logo y nombre guardados', mensaje: 'Ya se ven en el ingreso, el lobby y el menú.' });
+    } catch (err) {
+      await avisar({ titulo: 'No se guardó', mensaje: err instanceof Error ? err.message : 'Intenta de nuevo.' });
+    } finally {
+      setEnviando(false);
+    }
+  };
+
+  return (
+    <Dialogo
+      abierto
+      titulo="Logo y nombre del negocio"
+      mensaje="Valen para todas las sucursales. Se ven al ingresar, en este lobby y en el menú."
+      onCerrar={() => {
+        if (!ocupado) onCerrar();
+      }}
+      acciones={
+        <>
+          <Boton variante="fantasma" disabled={ocupado} onClick={onCerrar}>
+            Cancelar
+          </Boton>
+          <Boton type="submit" form="form-marca-negocio" variante="primario" disabled={ocupado} aria-busy={enviando}>
+            {enviando ? 'Guardando…' : 'Guardar'}
+          </Boton>
+        </>
+      }
+    >
+      <form id="form-marca-negocio" noValidate className="flex flex-col gap-3" onSubmit={(e) => void guardar(e)}>
+        <CampoTexto
+          etiqueta="Nombre comercial"
+          valor={nombre}
+          disabled={ocupado}
+          mensajeError={error}
+          onCambio={(v) => {
+            setNombre(v);
+            setError(undefined);
+          }}
+        />
+        <div className="flex flex-col gap-1">
+          <span className="etiqueta-campo">Logo</span>
+          <div className="flex items-center gap-3 rounded-md border border-[var(--lin)] bg-[var(--bg)] p-3">
+            {/* eslint-disable-next-line @next/next/no-img-element -- el logo viene del API */}
+            <img
+              src={vista ?? LOGO_POR_DEFECTO}
+              alt=""
+              width={72}
+              height={72}
+              className={['h-[72px] w-[72px] shrink-0 object-contain', vista ? 'rounded-sm' : 'rounded-full'].join(' ')}
+            />
+            <div className="flex min-w-0 flex-1 flex-col gap-2">
+              <p className="text-xs text-[var(--sec)]">
+                {vista ? 'Logo propio.' : 'Se usa el logo de fábrica.'} Imagen JPG, PNG o WebP de hasta 5 MB; mejor cuadrada.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <label
+                  htmlFor={idArchivo}
+                  className={[
+                    'inline-flex min-h-[var(--control-h)] cursor-pointer items-center gap-1.5 rounded-sm border border-[var(--linf)] px-3 text-sm font-semibold hover:bg-[var(--ele)]',
+                    ocupado ? 'pointer-events-none opacity-60' : '',
+                  ].join(' ')}
+                >
+                  <Icono nombre="mas" tamano={16} />
+                  {subiendo ? 'Subiendo…' : vista ? 'Cambiar logo' : 'Subir logo'}
+                </label>
+                <input
+                  id={idArchivo}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  className="sr-only"
+                  disabled={ocupado}
+                  onChange={(e) => {
+                    void subir(e.target.files?.[0]);
+                    e.target.value = '';
+                  }}
+                />
+                {vista ? (
+                  <Boton
+                    variante="fantasma"
+                    disabled={ocupado}
+                    onClick={() => {
+                      setLogoId(null);
+                      setVista(null);
+                    }}
+                  >
+                    Usar el de fábrica
+                  </Boton>
+                ) : null}
+              </div>
+            </div>
+          </div>
+        </div>
+      </form>
+    </Dialogo>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useRef, useState, type FormEvent } from 'react';
 import { MAX_CONCEPTO_CAJA, MAX_MONTO_CAJA, type ClaseMovimientoCaja, type CrearMovimientoCaja, type MotivoCaja } from '@taco/shared';
+import { ACCION_MOVIMIENTO } from '@/components/caja/textos-caja';
 import { Boton } from '@/components/ui/boton';
 import { CampoMonto, CampoTexto } from '@/components/ui/campos';
 import { Dialogo, avisar, confirmar } from '@/components/ui/dialogo';
@@ -15,12 +16,26 @@ const ID_FORMULARIO = 'formulario-movimiento-caja';
 
 const TEXTOS: Record<ClaseMovimientoCaja, { titulo: string; mensaje: string; boton: string }> = {
   SANGRIA: {
-    titulo: 'Sangría a caja fuerte',
-    mensaje: 'El efectivo sale de la gaveta y entra a la caja fuerte.',
-    boton: 'Registrar sangría',
+    titulo: ACCION_MOVIMIENTO.SANGRIA.titulo,
+    mensaje: 'El efectivo sale de la gaveta y se guarda en la caja fuerte. No cuenta como gasto.',
+    boton: 'Retirar a caja fuerte',
   },
-  INGRESO: { titulo: 'Registrar ingreso', mensaje: 'Efectivo que entra y no es venta.', boton: 'Registrar ingreso' },
-  EGRESO: { titulo: 'Registrar egreso', mensaje: 'Efectivo que sale de la gaveta.', boton: 'Registrar egreso' },
+  INGRESO: {
+    titulo: ACCION_MOVIMIENTO.INGRESO.titulo,
+    mensaje: ACCION_MOVIMIENTO.INGRESO.ayuda,
+    boton: 'Agregar efectivo',
+  },
+  EGRESO: {
+    titulo: ACCION_MOVIMIENTO.EGRESO.titulo,
+    mensaje: ACCION_MOVIMIENTO.EGRESO.ayuda,
+    boton: 'Registrar gasto',
+  },
+};
+
+const ETIQUETA_DETALLE: Record<ClaseMovimientoCaja, string> = {
+  SANGRIA: 'Detalle (quién lo guarda o para qué)',
+  INGRESO: 'Detalle (de dónde viene el efectivo)',
+  EGRESO: 'Detalle (qué se compró o a quién se pagó)',
 };
 
 type Props = {
@@ -54,7 +69,7 @@ export function DialogoMovimiento({ clase, motivos, limite, onCerrar }: Props) {
     if (monto === null || monto <= 0) nuevos.monto = 'Escribe un monto mayor que cero.';
     else if (monto > MAX_MONTO_CAJA) nuevos.monto = 'El monto es demasiado grande.';
     if (clase !== 'SANGRIA' && !motivo) nuevos.motivo = 'Elige el motivo.';
-    if (concepto.trim().length < 3) nuevos.concepto = 'Escribe el concepto (mínimo 3 letras).';
+    if (concepto.trim().length < 3) nuevos.concepto = 'Escribe el detalle (mínimo 3 letras).';
     setErrores(nuevos);
     if (nuevos.monto || nuevos.motivo || nuevos.concepto || monto === null) return null;
     return {
@@ -122,7 +137,7 @@ export function DialogoMovimiento({ clase, motivos, limite, onCerrar }: Props) {
             Cancelar
           </Boton>
           <Boton type="submit" form={ID_FORMULARIO} variante="primario" disabled={enviando} aria-busy={enviando}>
-            {enviando ? 'Guardando…' : sinRespuesta ? 'Reintentar' : 'Registrar'}
+            {enviando ? 'Guardando…' : sinRespuesta ? 'Reintentar' : textos.boton}
           </Boton>
         </>
       }
@@ -139,7 +154,7 @@ export function DialogoMovimiento({ clase, motivos, limite, onCerrar }: Props) {
         </div>
         <div className="sm:col-span-8">
           <CampoTexto
-            etiqueta="Concepto"
+            etiqueta={ETIQUETA_DETALLE[clase]}
             variante="textoLibre"
             valor={concepto}
             onCambio={(v) => setConcepto(v.slice(0, MAX_CONCEPTO_CAJA))}

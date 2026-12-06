@@ -21,7 +21,7 @@ import { useSesion } from '@/components/providers/contexto-sesion';
 import { Boton } from '@/components/ui/boton';
 import { BotonIcono } from '@/components/ui/boton-icono';
 import { Dialogo, avisar } from '@/components/ui/dialogo';
-import { FilaDesplazable } from '@/components/ui/fila-desplazable';
+import { Icono } from '@/components/ui/icono';
 import { CampoTexto } from '@/components/ui/campos';
 import { useInvalidarOperacion, useProductos } from '@/hooks/use-cuenta';
 import { anularCuenta, obtenerCuenta, reimprimirTicket } from '@/services/cuentas.service';
@@ -61,8 +61,10 @@ export function PantallaVentas() {
   const queryClient = useQueryClient();
   const productos = useProductos();
   const buscarRef = useRef<HTMLInputElement>(null);
+  const primeroVisibleRef = useRef<ProductoCatalogo | undefined>(undefined);
 
   const [pestaña, setPestaña] = useState<Pestaña>('venta');
+  const [busqueda, setBusqueda] = useState<Record<Pestaña, string>>({ venta: '', hoy: '' });
   const [ticket, setTicket] = useState<TicketGuardado>(() => leerTicket());
   const [ticketMovil, setTicketMovil] = useState(false);
   const [enviando, setEnviando] = useState(false);
@@ -78,14 +80,14 @@ export function PantallaVentas() {
 
   useEffect(() => {
     const tecla = (e: KeyboardEvent) => {
-      if (e.key === 'F2' && pestaña === 'venta') {
+      if (e.key === 'F2') {
         e.preventDefault();
         buscarRef.current?.focus();
       }
     };
     window.addEventListener('keydown', tecla);
     return () => window.removeEventListener('keydown', tecla);
-  }, [pestaña]);
+  }, []);
 
   const ventasHoy = useQuery({
     queryKey: [...CLAVE_VENTAS, 'hoy'],
@@ -234,9 +236,14 @@ export function PantallaVentas() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col lg:h-[calc(100dvh-var(--alto-barra))] lg:max-h-[calc(100dvh-var(--alto-barra))] lg:overflow-hidden">
-      <FilaDesplazable etiqueta="Sección de ventas" className="border-b border-[var(--lin)] px-3 py-2">
+      {/* Pestañas y buscador en una sola fila: el catálogo empieza más arriba */}
+      <div className="flex flex-wrap items-center gap-2 border-b border-[var(--lin)] px-3 py-2 sm:flex-nowrap sm:px-4">
         <h2 className="sr-only">Ventas</h2>
-        <div className="inline-flex overflow-hidden rounded-sm border border-[var(--linf)] bg-[var(--bg)]" role="tablist">
+        <div
+          className="inline-flex shrink-0 overflow-hidden rounded-sm border border-[var(--linf)] bg-[var(--bg)]"
+          role="tablist"
+          aria-label="Sección de ventas"
+        >
           {(
             [
               ['venta', 'Punto de venta'],
@@ -249,8 +256,8 @@ export function PantallaVentas() {
               role="tab"
               aria-selected={pestaña === id}
               className={[
-                'min-h-[var(--control-h)] shrink-0 border-l border-[var(--lin)] px-4 text-sm font-semibold first:border-l-0',
-                pestaña === id ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--sec)]',
+                'h-[var(--control-h)] shrink-0 whitespace-nowrap border-l border-[var(--lin)] px-2.5 text-sm font-semibold first:border-l-0 sm:px-4',
+                pestaña === id ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--sec)] hover:bg-[var(--ele)] hover:text-[var(--txt)]',
               ].join(' ')}
               onClick={() => setPestaña(id)}
             >
@@ -258,7 +265,35 @@ export function PantallaVentas() {
             </button>
           ))}
         </div>
-      </FilaDesplazable>
+        <label className="flex h-[var(--control-h)] min-w-[6rem] flex-1 items-center gap-2 rounded-sm border border-[var(--linf)] bg-[var(--bg)] px-3 focus-within:border-[var(--txt)]">
+          <Icono nombre="buscar" tamano={18} className="shrink-0 text-[var(--sec)]" />
+          <input
+            ref={buscarRef}
+            type="search"
+            value={busqueda[pestaña]}
+            onChange={(e) => {
+              const texto = e.target.value;
+              setBusqueda((b) => ({ ...b, [pestaña]: texto }));
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && pestaña === 'venta') {
+                e.preventDefault();
+                const primero = primeroVisibleRef.current;
+                if (primero) agregarProducto(primero);
+              }
+            }}
+            placeholder={pestaña === 'venta' ? 'Buscar producto' : 'Buscar venta'}
+            title={
+              pestaña === 'venta'
+                ? 'F2 para buscar; Enter agrega el primer producto'
+                : 'Busca por número, producto o cliente'
+            }
+            autoComplete="off"
+            className="min-w-0 flex-1 bg-transparent text-sm outline-none"
+            aria-label={pestaña === 'venta' ? 'Buscar producto' : 'Buscar venta de hoy'}
+          />
+        </label>
+      </div>
 
       {pestaña === 'venta' ? (
         <div className="relative flex min-h-0 flex-1 flex-col pb-14 lg:flex-row lg:pb-0">
@@ -267,8 +302,8 @@ export function PantallaVentas() {
             cantidades={cantidades}
             enviando={enviando}
             onAgregar={agregarProducto}
-            buscarRef={buscarRef}
-            onEnterBuscar={(p) => p && agregarProducto(p)}
+            busquedaExterna={busqueda.venta}
+            primeroVisibleRef={primeroVisibleRef}
           />
           <div className="hidden min-h-0 lg:flex">{panelTicket}</div>
           <button
@@ -290,7 +325,8 @@ export function PantallaVentas() {
       ) : (
         <div className="min-h-0 flex-1 overflow-y-auto">
           <ListaVentasHoy
-            datos={ventasHoy.data?.datos ?? []}
+            datos={filtrarVentas(ventasHoy.data?.datos ?? [], busqueda.hoy)}
+            hayVentas={(ventasHoy.data?.datos.length ?? 0) > 0}
             cargando={ventasHoy.isPending}
             error={ventasHoy.error}
             onElegir={(v) => setDialogo({ tipo: 'detalle', venta: v })}
@@ -437,11 +473,14 @@ function ControlCantidad({
 
 function ListaVentasHoy({
   datos,
+  hayVentas,
   cargando,
   error,
   onElegir,
 }: {
   datos: FilaVentaMostrador[];
+  /** Hay ventas hoy aunque la búsqueda no encuentre ninguna */
+  hayVentas: boolean;
   cargando: boolean;
   error: Error | null;
   onElegir: (v: FilaVentaMostrador) => void;
@@ -455,7 +494,11 @@ function ListaVentasHoy({
     );
   }
   if (datos.length === 0) {
-    return <p className="p-4 text-sm text-[var(--sec)]">Todavía no hay ventas de mostrador hoy.</p>;
+    return (
+      <p className="p-4 text-sm text-[var(--sec)]">
+        {hayVentas ? 'Ninguna venta de hoy coincide con la búsqueda.' : 'Todavía no hay ventas de mostrador hoy.'}
+      </p>
+    );
   }
   return (
     <ul className="divide-y divide-[var(--lin)]">
@@ -559,6 +602,18 @@ function DetalleVentaDialogo({
       </dl>
     </Dialogo>
   );
+}
+
+/** Filtra las ventas de hoy por número, productos o cliente (sin distinguir tildes ni mayúsculas). */
+function filtrarVentas(datos: FilaVentaMostrador[], texto: string): FilaVentaMostrador[] {
+  const normalizar = (t: string) =>
+    t
+      .normalize('NFD')
+      .replace(/\p{Diacritic}/gu, '')
+      .toLowerCase();
+  const q = normalizar(texto.trim().replace(/^n\.?º?\s*/i, ''));
+  if (!q) return datos;
+  return datos.filter((v) => normalizar(`${v.numero} ${v.itemsResumen} ${v.cliente ?? ''}`).includes(q));
 }
 
 function leerTicket(): TicketGuardado {

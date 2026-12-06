@@ -16,8 +16,11 @@ const dia = z
 export const filtrosBitacoraSchema = z
   .strictObject({
     usuarioId: idSchema.optional(),
+    modulo: nombreTecnico.optional(),
     accion: nombreTecnico.optional(),
     entidad: nombreTecnico.optional(),
+    /** Busca en la descripción del evento (p. ej. «Venta N.º 9», el nombre de un producto) */
+    buscar: z.string().trim().max(80).optional(),
     desde: dia.optional(),
     hasta: dia.optional(),
     pagina: z.coerce.number().int().min(1).max(100_000).default(1),
@@ -49,14 +52,21 @@ export interface EntradaBitacora {
   modulo: string;
   accion: string;
   entidad: string | null;
+  /** Id del registro afectado (cuenta, producto, mesa…) */
+  entidadId: string | null;
   descripcion: string | null;
   datosAntes: unknown;
   datosDespues: unknown;
   ip: string | null;
+  /** Sucursal donde pasó; null en eventos de toda la organización */
+  sucursal: string | null;
+  /** Navegador o equipo desde el que se hizo (agente de usuario) */
+  dispositivo: string | null;
 }
 
 export interface OpcionesBitacora {
   usuarios: Array<{ id: string; nombre: string }>;
+  modulos: string[];
   acciones: string[];
   entidades: string[];
 }

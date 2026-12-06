@@ -6,7 +6,6 @@ import { Boton } from '@/components/ui/boton';
 import { CLASE_CONTROL_COMPACTO, CamposCompactos } from '@/components/ui/campo';
 import { CampoCodigo, CampoEntero, CampoMonto, CampoTelefono, CampoTexto } from '@/components/ui/campos';
 import { avisar } from '@/components/ui/dialogo';
-import { SelectorImagen } from '@/components/ui/selector-imagen';
 import { CLAVE_SUCURSAL, useInvalidarAjustes, useSucursalAjustes } from '@/hooks/use-ajustes';
 import { actualizarSucursalActual } from '@/services/sucursales.service';
 import { ErrorApiCliente } from '@/services/api';
@@ -20,7 +19,6 @@ function formularioDesde(d: SucursalDetalle): ActualizarSucursal {
     ciudad: d.ciudad,
     telefono: d.telefono,
     municipio: d.municipio,
-    imagenId: d.imagenId,
     toleranciaArqueo: d.toleranciaArqueo,
     minutosCortesia: d.minutosCortesia,
     corteJornada: d.corteJornada,
@@ -95,12 +93,10 @@ export function SeccionSucursal() {
   }
   if (!datos || !consulta.data) return null;
 
-  const sucursalActual = consulta.data;
-
   return (
     <MarcoAjustes
       titulo="Sucursal"
-      descripcion="Datos y parámetros de la sucursal actual. Solo el propietario puede editarlos."
+      descripcion="Datos y parámetros de la sucursal actual. Solo el propietario puede editarlos. El logo y el nombre del negocio se cambian en el lobby de sucursales."
     >
       <CamposCompactos>
         <form
@@ -112,7 +108,7 @@ export function SeccionSucursal() {
             void guardar();
           }}
         >
-          <div className="grid min-w-0 grid-cols-1 gap-3 rounded-md border border-[var(--linf)] bg-[var(--sup)] p-3 sm:p-4 lg:grid-cols-[minmax(0,1fr)_210px] [&>*]:min-w-0">
+          <div className="min-w-0 rounded-md border border-[var(--linf)] bg-[var(--sup)] p-3 sm:p-4">
             <div className="grid min-w-0 grid-cols-1 gap-2.5 sm:grid-cols-12 [&>*]:min-w-0">
               <div className="sm:col-span-3">
                 <CampoCodigo etiqueta="Código" valor={datos.codigo} onCambio={(v) => cambiar('codigo', v)} mensajeError={errores.codigo} />
@@ -171,17 +167,6 @@ export function SeccionSucursal() {
                   </p>
                 ) : null}
               </div>
-            </div>
-
-            <div className="border-t border-[var(--lin)] pt-3 lg:border-l lg:border-t-0 lg:pl-3 lg:pt-0">
-              <SelectorImagen
-                uso="sucursal"
-                etiqueta="Foto de la sucursal"
-                imagenId={datos.imagenId}
-                vistaPrevia={sucursalActual.imagenUrl ?? sucursalActual.imagen}
-                deshabilitado={guardando}
-                onCambio={(id) => cambiar('imagenId', id)}
-              />
             </div>
           </div>
 

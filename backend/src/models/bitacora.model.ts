@@ -8,10 +8,13 @@ const seleccionEntrada = {
   modulo: true,
   accion: true,
   entidad: true,
+  entidad_id: true,
   descripcion: true,
   datos_antes: true,
   datos_despues: true,
   ip: true,
+  agente_usuario: true,
+  sucursal: { select: { nombre: true } },
   usuario: { select: { id: true, persona: { select: { nombres: true, apellidos: true } } } },
 } satisfies Prisma.BitacoraSelect;
 
@@ -21,8 +24,10 @@ export interface FiltrosBitacoraDatos {
   organizacionId: string;
   soloSucursalId: string | null;
   usuarioId?: string;
+  modulo?: string;
   accion?: string;
   entidad?: string;
+  buscar?: string;
   fechaDesde?: Date;
   fechaHastaExclusiva?: Date;
   pagina: number;
@@ -66,8 +71,10 @@ export class BitacoraModel {
       organizacion_id: f.organizacionId,
       ...(f.soloSucursalId ? { sucursal_id: f.soloSucursalId } : {}),
       ...(f.usuarioId ? { usuario_id: f.usuarioId } : {}),
+      ...(f.modulo ? { modulo: f.modulo } : {}),
       ...(f.accion ? { accion: f.accion } : {}),
       ...(f.entidad ? { entidad: f.entidad } : {}),
+      ...(f.buscar ? { descripcion: { contains: f.buscar, mode: 'insensitive' as const } } : {}),
       ...(f.fechaDesde || f.fechaHastaExclusiva
         ? {
             fecha: {
@@ -95,14 +102,16 @@ export class BitacoraModel {
     ]).then(([filas, total]) => ({ filas, total }));
   }
 
-  async opciones(f: Omit<FiltrosBitacoraDatos, 'pagina' | 'porPagina' | 'usuarioId' | 'accion' | 'entidad'>): Promise<{
+  async opciones(f: Omit<FiltrosBitacoraDatos, 'pagina' | 'porPagina' | 'usuarioId' | 'modulo' | 'accion' | 'entidad' | 'buscar'>): Promise<{
     usuarios: Array<{ id: string; nombre: string }>;
+    modulos: string[];
     acciones: string[];
     entidades: string[];
   }> {
     const base = { ...f, pagina: 1, porPagina: 1 };
     const where = this.whereConsulta(base);
-    const [gruposAccion, gruposEntidad, filasUsuario] = await Promise.all([
+    const [gruposModulo, gruposAccion, gruposEntidad, filasUsuario] = await Promise.all([
+      this.db.bitacora.groupBy({ by: ['modulo'], where, orderBy: { modulo: 'asc' } }),
       this.db.bitacora.groupBy({ by: ['accion'], where, orderBy: { accion: 'asc' } }),
       this.db.bitacora.groupBy({
         by: ['entidad'],
@@ -125,6 +134,7 @@ export class BitacoraModel {
         })
         .filter((u): u is { id: string; nombre: string } => u !== null)
         .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')),
+      modulos: gruposModulo.map((g) => g.modulo),
       acciones: gruposAccion.map((g) => g.accion),
       entidades: gruposEntidad.map((g) => g.entidad).filter((e): e is string => e !== null),
     };

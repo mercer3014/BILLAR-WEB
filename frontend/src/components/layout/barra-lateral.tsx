@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { Tooltip } from 'radix-ui';
-import { useMemo, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { confirmarCerrarSesion } from '@/components/ui/dialogo';
 import { Icono } from '@/components/ui/icono';
 import { esRutaActiva, gruposVisiblesPara } from '@/constants/enlaces-nav';
@@ -13,65 +13,6 @@ import { useResumenBarras } from '@/hooks/use-resumen-barras';
 import { salir } from '@/services/auth.service';
 import { inicialesUsuario } from '@/utils/iniciales';
 import { MarcaElJunte } from '@/components/ui/marca-el-junte';
-
-const CLAVE_MODO_NAV = 'taco.nav.modo';
-type ModoBarra = 'expandido' | 'compacto';
-
-const oyentesModo = new Set<() => void>();
-
-function leerModoBarra(): ModoBarra {
-  try {
-    const guardado = localStorage.getItem(CLAVE_MODO_NAV);
-    if (guardado === 'expandido' || guardado === 'compacto') return guardado;
-  } catch {
-    /* sin almacenamiento */
-  }
-  if (typeof window !== 'undefined' && window.matchMedia('(min-width: 1440px)').matches) {
-    return 'expandido';
-  }
-  return 'compacto';
-}
-
-function suscribirModoBarra(oyente: () => void): () => void {
-  oyentesModo.add(oyente);
-  const mq = typeof window !== 'undefined' ? window.matchMedia('(min-width: 1440px)') : null;
-  const alCambiarAncho = () => {
-    try {
-      if (localStorage.getItem(CLAVE_MODO_NAV)) return;
-    } catch {
-      /* sin almacenamiento */
-    }
-    oyente();
-  };
-  const alCambiarStorage = (e: StorageEvent) => {
-    if (e.key === CLAVE_MODO_NAV) oyente();
-  };
-  mq?.addEventListener('change', alCambiarAncho);
-  if (typeof window !== 'undefined') {
-    window.addEventListener('storage', alCambiarStorage);
-  }
-  return () => {
-    oyentesModo.delete(oyente);
-    mq?.removeEventListener('change', alCambiarAncho);
-    if (typeof window !== 'undefined') {
-      window.removeEventListener('storage', alCambiarStorage);
-    }
-  };
-}
-
-function useModoBarraLateral(): [ModoBarra, () => void] {
-  const modo = useSyncExternalStore(suscribirModoBarra, leerModoBarra, () => 'compacto' as ModoBarra);
-  const alternar = () => {
-    const siguiente: ModoBarra = modo === 'expandido' ? 'compacto' : 'expandido';
-    try {
-      localStorage.setItem(CLAVE_MODO_NAV, siguiente);
-    } catch {
-      /* sin almacenamiento */
-    }
-    oyentesModo.forEach((o) => o());
-  };
-  return [modo, alternar];
-}
 
 function TooltipLateral({
   texto,
@@ -105,8 +46,23 @@ export function BarraLateral() {
   const mesasEnUso = useResumenBarras()?.metricas.mesasEnUso ?? 0;
   const router = useRouter();
   const queryClient = useQueryClient();
-  const [modo, alternarModo] = useModoBarraLateral();
-  const expandido = modo === 'expandido';
+  // Como YoContador: cerrado ocupa su franja; abierto se superpone al contenido sin empujarlo
+  const [expandido, setExpandido] = useState(false);
+  const alternarModo = () => setExpandido((e) => !e);
+  // Al navegar o con Escape se vuelve a cerrar
+  const [rutaAnterior, setRutaAnterior] = useState(ruta);
+  if (ruta !== rutaAnterior) {
+    setRutaAnterior(ruta);
+    setExpandido(false);
+  }
+  useEffect(() => {
+    if (!expandido) return;
+    const alTeclear = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setExpandido(false);
+    };
+    window.addEventListener('keydown', alTeclear);
+    return () => window.removeEventListener('keydown', alTeclear);
+  }, [expandido]);
 
   const grupos = useMemo(() => gruposVisiblesPara(usuario), [usuario]);
   const iniciales = inicialesUsuario(usuario.usuario.nombre);
@@ -127,11 +83,16 @@ export function BarraLateral() {
 
   return (
     <Tooltip.Provider delayDuration={200} skipDelayDuration={100}>
+      {/* Franja fija del ancho cerrado: el contenido nunca se mueve al abrir el menú */}
+      <div className="hidden w-[88px] shrink-0 lg:block" aria-hidden />
+      {expandido ? (
+        <div className="fixed inset-0 z-40 hidden bg-black/30 lg:block" onClick={() => setExpandido(false)} aria-hidden />
+      ) : null}
       <nav
         className={[
-          'hidden shrink-0 flex-col border-r border-[var(--lin)] bg-[var(--sup)] lg:sticky lg:top-0 lg:flex lg:h-dvh',
+          'hidden flex-col border-r border-[var(--lin)] bg-[var(--sup)] lg:fixed lg:left-0 lg:top-0 lg:z-50 lg:flex lg:h-dvh',
           'motion-safe:transition-[width] motion-safe:duration-150',
-          expandido ? 'w-[220px]' : 'w-[88px]',
+          expandido ? 'w-[240px] shadow-[var(--sombra-dialogo)]' : 'w-[88px]',
         ].join(' ')}
         aria-label="Navegación principal"
       >

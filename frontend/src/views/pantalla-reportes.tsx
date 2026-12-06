@@ -368,7 +368,7 @@ function CuerpoReporte({ datos, filtro }: { datos: ReporteResumen; filtro: Filtr
             },
             {
               id: 'san',
-              titulo: 'Sangrías',
+              titulo: 'A caja fuerte',
               alinear: 'derecha',
               valor: (t) => formatoBs(t.sangrias),
               orden: (a, b) => a.sangrias - b.sangrias,

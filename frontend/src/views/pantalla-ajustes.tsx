@@ -40,7 +40,7 @@ export function PantallaAjustes() {
       {
         id: 'mesas',
         titulo: 'Mesas y zonas',
-        descripcion: 'Salón y distribución',
+        descripcion: 'Mesas, zonas y tipos de mesa',
         visible: puede('mesas.editar'),
         contenido: <SeccionMesasZonas />,
       },

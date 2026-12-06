@@ -58,6 +58,62 @@ export function PantallaClientes() {
   ];
   const onFlechas = useFlechasPestanas(pestañasVisibles, pestanaActiva, setPestanaElegida);
 
+  /** Rol de panel de la pestaña activa: lo lleva el contenido, no la cabecera */
+  const propsPanel = {
+    role: 'tabpanel',
+    id: `${idBase}-panel-${pestanaActiva}`,
+    'aria-labelledby': `${idBase}-tab-${pestanaActiva}`,
+    tabIndex: 0,
+  } as const;
+
+  const pestanas = (
+    <FilaDesplazable etiqueta="Secciones de clientes y reservas">
+      <div
+        className="inline-flex flex-nowrap overflow-hidden rounded-sm border border-[var(--linf)] bg-[var(--sup)]"
+        role="tablist"
+        aria-label="Secciones de clientes y reservas"
+      >
+        {puedeVerClientes ? (
+          <button
+            type="button"
+            id={`${idBase}-tab-clientes`}
+            role="tab"
+            aria-selected={pestanaActiva === 'clientes'}
+            aria-controls={`${idBase}-panel-clientes`}
+            tabIndex={pestanaActiva === 'clientes' ? 0 : -1}
+            onClick={() => setPestanaElegida('clientes')}
+            onKeyDown={onFlechas}
+            className={[
+              'h-[var(--control-h)] shrink-0 whitespace-nowrap px-4 text-sm font-semibold',
+              pestanaActiva === 'clientes' ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
+            ].join(' ')}
+          >
+            Clientes
+          </button>
+        ) : null}
+
+        {puedeGestionarReservas ? (
+          <button
+            type="button"
+            id={`${idBase}-tab-reservas`}
+            role="tab"
+            aria-selected={pestanaActiva === 'reservas'}
+            aria-controls={`${idBase}-panel-reservas`}
+            tabIndex={pestanaActiva === 'reservas' ? 0 : -1}
+            onClick={() => setPestanaElegida('reservas')}
+            onKeyDown={onFlechas}
+            className={[
+              'h-[var(--control-h)] shrink-0 whitespace-nowrap border-l border-[var(--linf)] px-4 text-sm font-semibold first:border-l-0',
+              pestanaActiva === 'reservas' ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
+            ].join(' ')}
+          >
+            Reservas
+          </button>
+        ) : null}
+      </div>
+    </FilaDesplazable>
+  );
+
   if (!puedeVerClientes && !puedeGestionarReservas) {
     return (
       <div className="flex min-w-0 flex-1 flex-col px-3 py-12 text-center sm:px-4">
@@ -74,77 +130,32 @@ export function PantallaClientes() {
         </p>
       ) : null}
 
-      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-        <FilaDesplazable etiqueta="Secciones de clientes y reservas">
-          <div
-            className="inline-flex flex-nowrap overflow-hidden rounded-sm border border-[var(--linf)] bg-[var(--sup)]"
-            role="tablist"
-            aria-label="Secciones de clientes y reservas"
-          >
-            {puedeVerClientes ? (
-              <button
-                type="button"
-                id={`${idBase}-tab-clientes`}
-                role="tab"
-                aria-selected={pestanaActiva === 'clientes'}
-                aria-controls={`${idBase}-panel-clientes`}
-                tabIndex={pestanaActiva === 'clientes' ? 0 : -1}
-                onClick={() => setPestanaElegida('clientes')}
-                onKeyDown={onFlechas}
-                className={[
-                  'min-h-[var(--control-h)] shrink-0 whitespace-nowrap px-4 text-sm font-semibold',
-                  pestanaActiva === 'clientes' ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
-                ].join(' ')}
-              >
-                Clientes
-              </button>
-            ) : null}
+      {pestanaActiva === 'clientes' && puedeVerClientes ? (
+        <PanelClientes
+          puedeEditar={puedeEditarClientes}
+          puedeCobrar={puedeCobrarFiado}
+          buscarSincronizado={buscarClientes}
+          onBuscarSincronizado={setBuscarClientes}
+          pestanas={pestanas}
+          acciones={
+            puedeEditarClientes ? (
+              <BotonExportarExcel
+                onExportar={() => descargarClientesExcel({ buscar: buscarClientes.trim() || undefined })}
+              />
+            ) : null
+          }
+          propsContenido={propsPanel}
+        />
+      ) : null}
 
-            {puedeGestionarReservas ? (
-              <button
-                type="button"
-                id={`${idBase}-tab-reservas`}
-                role="tab"
-                aria-selected={pestanaActiva === 'reservas'}
-                aria-controls={`${idBase}-panel-reservas`}
-                tabIndex={pestanaActiva === 'reservas' ? 0 : -1}
-                onClick={() => setPestanaElegida('reservas')}
-                onKeyDown={onFlechas}
-                className={[
-                  'min-h-[var(--control-h)] shrink-0 whitespace-nowrap border-l border-[var(--linf)] px-4 text-sm font-semibold first:border-l-0',
-                  pestanaActiva === 'reservas' ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
-                ].join(' ')}
-              >
-                Reservas
-              </button>
-            ) : null}
+      {pestanaActiva === 'reservas' && puedeGestionarReservas ? (
+        <>
+          {pestanas}
+          <div {...propsPanel} className="min-w-0 outline-none">
+            <PanelReservas puedeVerClientes={puedeVerClientes} />
           </div>
-        </FilaDesplazable>
-        {pestanaActiva === 'clientes' && puedeEditarClientes ? (
-          <BotonExportarExcel onExportar={() => descargarClientesExcel({ buscar: buscarClientes.trim() || undefined })} />
-        ) : null}
-      </div>
-
-      <div
-        role="tabpanel"
-        id={`${idBase}-panel-${pestanaActiva}`}
-        aria-labelledby={`${idBase}-tab-${pestanaActiva}`}
-        tabIndex={0}
-        className="min-w-0 outline-none"
-      >
-        {pestanaActiva === 'clientes' && puedeVerClientes ? (
-          <PanelClientes
-            puedeEditar={puedeEditarClientes}
-            puedeCobrar={puedeCobrarFiado}
-            buscarSincronizado={buscarClientes}
-            onBuscarSincronizado={setBuscarClientes}
-          />
-        ) : null}
-
-        {pestanaActiva === 'reservas' && puedeGestionarReservas ? (
-          <PanelReservas puedeVerClientes={puedeVerClientes} />
-        ) : null}
-      </div>
+        </>
+      ) : null}
     </div>
   );
 }

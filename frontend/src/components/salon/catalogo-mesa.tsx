@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { useCallback, useMemo, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, useState, type RefObject } from 'react';
 import type { ProductoCatalogo } from '@taco/shared';
 import { FilaDesplazable } from '@/components/ui/fila-desplazable';
 import { Icono } from '@/components/ui/icono';
@@ -15,39 +15,61 @@ type Props = {
   onAgregar: (producto: ProductoCatalogo) => void;
   buscarRef?: RefObject<HTMLInputElement | null>;
   onEnterBuscar?: (primero: ProductoCatalogo | undefined) => void;
+  /** Texto de búsqueda controlado desde fuera (p. ej. en la fila de pestañas de Ventas): oculta el buscador propio */
+  busquedaExterna?: string;
+  /** Con búsqueda externa: recibe el primer producto visible para agregarlo con Enter */
+  primeroVisibleRef?: RefObject<ProductoCatalogo | undefined>;
 };
 
 const IMAGEN_FALLBACK = '/demo/productos/papas-fritas.webp';
 
-export function CatalogoMesa({ productos, cantidades, onAgregar, buscarRef, onEnterBuscar }: Props) {
-  const [buscar, setBuscar] = useState('');
+export function CatalogoMesa({
+  productos,
+  cantidades,
+  onAgregar,
+  buscarRef,
+  onEnterBuscar,
+  busquedaExterna,
+  primeroVisibleRef,
+}: Props) {
+  const [buscarPropio, setBuscar] = useState('');
+  const externa = busquedaExterna !== undefined;
+  const buscar = externa ? busquedaExterna : buscarPropio;
   const [filtro, setFiltro] = useState<FiltroCatalogo>('mas_vendidos');
   const [soloCombos, setSoloCombos] = useState(false);
 
   const filtroActivo = soloCombos ? 'combos' : filtro;
   const visibles = useMemo(() => filtrarCatalogo(productos, buscar, filtroActivo), [productos, buscar, filtroActivo]);
 
+  useEffect(() => {
+    if (primeroVisibleRef) primeroVisibleRef.current = visibles[0];
+  }, [primeroVisibleRef, visibles]);
+
   return (
-    <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 p-3 sm:p-4">
-      <div className="flex min-h-[var(--control-h)] items-center gap-2 rounded-sm border border-[var(--linf)] bg-[var(--bg)] px-3">
-        <Icono nombre="buscar" tamano={18} className="text-[var(--sec)]" />
-        <input
-          ref={buscarRef}
-          type="search"
-          value={buscar}
-          onChange={(e) => setBuscar(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              onEnterBuscar?.(visibles[0]);
-            }
-          }}
-          placeholder="Buscar"
-          autoComplete="off"
-          className="min-w-0 flex-1 bg-transparent text-sm outline-none"
-          aria-label="Buscar producto"
-        />
-      </div>
+    <section
+      className={`flex min-h-0 min-w-0 flex-1 flex-col gap-3 p-3 sm:p-4 ${externa ? 'pt-2 sm:pt-3' : ''}`}
+    >
+      {externa ? null : (
+        <div className="flex min-h-[var(--control-h)] items-center gap-2 rounded-sm border border-[var(--linf)] bg-[var(--bg)] px-3">
+          <Icono nombre="buscar" tamano={18} className="text-[var(--sec)]" />
+          <input
+            ref={buscarRef}
+            type="search"
+            value={buscar}
+            onChange={(e) => setBuscar(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                onEnterBuscar?.(visibles[0]);
+              }
+            }}
+            placeholder="Buscar"
+            autoComplete="off"
+            className="min-w-0 flex-1 bg-transparent text-sm outline-none"
+            aria-label="Buscar producto"
+          />
+        </div>
+      )}
 
       <FilaDesplazable etiqueta="Categorías de productos">
         <div className="flex items-center gap-2 pr-1">

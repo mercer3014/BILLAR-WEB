@@ -17,7 +17,14 @@ import 'dotenv/config';
 import { createHash } from 'node:crypto';
 import { PrismaPg } from '@prisma/adapter-pg';
 import * as argon2 from 'argon2';
-import { PERMISOS, ROL_BARRA, ROLES_INICIALES, type TarifaAplicada } from '@taco/shared';
+import {
+  PERMISOS,
+  ROL_BARRA,
+  ROLES_INICIALES,
+  costoTrasEntrada,
+  costoUnitarioBase,
+  type TarifaAplicada,
+} from '@taco/shared';
 import { Prisma, PrismaClient } from '../src/generated/prisma/client.js';
 
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL ?? '' }) });
@@ -268,12 +275,24 @@ async function main(): Promise<void> {
         productos[codigo] = { id: p.id, precio, costo, controla: !preparado };
         if (!preparado) {
           await tx.movimientoInventario.create({
-            data: { sucursal_id: cen, producto_id: p.id, tipo: 'AJUSTE_ENTRADA', cantidad: String(stock), costo_unitario: String(costo), saldo_resultante: String(stock), motivo: 'Inventario inicial (demo)', usuario_id: dueno.id },
+            data: {
+              sucursal_id: cen,
+              producto_id: p.id,
+              tipo: 'AJUSTE_ENTRADA',
+              cantidad: String(stock),
+              costo_unitario: String(costo),
+              saldo_resultante: String(stock),
+              motivo: 'Inventario inicial (demo)',
+              usuario_id: dueno.id,
+              fecha: new Date(fechaOperativa().getTime() - 15 * 86_400_000 + 14 * 3_600_000),
+            },
           });
         }
       }
       // Fraccionamiento: los cigarrillos se compran por cajetilla de 20
-      await tx.presentacion.create({ data: { producto_id: productos.P005!.id, nombre: 'Cajetilla x20', factor: '20' } });
+      const cajetilla = await tx.presentacion.create({
+        data: { producto_id: productos.P005!.id, nombre: 'Cajetilla x20', factor: '20' },
+      });
 
       // Combo: al venderlo salen la cerveza y las papas, no una ficha propia
       const combo = await tx.producto.create({
@@ -300,18 +319,246 @@ async function main(): Promise<void> {
       });
       productos.P013 = { id: combo.id, precio: 25, costo: 18.75, controla: false };
 
-      const proveedor = await tx.proveedor.create({
+      // ---- Proveedores y compras de ejemplo (Centro)
+      const provPacena = await tx.proveedor.create({
         data: {
           sucursal_id: cen,
           razon_social: 'Distribuidora Paceña',
           nit: '1020304050',
           contacto: 'Depósito',
           telefono: '22110033',
+          correo: 'ventas@distpacena.demo',
+          direccion: 'Av. Cristo Redentor km 5',
           dias_credito: 15,
         },
       });
-      await tx.proveedorProducto.create({
-        data: { proveedor_id: proveedor.id, producto_id: productos.P001!.id, costo_referencial: '12.75' },
+      const provEmbol = await tx.proveedor.create({
+        data: {
+          sucursal_id: cen,
+          razon_social: 'Embol Santa Cruz',
+          nit: '1028451021',
+          contacto: 'Carlos Méndez',
+          telefono: '33451200',
+          correo: 'pedidos@embol.demo',
+          direccion: 'Parque Industrial Mz. 12',
+          dias_credito: 7,
+        },
+      });
+      const provBosque = await tx.proveedor.create({
+        data: {
+          sucursal_id: cen,
+          razon_social: 'Comercializadora El Bosque',
+          nit: '1045982018',
+          contacto: 'Lucía Paredes',
+          telefono: '77654321',
+          correo: 'ventas@elbosque.demo',
+          direccion: 'Av. Mutualista 3er anillo',
+          dias_credito: 0,
+        },
+      });
+      await tx.proveedorProducto.createMany({
+        data: [
+          { proveedor_id: provPacena.id, producto_id: productos.P001!.id, costo_referencial: '12.75' },
+          { proveedor_id: provPacena.id, producto_id: productos.P002!.id, costo_referencial: '13.00' },
+          { proveedor_id: provPacena.id, producto_id: productos.P008!.id, costo_referencial: '15.50' },
+          { proveedor_id: provEmbol.id, producto_id: productos.P003!.id, costo_referencial: '12.00' },
+          { proveedor_id: provEmbol.id, producto_id: productos.P007!.id, costo_referencial: '4.50' },
+          { proveedor_id: provEmbol.id, producto_id: productos.P011!.id, costo_referencial: '5.50' },
+          { proveedor_id: provBosque.id, producto_id: productos.P005!.id, costo_referencial: '1.10' },
+          { proveedor_id: provBosque.id, producto_id: productos.P006!.id, costo_referencial: '6.00' },
+          { proveedor_id: provBosque.id, producto_id: productos.P009!.id, costo_referencial: '5.00' },
+        ],
+      });
+
+      const fechaBase = fechaOperativa();
+      const fechaDiasAtras = (dias: number) => {
+        const d = new Date(fechaBase.getTime());
+        d.setUTCDate(d.getUTCDate() - dias);
+        return d;
+      };
+      const sumarDias = (fecha: Date, dias: number) => {
+        const d = new Date(fecha.getTime());
+        d.setUTCDate(d.getUTCDate() + dias);
+        return d;
+      };
+      // 10:00 hora de La Paz (14:00 UTC) de cada fecha para mantener orden cronológico en el kardex
+      const momentoDelDia = (fecha: Date) => new Date(fecha.getTime() + 14 * 3_600_000);
+
+      type DefItemCompraDemo = {
+        codigo: string;
+        cantidad: number;
+        costoUnitario: number;
+        presentacion?: { id: string; factor: number };
+      };
+      type DefCompraDemo = {
+        proveedor: { id: string; dias_credito: number };
+        haceDias: number;
+        documento: string;
+        condicion: 'CONTADO' | 'CREDITO';
+        descuento?: number;
+        items: DefItemCompraDemo[];
+      };
+
+      const comprasDemo: DefCompraDemo[] = [
+        {
+          proveedor: provPacena,
+          haceDias: 10,
+          documento: 'FAC-00412',
+          condicion: 'CREDITO',
+          items: [
+            { codigo: 'P001', cantidad: 24, costoUnitario: 12.75 },
+            { codigo: 'P008', cantidad: 12, costoUnitario: 15.5 },
+          ],
+        },
+        {
+          proveedor: provEmbol,
+          haceDias: 7,
+          documento: 'FAC-01895',
+          condicion: 'CONTADO',
+          descuento: 10,
+          items: [
+            { codigo: 'P003', cantidad: 12, costoUnitario: 12 },
+            { codigo: 'P007', cantidad: 12, costoUnitario: 4.5 },
+            { codigo: 'P011', cantidad: 24, costoUnitario: 5.5 },
+          ],
+        },
+        {
+          proveedor: provBosque,
+          haceDias: 4,
+          documento: 'REC-00219',
+          condicion: 'CONTADO',
+          items: [
+            { codigo: 'P005', cantidad: 2, costoUnitario: 22, presentacion: { id: cajetilla.id, factor: 20 } },
+            { codigo: 'P009', cantidad: 15, costoUnitario: 5 },
+          ],
+        },
+        {
+          proveedor: provPacena,
+          haceDias: 1,
+          documento: 'FAC-00489',
+          condicion: 'CONTADO',
+          items: [
+            { codigo: 'P001', cantidad: 12, costoUnitario: 12.75 },
+            { codigo: 'P008', cantidad: 6, costoUnitario: 15.5 },
+          ],
+        },
+      ];
+
+      let numeroCompra = 0;
+      for (const c of comprasDemo) {
+        numeroCompra += 1;
+        const fecha = fechaDiasAtras(c.haceDias);
+        const fechaMov = momentoDelDia(fecha);
+        const cero = new Prisma.Decimal(0);
+        let subtotal = cero;
+
+        const lineas: {
+          productoId: string;
+          presentacionId: string | null;
+          cantidad: Prisma.Decimal;
+          factor: Prisma.Decimal;
+          cantidadBase: Prisma.Decimal;
+          costoUnitario: Prisma.Decimal;
+          costoBase: Prisma.Decimal;
+          subtotal: Prisma.Decimal;
+          saldoStock: Prisma.Decimal;
+        }[] = [];
+
+        for (const item of c.items) {
+          const prodRef = productos[item.codigo]!;
+          const actual = await tx.producto.findUniqueOrThrow({
+            where: { id: prodRef.id },
+            select: { stock_actual: true, costo_promedio: true },
+          });
+          const cantidad = new Prisma.Decimal(item.cantidad);
+          const factor = new Prisma.Decimal(item.presentacion?.factor ?? 1);
+          const costoUnitario = new Prisma.Decimal(item.costoUnitario).toDecimalPlaces(4);
+          const cantidadBase = cantidad.mul(factor).toDecimalPlaces(3);
+          const costoBase = costoUnitarioBase(costoUnitario.toFixed(4), factor.toFixed(3));
+          const saldo = costoTrasEntrada(
+            actual.stock_actual.toFixed(3),
+            actual.costo_promedio.toFixed(4),
+            cantidadBase.toFixed(3),
+            costoBase,
+          );
+          const lineaSubtotal = cantidad.mul(costoUnitario).toDecimalPlaces(2);
+          subtotal = subtotal.plus(lineaSubtotal);
+
+          const nuevoStock = new Prisma.Decimal(saldo.stock);
+          const nuevoCosto = new Prisma.Decimal(saldo.costo);
+          await tx.producto.update({
+            where: { id: prodRef.id },
+            data: { stock_actual: nuevoStock, costo_promedio: nuevoCosto },
+          });
+          prodRef.costo = Number(nuevoCosto);
+
+          lineas.push({
+            productoId: prodRef.id,
+            presentacionId: item.presentacion?.id ?? null,
+            cantidad,
+            factor,
+            cantidadBase,
+            costoUnitario,
+            costoBase: new Prisma.Decimal(costoBase),
+            subtotal: lineaSubtotal,
+            saldoStock: nuevoStock,
+          });
+        }
+
+        const descuento = new Prisma.Decimal(c.descuento ?? 0);
+        const total = subtotal.minus(descuento);
+        const esCredito = c.condicion === 'CREDITO';
+        const compraCreada = await tx.compra.create({
+          data: {
+            sucursal_id: cen,
+            proveedor_id: c.proveedor.id,
+            numero: numeroCompra,
+            numero_documento: c.documento,
+            fecha,
+            condicion: c.condicion,
+            vence_en: esCredito ? sumarDias(fecha, c.proveedor.dias_credito) : null,
+            subtotal,
+            descuento,
+            total,
+            saldo: esCredito ? total : cero,
+            registrada_por_id: dueno.id,
+            creado_en: fechaMov,
+          },
+        });
+
+        for (const linea of lineas) {
+          const itemCreado = await tx.compraItem.create({
+            data: {
+              compra_id: compraCreada.id,
+              producto_id: linea.productoId,
+              presentacion_id: linea.presentacionId,
+              cantidad: linea.cantidad,
+              factor: linea.factor,
+              cantidad_base: linea.cantidadBase,
+              costo_unitario: linea.costoUnitario,
+              subtotal: linea.subtotal,
+            },
+          });
+          await tx.movimientoInventario.create({
+            data: {
+              sucursal_id: cen,
+              producto_id: linea.productoId,
+              tipo: 'COMPRA',
+              cantidad: linea.cantidadBase,
+              costo_unitario: linea.costoBase,
+              saldo_resultante: linea.saldoStock,
+              referencia_tipo: 'compra_item',
+              referencia_id: itemCreado.id,
+              motivo: `Compra N.º ${numeroCompra}`,
+              usuario_id: dueno.id,
+              fecha: fechaMov,
+            },
+          });
+        }
+      }
+      await tx.correlativo.update({
+        where: { sucursal_id_tipo: { sucursal_id: cen, tipo: 'COMPRA' } },
+        data: { ultimo_numero: numeroCompra },
       });
 
       // ---- Jornada y turno abiertos en Centro

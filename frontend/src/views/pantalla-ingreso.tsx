@@ -11,7 +11,7 @@ import { InterruptorTema } from '@/components/theme/interruptor-tema';
 import { ingresar } from '@/services/auth.service';
 import { ErrorApiCliente } from '@/services/api';
 import { textoPoliticaBloqueo } from '@/utils/texto-bloqueo';
-import { MarcaElJunte } from '@/components/ui/marca-el-junte';
+import { MarcaElJunte, NombreNegocio } from '@/components/ui/marca-el-junte';
 
 export function PantallaIngreso() {
   const router = useRouter();
@@ -59,10 +59,10 @@ export function PantallaIngreso() {
 
       <header className="flex items-center justify-between gap-3 px-4 py-3 sm:px-8 sm:py-5">
         <div className="flex items-center gap-3">
-          <MarcaElJunte tamano="lg" />
+          <MarcaElJunte tamano="lg" sinSesion />
           <div className="flex flex-col leading-none">
             <span className="text-lg font-extrabold tracking-[0.18em]">TACO</span>
-            <span className="mt-1 text-sm text-white/75">Billar El Junte</span>
+            <NombreNegocio sinSesion className="mt-1 text-sm text-white/75" />
           </div>
         </div>
         <span className="rounded-full bg-[var(--sup)] shadow-[0_4px_16px_rgba(0,0,0,0.35)]">
