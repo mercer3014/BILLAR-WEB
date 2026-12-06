@@ -50,7 +50,7 @@ export function MapaCalorMesas({ heatmap }: { heatmap: number[][] }) {
             x={34 + hora * ANCHO_CELDA + ANCHO_CELDA / 2}
             y={10}
             textAnchor="middle"
-            className="fill-[var(--sec)] text-xs"
+            className="fill-[var(--sec)] text-[8px]"
           >
             {String(hora).padStart(2, '0')}
           </text>
@@ -60,7 +60,7 @@ export function MapaCalorMesas({ heatmap }: { heatmap: number[][] }) {
             key={`etq-${dia}`}
             x={0}
             y={18 + dia * ALTO_CELDA + ALTO_CELDA * 0.72}
-            className="fill-[var(--sec)] text-xs"
+            className="fill-[var(--sec)] text-[9px]"
           >
             {DIAS[dia]}
           </text>

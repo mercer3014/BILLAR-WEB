@@ -9,10 +9,10 @@ type PropsInsignia = {
 };
 
 const tamanos: Record<TamanoInsignia, { bola: string; texto: string }> = {
-  sm: { bola: 'h-[22px] w-[22px] text-xs', texto: '' },
+  sm: { bola: 'h-[22px] w-[22px] text-[9px]', texto: '' },
   md: { bola: 'h-7 w-7 text-xs', texto: '' },
   lg: { bola: 'h-12 w-12 text-lg', texto: '' },
-  xl: { bola: 'h-[60px] w-[60px] text-2xl', texto: '' },
+  xl: { bola: 'h-[60px] w-[60px] text-[22px]', texto: '' },
 };
 
 /** Bola numerada del prototipo, sin degradados (regla de interfaz). */
