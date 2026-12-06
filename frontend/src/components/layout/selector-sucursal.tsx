@@ -43,7 +43,7 @@ export function SelectorSucursal() {
       href="/sucursales"
       aria-label={`Sucursal actual: ${nombre}. Cambiar de sucursal`}
       title="Cambiar de sucursal"
-      className="flex min-h-[44px] min-w-0 max-w-full items-center gap-2 border border-[var(--linf)] px-2.5 text-sm font-semibold transition-colors hover:border-[var(--txt)] hover:bg-[var(--ele)]"
+      className="flex min-h-[44px] min-w-0 max-w-full items-center gap-2 rounded-sm border border-[var(--linf)] px-2.5 text-sm font-semibold transition-colors hover:border-[var(--txt)] hover:bg-[var(--ele)]"
     >
       <Icono nombre="tienda" tamano={18} className="shrink-0" />
       <span className="min-w-0 max-w-[12rem] truncate">{nombre}</span>

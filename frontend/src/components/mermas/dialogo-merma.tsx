@@ -186,14 +186,14 @@ export function DialogoMerma({ productoInicialId, onCerrar }: Props) {
               {mensajeDe(consulta.error)}
             </p>
           ) : consulta.isPending ? (
-            <div className="h-[8.5rem] border border-[var(--lin)] bg-[var(--ele)]" aria-busy="true" />
+            <div className="h-[8.5rem] rounded-md border border-[var(--lin)] bg-[var(--ele)]" aria-busy="true" />
           ) : filtrados.length === 0 ? (
-            <p className="border border-[var(--lin)] bg-[var(--bg)] px-3 py-4 text-center text-xs text-[var(--sec)]">
+            <p className="rounded-md border border-[var(--lin)] bg-[var(--bg)] px-3 py-4 text-center text-xs text-[var(--sec)]">
               No se encontraron productos con control de stock.
             </p>
           ) : (
             <div
-              className="grid max-h-[10rem] grid-cols-1 gap-1.5 overflow-y-auto overscroll-contain border border-[var(--lin)] bg-[var(--bg)] p-1.5 sm:grid-cols-2"
+              className="grid max-h-[10rem] grid-cols-1 gap-1.5 overflow-y-auto overscroll-contain rounded-md border border-[var(--lin)] bg-[var(--bg)] p-1.5 sm:grid-cols-2"
               role="listbox"
               aria-label="Productos disponibles"
             >
@@ -209,7 +209,7 @@ export function DialogoMerma({ productoInicialId, onCerrar }: Props) {
                     disabled={agotado}
                     onClick={() => elegirProducto(p)}
                     className={[
-                      'flex min-h-[48px] items-center gap-2 border px-2 py-1.5 text-left transition-colors',
+                      'flex min-h-[48px] items-center gap-2 rounded-sm border px-2 py-1.5 text-left transition-colors',
                       activo
                         ? 'border-[var(--txt)] bg-[var(--ele)]'
                         : 'border-[var(--lin)] bg-[var(--sup)] hover:border-[var(--linf)]',
@@ -253,7 +253,7 @@ export function DialogoMerma({ productoInicialId, onCerrar }: Props) {
                   aria-label={ETIQUETA_CLASE_MERMA[c]}
                   onClick={() => cambiarClase(c)}
                   className={[
-                    'flex min-h-[44px] items-center justify-center gap-1.5 border px-2 py-1.5 text-xs font-semibold transition-colors',
+                    'flex min-h-[44px] items-center justify-center gap-1.5 rounded-sm border px-2 py-1.5 text-xs font-semibold transition-colors',
                     activa
                       ? 'border-[var(--txt)] bg-[var(--txt)] text-[var(--bg)]'
                       : 'border-[var(--linf)] bg-[var(--bg)] text-[var(--txt)] hover:bg-[var(--ele)]',
@@ -271,13 +271,13 @@ export function DialogoMerma({ productoInicialId, onCerrar }: Props) {
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-12 sm:items-start">
           <div className="flex flex-col gap-0.5 sm:col-span-5">
             <span className="etiqueta texto-secundario text-xs leading-tight">Cantidad</span>
-            <div className="flex items-stretch">
+            <div className="flex items-stretch overflow-hidden rounded-sm">
               <button
                 type="button"
                 aria-label="Disminuir cantidad"
                 disabled={cantidadEfectiva <= 1}
                 onClick={() => cambiarCantidad(cantidadEfectiva - 1)}
-                className="flex min-h-[44px] min-w-[44px] items-center justify-center border border-[var(--linf)] bg-[var(--bg)] text-[var(--txt)] hover:bg-[var(--ele)] disabled:opacity-40"
+                className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[var(--linf)] bg-[var(--bg)] text-[var(--txt)] hover:bg-[var(--ele)] disabled:opacity-40"
               >
                 <Icono nombre="menos" tamano={16} />
               </button>
@@ -297,7 +297,7 @@ export function DialogoMerma({ productoInicialId, onCerrar }: Props) {
                 aria-label="Aumentar cantidad"
                 disabled={seleccionado !== null && cantidadEfectiva >= maxCantidad}
                 onClick={() => cambiarCantidad(cantidadEfectiva + 1)}
-                className="flex min-h-[44px] min-w-[44px] items-center justify-center border border-[var(--linf)] bg-[var(--bg)] text-[var(--txt)] hover:bg-[var(--ele)] disabled:opacity-40"
+                className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[var(--linf)] bg-[var(--bg)] text-[var(--txt)] hover:bg-[var(--ele)] disabled:opacity-40"
               >
                 <Icono nombre="mas" tamano={16} />
               </button>
@@ -325,7 +325,7 @@ export function DialogoMerma({ productoInicialId, onCerrar }: Props) {
         </div>
 
         {/* Resumen de impacto antes de confirmar */}
-        <p className="flex flex-wrap items-center justify-between gap-2 border border-[var(--ocupada)] bg-[var(--ele)] px-3 py-2 text-xs">
+        <p className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--ocupada)] bg-[var(--ele)] px-3 py-2 text-xs">
           {seleccionado ? (
             <>
               <span className="text-[var(--txt)]">
@@ -350,7 +350,7 @@ export function DialogoMerma({ productoInicialId, onCerrar }: Props) {
 
 function MiniFotoMerma({ src }: { src: string | null }) {
   return (
-    <span className="relative h-9 w-9 shrink-0 overflow-hidden bg-[var(--ele)]">
+    <span className="relative h-9 w-9 shrink-0 overflow-hidden rounded-sm bg-[var(--ele)]">
       {src ? (
         <Image src={src} alt="" fill sizes="36px" className="object-cover" />
       ) : (

@@ -121,7 +121,7 @@ export function DialogoMotivo({
                   key={o.id}
                   type="button"
                   className={[
-                    'min-h-11 w-full border px-3 py-2 text-left text-sm font-semibold',
+                    'min-h-11 w-full rounded-sm border px-3 py-2 text-left text-sm font-semibold',
                     activo ? 'border-2 border-[var(--txt)] bg-[var(--ele)]' : 'border-[var(--linf)]',
                   ].join(' ')}
                   aria-pressed={activo}

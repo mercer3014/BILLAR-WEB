@@ -24,11 +24,11 @@ export function PantallaCambiarClave() {
 
   return (
     <div className="flex min-h-dvh flex-col bg-[var(--bg)]">
-      <header className="flex min-w-0 items-center justify-between gap-4 border-b border-[var(--lin)] px-4 py-3 sm:px-5">
+      <header className="flex min-w-0 items-center justify-between gap-3 border-b border-[var(--lin)] px-3 py-2.5 sm:px-4">
         <span className="titulo-md min-w-0 truncate">TACO</span>
         <InterruptorTema />
       </header>
-      <main className="flex flex-1 items-start justify-center px-4 py-8 sm:items-center">
+      <main className="flex flex-1 items-start justify-center p-3 py-6 sm:items-center sm:p-4">
         {consulta.data ? (
           <Formulario sesion={consulta.data} />
         ) : (
@@ -95,7 +95,7 @@ function Formulario({ sesion }: { sesion: UsuarioActual }) {
   };
 
   return (
-    <div className="flex w-full min-w-0 max-w-[28rem] flex-col gap-3.5 border border-[var(--linf)] bg-[var(--sup)] p-4 sm:p-5">
+    <div className="flex w-full min-w-0 max-w-[28rem] flex-col gap-3 rounded-lg border border-[var(--linf)] bg-[var(--sup)] p-4">
       <div className="flex min-w-0 flex-col gap-1">
         <h1 className="titulo-md break-words">Cambiar contraseña</h1>
         <p className="break-words text-xs text-[var(--sec)]">
@@ -134,7 +134,7 @@ function Formulario({ sesion }: { sesion: UsuarioActual }) {
             mensajeError={errores.repetida}
             disabled={enviando}
           />
-          <div className="mt-1 flex flex-wrap items-center justify-between gap-2.5 pt-1">
+          <div className="mt-1 flex flex-wrap items-center justify-between gap-2 pt-1">
             {obligatorio ? (
               <Boton variante="fantasma" onClick={() => void cerrarSesion()} disabled={enviando}>
                 Salir

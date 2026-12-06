@@ -116,7 +116,7 @@ export function DialogoConteo({ productos, onCerrar }: Props) {
             {visibles.map((p) => (
               <li
                 key={p.id}
-                className="grid grid-cols-1 items-end gap-2 border border-[var(--lin)] px-2.5 py-1.5 min-[420px]:grid-cols-[minmax(0,1fr)_6.5rem]"
+                className="grid grid-cols-1 items-end gap-2 rounded-md border border-[var(--lin)] px-2.5 py-1.5 min-[420px]:grid-cols-[minmax(0,1fr)_6.5rem]"
               >
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold">{p.nombre}</p>

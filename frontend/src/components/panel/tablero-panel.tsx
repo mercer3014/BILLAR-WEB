@@ -17,7 +17,7 @@ export function TableroPanel({ panel, ahora }: Props) {
   const reloj = ahora ?? new Date(panel.actualizadoEn);
 
   return (
-    <div className="grid gap-3 lg:grid-cols-2 lg:gap-4">
+    <div className="grid gap-3 lg:grid-cols-2">
       <Tarjeta titulo="Ahora">
         <p className="cifras-xl">{panel.ahora.ocupacionPct}%</p>
         <p className="mt-1 text-sm">
@@ -46,7 +46,7 @@ export function TableroPanel({ panel, ahora }: Props) {
         ) : (
           <ul className="flex flex-col gap-3">
             {panel.cajas.abiertas.map((turno) => (
-              <li key={turno.turnoId} className="border border-[var(--lin)] px-3 py-3">
+              <li key={turno.turnoId} className="rounded-md border border-[var(--lin)] px-3 py-2">
                 <p className="font-semibold">
                   {turno.caja}
                   <span className="font-normal text-[var(--sec)]"> · {turno.cajero}</span>
@@ -90,7 +90,7 @@ export function TableroPanel({ panel, ahora }: Props) {
             {panel.porSucursal.map((fila) => (
               <li
                 key={fila.sucursalId}
-                className="grid grid-cols-2 gap-x-3 gap-y-1 border border-[var(--lin)] px-3 py-3 sm:grid-cols-4 sm:items-center"
+                className="grid grid-cols-2 gap-x-3 gap-y-1 rounded-md border border-[var(--lin)] px-3 py-2 sm:grid-cols-4 sm:items-center"
               >
                 <p className="col-span-2 font-semibold sm:col-span-1">{fila.nombre}</p>
                 <p className="cifras-md">{formatoBs(fila.ventasHoy)}</p>
@@ -109,7 +109,7 @@ export function TableroPanel({ panel, ahora }: Props) {
 
 function Tarjeta({ titulo, children, className = '' }: { titulo: string; children: ReactNode; className?: string }) {
   return (
-    <section className={['border border-[var(--lin)] bg-[var(--sup)] p-4', className].join(' ')}>
+    <section className={['rounded-md border border-[var(--lin)] bg-[var(--sup)] p-3 lg:p-4', className].join(' ')}>
       <h2 className="etiqueta texto-secundario">{titulo}</h2>
       <div className="mt-3">{children}</div>
     </section>
@@ -144,13 +144,13 @@ function Variacion({ direccion, pct }: { direccion: PanelDueno['hoy']['direccion
 
 function Cierre({ cierre, varias }: { cierre: PanelDueno['cajas']['ultimoCierre']; varias: boolean }) {
   if (!cierre) {
-    return <p className="mt-4 text-sm text-[var(--sec)]">Todavía no hay un cierre.</p>;
+    return <p className="mt-3 text-sm text-[var(--sec)]">Todavía no hay un cierre.</p>;
   }
   const color = cierre.diferencia > 0 ? 'text-[var(--libre)]' : cierre.diferencia < 0 ? 'text-[var(--peligro)]' : 'text-[var(--sec)]';
   const texto =
     cierre.diferencia > 0 ? 'Sobrante' : cierre.diferencia < 0 ? 'Faltante' : 'Sin diferencia';
   return (
-    <div className="mt-4 border-t border-[var(--lin)] pt-3">
+    <div className="mt-3 border-t border-[var(--lin)] pt-3">
       <p className="etiqueta texto-secundario">Último cierre</p>
       <p className="mt-2 text-sm">
         {cierre.caja} · {cierre.cajero}
@@ -165,7 +165,7 @@ function Cierre({ cierre, varias }: { cierre: PanelDueno['cajas']['ultimoCierre'
 
 function FilaAlerta({ alerta, ahora }: { alerta: Alerta; ahora: Date }) {
   return (
-    <li className="flex flex-wrap items-start justify-between gap-3 border border-[var(--lin)] px-3 py-3">
+    <li className="flex flex-wrap items-start justify-between gap-3 rounded-md border border-[var(--lin)] px-3 py-2">
       <div className="min-w-0">
         <p className={alerta.gravedad === 'urgente' ? 'font-semibold text-[var(--peligro)]' : 'font-semibold'}>{alerta.titulo}</p>
         <p className="mt-1 text-sm text-[var(--sec)]">{alerta.detalle}</p>

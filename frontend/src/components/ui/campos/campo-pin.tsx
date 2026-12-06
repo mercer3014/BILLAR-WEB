@@ -141,7 +141,7 @@ export function CampoPin({
               type="button"
               tabIndex={-1}
               className={[
-                'flex h-16 w-14 items-center justify-center border bg-[var(--bg)]',
+                'flex h-16 w-14 items-center justify-center rounded-sm border bg-[var(--bg)]',
                 cursor ? 'border-2 border-[var(--pano)]' : 'border border-[var(--linf)]',
               ].join(' ')}
               disabled={deshabilitado}
@@ -214,7 +214,7 @@ function Tecla({
       type="button"
       disabled={deshabilitado}
       className={[
-        'flex min-h-[54px] items-center justify-center border border-[var(--lin)] bg-[var(--ele)]',
+        'flex min-h-[54px] items-center justify-center rounded-sm border border-[var(--lin)] bg-[var(--ele)]',
         'cifras-lg font-medium disabled:cursor-not-allowed disabled:opacity-50',
         className,
       ].join(' ')}

@@ -22,7 +22,7 @@ export function TarjetaMermasTurno({ turnoId, habilitado = true }: Props) {
   const clasesActivas = datos?.porClase.filter((c) => c.cantidadRegistros > 0) ?? [];
 
   return (
-    <section className="min-w-0 border border-[var(--linf)] bg-[var(--sup)]" aria-label="Mermas del turno">
+    <section className="min-w-0 overflow-hidden rounded-md border border-[var(--linf)] bg-[var(--sup)]" aria-label="Mermas del turno">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--lin)] px-3 py-2">
         <div className="flex items-baseline gap-2">
           <h3 className="etiqueta texto-secundario">Mermas del turno</h3>

@@ -91,14 +91,14 @@ export function SeccionTicket() {
         <form
           id="form-ticket"
           noValidate
-          className="flex min-w-0 flex-col border border-[var(--linf)] bg-[var(--sup)] lg:col-span-7"
+          className="flex min-w-0 flex-col overflow-hidden rounded-md border border-[var(--linf)] bg-[var(--sup)] lg:col-span-7"
           onSubmit={(e) => {
             e.preventDefault();
             void guardar();
           }}
         >
           <CamposCompactos>
-            <div className="grid min-w-0 grid-cols-1 gap-2.5 p-3.5 sm:grid-cols-12 [&>*]:min-w-0">
+            <div className="grid min-w-0 grid-cols-1 gap-2.5 p-3 sm:grid-cols-12 [&>*]:min-w-0">
               <div className="sm:col-span-6">
                 <CampoTexto
                   etiqueta="Nombre del negocio"
@@ -121,7 +121,7 @@ export function SeccionTicket() {
 
               <div className="flex flex-col gap-0.5 sm:col-span-4">
                 <span className="etiqueta texto-secundario text-xs leading-tight">Ancho de papel</span>
-                <div className="grid grid-cols-2 border border-[var(--linf)] bg-[var(--bg)]" role="group" aria-label="Ancho de papel">
+                <div className="grid grid-cols-2 overflow-hidden rounded-sm border border-[var(--linf)] bg-[var(--bg)]" role="group" aria-label="Ancho de papel">
                   {(
                     [
                       ['MM58', '58 mm'],
@@ -166,7 +166,7 @@ export function SeccionTicket() {
                 />
               </div>
 
-              <div className="grid grid-cols-1 gap-1.5 border border-[var(--lin)] bg-[var(--bg)] px-3 py-1.5 sm:col-span-12 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-1.5 rounded-sm border border-[var(--lin)] bg-[var(--bg)] px-3 py-1.5 sm:col-span-12 sm:grid-cols-3">
                 <Casilla
                   etiqueta="Mostrar documento"
                   activo={datos.mostrarDocumento}
@@ -186,7 +186,7 @@ export function SeccionTicket() {
             </div>
           </CamposCompactos>
 
-          <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--lin)] bg-[var(--ele)] px-4 py-2.5">
+          <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--lin)] bg-[var(--ele)] px-3 py-2">
             <Boton
               variante="fantasma"
               type="button"
@@ -207,15 +207,15 @@ export function SeccionTicket() {
 
         {/* Vista previa en vivo del ticket */}
         <section
-          className="flex min-w-0 flex-col border border-[var(--lin)] bg-[var(--sup)] lg:col-span-5"
+          className="flex min-w-0 flex-col overflow-hidden rounded-md border border-[var(--lin)] bg-[var(--sup)] lg:col-span-5"
           aria-label="Vista previa del ticket"
         >
-          <header className="flex items-center justify-between gap-2 border-b border-[var(--lin)] px-3.5 py-2">
+          <header className="flex items-center justify-between gap-2 border-b border-[var(--lin)] px-3 py-2">
             <h3 className="etiqueta text-[var(--sec)]">
               Vista previa · {datos.anchoPapel === 'MM58' ? '58 mm · 32 col.' : '80 mm · 40 col.'}
             </h3>
           </header>
-          <div className="flex justify-center overflow-x-auto bg-[var(--bg)] p-4">
+          <div className="flex justify-center overflow-x-auto bg-[var(--bg)] p-3">
             <article className={['ticket shadow-[var(--sombra-dialogo)]', datos.anchoPapel === 'MM58' ? 'ticket-58' : ''].join(' ')}>
               <header className="ticket-centro">
                 <b>{datos.nombreNegocio || 'NOMBRE DEL NEGOCIO'}</b>

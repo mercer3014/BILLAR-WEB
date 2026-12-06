@@ -60,14 +60,14 @@ export function PantallaClientes() {
 
   if (!puedeVerClientes && !puedeGestionarReservas) {
     return (
-      <div className="flex min-w-0 flex-1 flex-col px-4 py-16 text-center lg:px-6">
+      <div className="flex min-w-0 flex-1 flex-col px-3 py-12 text-center sm:px-4">
         <p className="text-[var(--sec)]">No tienes permiso para ver clientes ni gestionar reservas en esta sucursal.</p>
       </div>
     );
   }
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-3 px-4 py-3 lg:px-5 lg:py-4">
+    <div className="flex min-w-0 flex-1 flex-col gap-3 p-3 sm:p-4">
       {sinConexion ? (
         <p className="text-center text-xs text-[var(--sec)]" role="status">
           Sin conexión en vivo
@@ -77,7 +77,7 @@ export function PantallaClientes() {
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
         <FilaDesplazable etiqueta="Secciones de clientes y reservas">
           <div
-            className="inline-flex flex-nowrap border border-[var(--linf)] bg-[var(--sup)]"
+            className="inline-flex flex-nowrap overflow-hidden rounded-sm border border-[var(--linf)] bg-[var(--sup)]"
             role="tablist"
             aria-label="Secciones de clientes y reservas"
           >

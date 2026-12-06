@@ -86,7 +86,7 @@ function MarcaPermiso({
 }) {
   if (permiso.tipo === 'BOOLEANO' && activo) {
     return (
-      <span className="flex size-6 shrink-0 items-center justify-center bg-[var(--libre)] text-[var(--bg)]" aria-hidden>
+      <span className="flex size-6 shrink-0 items-center justify-center rounded-xs bg-[var(--libre)] text-[var(--bg)]" aria-hidden>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="square">
           <path d="M5 12l5 5L20 7" />
         </svg>
@@ -96,7 +96,7 @@ function MarcaPermiso({
   if (activo) {
     return <span className="cifras-sm shrink-0 whitespace-nowrap font-semibold text-[var(--txt)]">{etiqueta}</span>;
   }
-  return <span className="block size-6 shrink-0 border border-dashed border-[var(--linf)]" aria-hidden />;
+  return <span className="block size-6 shrink-0 rounded-xs border border-dashed border-[var(--linf)]" aria-hidden />;
 }
 
 function colorBadgeRol(u: UsuarioAdministrado): string {
@@ -401,7 +401,7 @@ export function SeccionUsuariosRoles() {
       <div className="grid min-w-0 grid-cols-1 items-start gap-3 lg:grid-cols-12">
         {/* Columna izquierda: lista compacta de usuarios */}
         <section
-          className="flex min-w-0 flex-col border border-[var(--linf)] bg-[var(--sup)] lg:col-span-4"
+          className="flex min-w-0 flex-col overflow-hidden rounded-md border border-[var(--linf)] bg-[var(--sup)] lg:col-span-4"
           aria-label="Lista de usuarios"
         >
           <header className="flex items-center justify-between gap-2 border-b border-[var(--lin)] px-3 py-2">
@@ -464,7 +464,7 @@ export function SeccionUsuariosRoles() {
                       </div>
                     </div>
                     <span
-                      className="min-w-0 max-w-[9rem] truncate border-2 px-1.5 py-0.5 text-xs font-bold tracking-[0.06em]"
+                      className="min-w-0 max-w-[9rem] truncate rounded-xs border-2 px-1.5 py-0.5 text-xs font-bold tracking-[0.06em]"
                       style={{ borderColor: badgeColor, color: badgeColor }}
                     >
                       {textoRol}
@@ -489,7 +489,7 @@ export function SeccionUsuariosRoles() {
           {/* Ficha del usuario seleccionado */}
           {usuarioActivo ? (
             <section
-              className="flex flex-col gap-3 border border-[var(--linf)] bg-[var(--sup)] p-3.5"
+              className="flex flex-col gap-2.5 rounded-md border border-[var(--linf)] bg-[var(--sup)] p-3"
               aria-label="Ficha del usuario"
             >
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -509,7 +509,7 @@ export function SeccionUsuariosRoles() {
                     </h3>
                     <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-[var(--sec)]">
                       <span
-                        className="border px-1.5 py-0.5 text-xs font-bold tracking-[0.06em]"
+                        className="rounded-xs border px-1.5 py-0.5 text-xs font-bold tracking-[0.06em]"
                         style={{
                           borderColor: colorBadgeRol(usuarioActivo),
                           color: colorBadgeRol(usuarioActivo),
@@ -531,7 +531,7 @@ export function SeccionUsuariosRoles() {
                   <div className="flex flex-col gap-1">
                     <span className="etiqueta text-[var(--sec)]">PIN</span>
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <div className="flex min-h-[44px] min-w-[7.5rem] items-center justify-between gap-2 border border-[var(--linf)] bg-[var(--bg)] px-3">
+                      <div className="flex min-h-[44px] min-w-[7.5rem] items-center justify-between gap-2 rounded-sm border border-[var(--linf)] bg-[var(--bg)] px-3">
                         <span className="cifras-sm tracking-widest text-[var(--txt)]">
                           {usuarioActivo.asignacion.tienePin ? '• • • •' : 'Sin PIN'}
                         </span>
@@ -559,7 +559,7 @@ export function SeccionUsuariosRoles() {
                   <label className="flex w-full min-w-0 max-w-full flex-col gap-1 text-sm sm:w-auto sm:min-w-[11rem] sm:max-w-xs">
                     <span className="etiqueta text-[var(--sec)]">Rol en esta sucursal</span>
                     <select
-                      className="min-h-[44px] w-full min-w-0 max-w-full border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)]"
+                      className="min-h-[44px] w-full min-w-0 max-w-full rounded-sm border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)]"
                       value={usuarioActivo.asignacion.rolId}
                       onChange={(e) => void cambiarRolUsuario(usuarioActivo, e.target.value)}
                       disabled={usuarioActivo.esTuUsuario}
@@ -616,8 +616,8 @@ export function SeccionUsuariosRoles() {
           ) : null}
 
           {/* Matriz de permisos por rol (s18.png) */}
-          <section className="flex min-w-0 flex-col border border-[var(--linf)] bg-[var(--sup)]" aria-label="Permisos por rol">
-            <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--lin)] px-3.5 py-2">
+          <section className="flex min-w-0 flex-col overflow-hidden rounded-md border border-[var(--linf)] bg-[var(--sup)]" aria-label="Permisos por rol">
+            <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--lin)] px-3 py-2">
               <div className="flex flex-wrap items-baseline gap-2">
                 <h3 className="etiqueta text-[var(--sec)]">Permisos por rol</h3>
                 {usuarioActivo ? (
@@ -640,7 +640,7 @@ export function SeccionUsuariosRoles() {
               </Boton>
             </header>
 
-            <div className="flex flex-col gap-3 p-3 lg:hidden">
+            <div className="flex flex-col gap-2.5 p-3 lg:hidden">
               {rolesActivos.some((r) => !r.esSistema) ? (
                 <div className="flex flex-wrap gap-2">
                   {rolesActivos
@@ -659,7 +659,7 @@ export function SeccionUsuariosRoles() {
               ) : null}
               <ul className="flex flex-col gap-2">
                 {permisosVisibles.map((p) => (
-                  <li key={p.codigo} className="flex min-w-0 flex-col gap-2 border border-[var(--lin)] p-3">
+                  <li key={p.codigo} className="flex min-w-0 flex-col gap-2 rounded-md border border-[var(--lin)] p-3">
                     <p className="break-words text-sm font-semibold text-[var(--txt)]">{p.descripcion}</p>
                     <div className="flex flex-wrap gap-2">
                       {rolesActivos.map((r) => {
@@ -677,7 +677,7 @@ export function SeccionUsuariosRoles() {
                             onClick={() => alternarCeldaPermiso(r, p)}
                             aria-label={`${r.nombre} · ${p.descripcion}: ${activo ? etiquetaVal : 'Sin conceder'}`}
                             className={[
-                              'inline-flex min-h-[44px] max-w-full min-w-0 items-center gap-2 border px-2.5',
+                              'inline-flex min-h-[44px] max-w-full min-w-0 items-center gap-2 rounded-sm border px-2.5',
                               resaltado ? 'border-[var(--pano)] bg-[var(--pano)]/10' : 'border-[var(--linf)]',
                             ].join(' ')}
                           >
@@ -696,7 +696,7 @@ export function SeccionUsuariosRoles() {
               <table className="w-full min-w-[34rem] border-collapse text-sm">
                 <thead className="sticky top-0 z-10">
                   <tr className="border-b border-[var(--lin)] bg-[var(--bg)]">
-                    <th scope="col" className="etiqueta px-3 py-2.5 text-left text-[var(--sec)]">
+                    <th scope="col" className="etiqueta px-3 py-2 text-left text-[var(--sec)]">
                       Permiso
                     </th>
                     {rolesActivos.map((r) => {
@@ -751,7 +751,7 @@ export function SeccionUsuariosRoles() {
                               disabled={guardandoMatriz}
                               onClick={() => alternarCeldaPermiso(r, p)}
                               aria-label={`${r.nombre} · ${p.descripcion}: ${activo ? etiquetaVal : 'Sin conceder'}`}
-                              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-1.5"
+                              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm px-1.5"
                             >
                               <MarcaPermiso permiso={p} activo={activo} etiqueta={etiquetaVal} />
                             </button>
@@ -764,7 +764,7 @@ export function SeccionUsuariosRoles() {
               </table>
             </div>
 
-            <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--lin)] bg-[var(--ele)] px-3.5 py-2.5">
+            <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--lin)] bg-[var(--ele)] px-3 py-2">
               <p className="text-xs text-[var(--sec)]">
                 {hayCambiosMatriz
                   ? `Cambios sin guardar en ${rolesModificados.length} ${rolesModificados.length === 1 ? 'rol' : 'roles'}. Aplican a todos sus usuarios.`

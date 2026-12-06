@@ -258,7 +258,7 @@ export function PantallaSalon() {
   }
 
   return conDialogos(
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-x-clip px-4 py-4 lg:h-[calc(100dvh-64px)] lg:max-h-[calc(100dvh-64px)] lg:overflow-hidden lg:px-6 lg:py-[18px]">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-x-clip p-3 sm:p-4 lg:h-[calc(100dvh-64px)] lg:max-h-[calc(100dvh-64px)] lg:overflow-hidden">
       {sinConexionVivo ? (
         <p className="text-center text-xs text-[var(--sec)]" role="status">
           Sin conexión en vivo
@@ -272,7 +272,7 @@ export function PantallaSalon() {
           aria-label="Filtros por tipo"
         >
           <div
-            className="flex w-max min-w-full flex-nowrap border border-[var(--linf)] bg-[var(--sup)] sm:w-auto sm:min-w-0 sm:flex-wrap"
+            className="flex w-max min-w-full flex-nowrap overflow-hidden rounded-sm border border-[var(--linf)] bg-[var(--sup)] sm:w-auto sm:min-w-0 sm:flex-wrap"
             role="group"
             aria-label="Filtrar por tipo"
           >
@@ -303,7 +303,7 @@ export function PantallaSalon() {
 
         <button
           type="button"
-          className="flex min-h-[44px] items-center gap-2 border border-[var(--linf)] px-3 text-sm font-semibold"
+          className="flex min-h-[44px] items-center gap-2 rounded-sm border border-[var(--linf)] px-3 text-sm font-semibold"
           aria-label={`Zona: ${zonaFiltro === 'todas' ? 'todas' : zonaFiltro}`}
           onClick={() => {
             const idx = zonas.indexOf(zonaFiltro);
@@ -332,7 +332,7 @@ export function PantallaSalon() {
       ) : null}
 
       {mostrarGrilla ? (
-        <div className="salon-grilla grid min-h-0 min-w-0 flex-1 gap-4 overflow-y-auto min-[1920px]:gap-5">
+        <div className="salon-grilla grid min-h-0 min-w-0 flex-1 gap-3 overflow-y-auto min-[1920px]:gap-4">
           {mesasGrillaFiltradas.map((mesa) => (
             <div key={mesa.id} className="flex min-w-0 flex-col">
               {/* Sin partida no hay reloj: así un nuevo desfase no redibuja las mesas libres */}
@@ -357,7 +357,7 @@ export function PantallaSalon() {
             <div className="h-px min-w-0 flex-1 bg-[var(--lin)]" aria-hidden />
           </div>
           <div
-            className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4"
+            className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
             role="list"
             aria-label="Salas y consumo"
           >
@@ -391,11 +391,11 @@ function Leyenda({ color, cantidad, texto }: { color: string; cantidad: number; 
 
 function EsqueletoSalon() {
   return (
-    <div className="flex flex-1 flex-col gap-4 px-4 py-4 lg:px-6 lg:py-[18px]" aria-busy="true" aria-label="Cargando salón">
-      <div className="h-11 max-w-xl animate-pulse bg-[var(--ele)]" />
-      <div className="salon-grilla grid flex-1 gap-4">
+    <div className="flex flex-1 flex-col gap-3 p-3 sm:p-4" aria-busy="true" aria-label="Cargando salón">
+      <div className="h-11 max-w-xl animate-pulse rounded-sm bg-[var(--ele)]" />
+      <div className="salon-grilla grid flex-1 gap-3">
         {Array.from({ length: 8 }, (_, i) => (
-          <div key={i} className="h-64 animate-pulse bg-[var(--ele)]" />
+          <div key={i} className="h-64 animate-pulse rounded-md bg-[var(--ele)]" />
         ))}
       </div>
     </div>
@@ -404,7 +404,7 @@ function EsqueletoSalon() {
 
 function EstadoErrorSalon({ mensaje, onReintentar }: { mensaje: string; onReintentar: () => void }) {
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 py-16 text-center">
+    <div className="flex flex-1 flex-col items-center justify-center gap-3 px-4 py-12 text-center">
       <p className="text-[var(--sec)]">{mensaje}</p>
       <Boton variante="primario" onClick={onReintentar}>
         Reintentar

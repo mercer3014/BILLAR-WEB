@@ -30,7 +30,7 @@ export function clasesBoton(variante: VarianteBoton = 'secundario', altoExtra = 
     peligro: 'hover:opacity-90',
   };
   return [
-    'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[var(--radio-chico)] px-5',
+    'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-sm px-4',
     'whitespace-nowrap focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pano)]',
     'disabled:cursor-not-allowed disabled:opacity-50',
     interaccion,

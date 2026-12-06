@@ -108,7 +108,7 @@ export function PanelClientes({ puedeEditar, puedeCobrar, buscarSincronizado, on
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-3">
       {/* Indicadores compactos */}
-      <dl className="grid grid-cols-3 gap-px border border-[var(--lin)] bg-[var(--lin)]">
+      <dl className="grid grid-cols-3 gap-px overflow-hidden rounded-md border border-[var(--lin)] bg-[var(--lin)]">
         <div className="min-w-0 bg-[var(--sup)] px-2 py-2 sm:px-3">
           <dt className="etiqueta text-[var(--sec)]">Clientes</dt>
           <dd className="cifras-lg mt-0.5 truncate tabular-nums">{todosClientes.length}</dd>
@@ -143,7 +143,7 @@ export function PanelClientes({ puedeEditar, puedeCobrar, buscarSincronizado, on
           </div>
           <FilaDesplazable etiqueta="Filtrar clientes">
             <div
-              className="inline-flex flex-nowrap border border-[var(--linf)] bg-[var(--sup)]"
+              className="inline-flex flex-nowrap overflow-hidden rounded-sm border border-[var(--linf)] bg-[var(--sup)]"
               role="group"
               aria-label="Filtrar clientes"
             >
@@ -180,7 +180,7 @@ export function PanelClientes({ puedeEditar, puedeCobrar, buscarSincronizado, on
       </div>
 
       {lista.isError ? (
-        <div className="flex flex-col items-center gap-3 border border-[var(--lin)] bg-[var(--sup)] p-6 text-center" role="alert">
+        <div className="flex flex-col items-center gap-3 rounded-md border border-[var(--lin)] bg-[var(--sup)] p-4 text-center" role="alert">
           <p className="text-sm text-[var(--sec)]">{lista.error.message}</p>
           <Boton variante="primario" onClick={() => void lista.refetch()}>
             Reintentar
@@ -190,7 +190,7 @@ export function PanelClientes({ puedeEditar, puedeCobrar, buscarSincronizado, on
         <div className="grid min-w-0 grid-cols-1 items-start gap-3 lg:grid-cols-12">
           {/* Lista densa de clientes */}
           <section
-            className="flex min-w-0 flex-col border border-[var(--lin)] bg-[var(--sup)] lg:col-span-7"
+            className="flex min-w-0 flex-col overflow-hidden rounded-md border border-[var(--lin)] bg-[var(--sup)] lg:col-span-7"
             aria-label="Lista de clientes"
           >
             <header className="grid grid-cols-[1fr_auto] items-center gap-3 border-b border-[var(--lin)] bg-[var(--ele)] px-3 py-2 sm:grid-cols-[1fr_6.5rem_6.5rem]">
@@ -201,12 +201,12 @@ export function PanelClientes({ puedeEditar, puedeCobrar, buscarSincronizado, on
 
             {lista.isPending ? (
               <div className="flex flex-col gap-1.5 p-3" aria-busy="true">
-                <div className="h-11 animate-pulse bg-[var(--ele)]" />
-                <div className="h-11 animate-pulse bg-[var(--ele)]" />
-                <div className="h-11 animate-pulse bg-[var(--ele)]" />
+                <div className="h-11 animate-pulse rounded-sm bg-[var(--ele)]" />
+                <div className="h-11 animate-pulse rounded-sm bg-[var(--ele)]" />
+                <div className="h-11 animate-pulse rounded-sm bg-[var(--ele)]" />
               </div>
             ) : clientes.length === 0 ? (
-              <p className="p-5 text-center text-sm text-[var(--sec)]">
+              <p className="p-4 text-center text-sm text-[var(--sec)]">
                 {buscar || filtroSaldo === 'conSaldo'
                   ? 'Ningún cliente coincide con el filtro actual.'
                   : 'Todavía no hay clientes registrados.'}
@@ -265,21 +265,21 @@ export function PanelClientes({ puedeEditar, puedeCobrar, buscarSincronizado, on
 
           {/* Ficha y estado de cuenta */}
           <section
-            className="flex min-w-0 flex-col border border-[var(--lin)] bg-[var(--sup)] lg:col-span-5"
+            className="flex min-w-0 flex-col overflow-hidden rounded-md border border-[var(--lin)] bg-[var(--sup)] lg:col-span-5"
             aria-label="Ficha y estado de cuenta"
           >
             {!clienteActivoId ? (
-              <p className="p-6 text-center text-sm text-[var(--sec)]">
+              <p className="p-4 text-center text-sm text-[var(--sec)]">
                 Selecciona un cliente para ver su ficha y estado de cuenta.
               </p>
             ) : detalle.isPending ? (
               <div className="flex flex-col gap-2.5 p-4" aria-busy="true">
-                <div className="h-7 w-40 animate-pulse bg-[var(--ele)]" />
-                <div className="h-20 animate-pulse bg-[var(--ele)]" />
-                <div className="h-24 animate-pulse bg-[var(--ele)]" />
+                <div className="h-7 w-40 animate-pulse rounded-sm bg-[var(--ele)]" />
+                <div className="h-20 animate-pulse rounded-md bg-[var(--ele)]" />
+                <div className="h-24 animate-pulse rounded-md bg-[var(--ele)]" />
               </div>
             ) : detalle.isError ? (
-              <div className="flex flex-col items-center gap-3 p-6 text-center" role="alert">
+              <div className="flex flex-col items-center gap-3 p-4 text-center" role="alert">
                 <p className="text-sm text-[var(--sec)]">{detalle.error.message}</p>
                 <Boton onClick={() => void detalle.refetch()}>Reintentar</Boton>
               </div>
@@ -398,7 +398,7 @@ function FichaClienteDetalle({
 
         {/* Bloque por cobrar destacado si tiene deuda, más métricas compactas */}
         {saldoTotal > 0 ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-2 border-[var(--excedida)] bg-[var(--bg)] px-3 py-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border-2 border-[var(--excedida)] bg-[var(--bg)] px-3 py-2">
             <div>
               <p className="etiqueta text-[var(--excedida)]">Por cobrar</p>
               <p className="cifras-lg text-[var(--excedida)]">{formatoBs(saldoTotal)}</p>
@@ -411,7 +411,7 @@ function FichaClienteDetalle({
           </div>
         ) : null}
 
-        <dl className="grid grid-cols-3 gap-px border border-[var(--lin)] bg-[var(--lin)]">
+        <dl className="grid grid-cols-3 gap-px overflow-hidden rounded-md border border-[var(--lin)] bg-[var(--lin)]">
           <div className="min-w-0 bg-[var(--bg)] px-2 py-2 sm:px-2.5">
             <dt className="etiqueta text-[var(--sec)]">Saldo</dt>
             <dd className="cifras-sm mt-0.5 truncate tabular-nums" title={formatoBs(saldoTotal)}>

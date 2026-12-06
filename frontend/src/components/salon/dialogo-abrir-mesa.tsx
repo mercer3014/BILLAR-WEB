@@ -175,7 +175,7 @@ function Opcion({ activa, onClick, children }: { activa: boolean; onClick: () =>
       aria-pressed={activa}
       onClick={onClick}
       className={[
-        'min-h-[40px] border border-[var(--linf)] px-2 text-sm font-semibold [@media(pointer:coarse)]:min-h-[44px]',
+        'min-h-[40px] rounded-sm border border-[var(--linf)] px-2 text-sm font-semibold [@media(pointer:coarse)]:min-h-[44px]',
         activa ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
       ].join(' ')}
     >

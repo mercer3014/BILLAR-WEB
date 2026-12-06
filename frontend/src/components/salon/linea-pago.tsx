@@ -44,7 +44,7 @@ export function LineaPago({
             disabled={disabled || (m.afectaEfectivo && efectivoOcupado)}
             onClick={() => onCambio({ metodoId: m.id, referencia: '' })}
             className={[
-              'min-h-11 border border-[var(--linf)] px-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50',
+              'min-h-11 rounded-sm border border-[var(--linf)] px-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50',
               m.id === metodo?.id ? 'bg-[var(--txt)] text-[var(--bg)] disabled:opacity-100' : 'text-[var(--txt)]',
             ].join(' ')}
           >

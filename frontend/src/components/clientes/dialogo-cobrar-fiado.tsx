@@ -260,7 +260,7 @@ export function DialogoCobrarFiado({ estadoCuenta, cuentaInicialId = null, onCer
           <div className="flex flex-col justify-end sm:col-span-4">
             {cambioCalculado > 0 ? (
               <p
-                className="flex min-h-[40px] items-center justify-between border border-[var(--libre)] bg-[var(--ele)] px-2.5 text-xs [@media(pointer:coarse)]:min-h-[44px]"
+                className="flex min-h-[40px] items-center justify-between rounded-sm border border-[var(--libre)] bg-[var(--ele)] px-2.5 text-xs [@media(pointer:coarse)]:min-h-[44px]"
                 aria-live="polite"
               >
                 <span className="text-[var(--sec)]">Cambio</span>

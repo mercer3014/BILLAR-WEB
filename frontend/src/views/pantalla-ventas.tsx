@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -102,6 +103,12 @@ export function PantallaVentas() {
     for (const l of ticket.lineas) m.set(l.productoId, l.cantidad);
     return m;
   }, [ticket.lineas]);
+  // Imagen de cada producto del ticket, tomada del catálogo ya cargado (sin llamadas nuevas).
+  const imagenes = useMemo(() => {
+    const m = new Map<string, string | null>();
+    for (const p of productos.data ?? []) m.set(p.id, p.imagenUrl ?? p.imagen ?? null);
+    return m;
+  }, [productos.data]);
 
   const agregarProducto = (producto: ProductoCatalogo) => {
     setTicket((t) => {
@@ -163,26 +170,31 @@ export function PantallaVentas() {
   };
 
   const panelTicket = (
-    <aside className="flex min-h-0 flex-col border-[var(--lin)] bg-[var(--sup)] lg:w-[min(100%,22rem)] lg:border-l">
-      <h2 className="etiqueta texto-secundario border-b border-[var(--lin)] px-4 py-2">Ticket</h2>
-      <ul className="min-h-[6rem] flex-1 divide-y divide-[var(--lin)] overflow-y-auto">
+    <aside className="flex min-h-0 flex-col border-[var(--lin)] bg-[var(--sup)] lg:w-[min(100%,22rem)] lg:overflow-y-auto lg:overflow-x-hidden lg:overscroll-contain lg:border-l">
+      <h2 className="etiqueta texto-secundario border-b border-[var(--lin)] px-3 py-2">Ticket</h2>
+      <ul className="divide-y divide-[var(--lin)]">
         {ticket.lineas.length === 0 ? (
-          <li className="px-4 py-6 text-center text-sm text-[var(--sec)]">Toca productos para armar la venta.</li>
+          <li className="px-3 py-6 text-center text-sm text-[var(--sec)]">Toca productos para armar la venta.</li>
         ) : (
           ticket.lineas.map((l) => (
-            <li key={l.productoId} className="flex flex-wrap items-center gap-2 px-3 py-2">
-              <div className="min-w-0 flex-1 basis-[calc(100%-8rem)] sm:basis-auto">
-                <p className="truncate text-sm font-semibold">{l.nombre}</p>
-                <p className="text-xs text-[var(--sec)]">{formatoBs(l.precio)} c/u</p>
-              </div>
-              <div className="flex w-full items-center justify-between gap-2 sm:ml-auto sm:w-auto sm:justify-end">
-                <ControlCantidad
-                  cantidad={l.cantidad}
-                  onMenos={() => ajustarCantidad(l.productoId, -1)}
-                  onMas={() => ajustarCantidad(l.productoId, 1)}
-                  onQuitar={() => ajustarCantidad(l.productoId, -l.cantidad)}
-                />
-                <span className="cifras-sm shrink-0 text-right tabular-nums">{formatoBs(l.precio * l.cantidad)}</span>
+            <li key={l.productoId} className="flex items-center gap-2.5 px-3 py-1.5">
+              <MiniaturaProducto nombre={l.nombre} src={imagenes.get(l.productoId) ?? null} />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-baseline gap-2">
+                  <p className="min-w-0 flex-1 truncate text-sm font-semibold" title={l.nombre}>
+                    {l.nombre}
+                  </p>
+                  <span className="cifras-sm shrink-0 font-semibold tabular-nums">{formatoBs(l.precio * l.cantidad)}</span>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="truncate text-xs text-[var(--sec)]">{formatoBs(l.precio)} c/u</span>
+                  <ControlCantidad
+                    cantidad={l.cantidad}
+                    onMenos={() => ajustarCantidad(l.productoId, -1)}
+                    onMas={() => ajustarCantidad(l.productoId, 1)}
+                    onQuitar={() => ajustarCantidad(l.productoId, -l.cantidad)}
+                  />
+                </div>
               </div>
             </li>
           ))
@@ -202,6 +214,8 @@ export function PantallaVentas() {
           variante="textoLibre"
           maxLength={300}
         />
+      </div>
+      <div className="flex shrink-0 flex-col gap-2 border-t border-[var(--lin)] bg-[var(--sup)] p-3 lg:sticky lg:bottom-0 lg:mt-auto">
         <p className="flex items-baseline justify-between gap-2">
           <span className="text-sm font-semibold">Total</span>
           <span className="titulo-lg tabular-nums">{formatoBs(total)}</span>
@@ -220,9 +234,9 @@ export function PantallaVentas() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col lg:h-[calc(100dvh-64px)] lg:max-h-[calc(100dvh-64px)] lg:overflow-hidden">
-      <FilaDesplazable etiqueta="Sección de ventas" className="border-b border-[var(--lin)] px-4 py-2">
+      <FilaDesplazable etiqueta="Sección de ventas" className="border-b border-[var(--lin)] px-3 py-2">
         <h2 className="sr-only">Ventas</h2>
-        <div className="inline-flex border border-[var(--linf)] bg-[var(--bg)]" role="tablist">
+        <div className="inline-flex overflow-hidden rounded-sm border border-[var(--linf)] bg-[var(--bg)]" role="tablist">
           {(
             [
               ['venta', 'Punto de venta'],
@@ -375,6 +389,28 @@ export function PantallaVentas() {
   );
 }
 
+/** Miniatura del producto en la fila del ticket; sin imagen, un cuadrito con la inicial. */
+function MiniaturaProducto({ nombre, src }: { nombre: string; src: string | null }) {
+  if (!src) {
+    return (
+      <span
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xs bg-[var(--ele)] text-sm font-semibold text-[var(--sec)]"
+        aria-hidden
+      >
+        {nombre.trim().charAt(0).toUpperCase() || '·'}
+      </span>
+    );
+  }
+  return (
+    <span className="relative h-9 w-9 shrink-0 overflow-hidden rounded-xs bg-[var(--ele)]" aria-hidden>
+      <Image src={src} alt="" fill sizes="36px" className="object-cover" />
+    </span>
+  );
+}
+
+const CLASE_PASO =
+  '!h-8 !min-h-8 !w-8 !min-w-8 !rounded-full [@media(pointer:coarse)]:!h-11 [@media(pointer:coarse)]:!min-h-11 [@media(pointer:coarse)]:!w-11 [@media(pointer:coarse)]:!min-w-11';
+
 function ControlCantidad({
   cantidad,
   onMenos,
@@ -387,11 +423,14 @@ function ControlCantidad({
   onQuitar: () => void;
 }) {
   return (
-    <span className="flex shrink-0 items-center gap-0.5">
-      <BotonIcono icono="menos" etiqueta="Quitar uno" className="!min-h-[44px] !min-w-[44px]" onClick={onMenos} />
-      <span className="cifras-sm w-6 text-center tabular-nums">{cantidad}</span>
-      <BotonIcono icono="mas" etiqueta="Agregar uno" className="!min-h-[44px] !min-w-[44px]" onClick={onMas} />
-      <BotonIcono icono="basurero" etiqueta="Quitar línea" className="!min-h-[44px] !min-w-[44px] text-[var(--ocupada)]" peligro onClick={onQuitar} />
+    <span className="flex shrink-0 items-center gap-1">
+      {/* Contador compacto en escritorio; en pantallas táctiles cada botón vuelve a 44 px */}
+      <span className="flex items-center rounded-full border border-[var(--lin)]">
+        <BotonIcono icono="menos" etiqueta="Quitar uno" className={CLASE_PASO} onClick={onMenos} />
+        <span className="cifras-sm w-6 text-center tabular-nums">{cantidad}</span>
+        <BotonIcono icono="mas" etiqueta="Agregar uno" className={CLASE_PASO} onClick={onMas} />
+      </span>
+      <BotonIcono icono="basurero" etiqueta="Quitar línea" className={CLASE_PASO} peligro onClick={onQuitar} />
     </span>
   );
 }
@@ -407,16 +446,16 @@ function ListaVentasHoy({
   error: Error | null;
   onElegir: (v: FilaVentaMostrador) => void;
 }) {
-  if (cargando) return <p className="p-6 text-[var(--sec)]">Cargando ventas…</p>;
+  if (cargando) return <p className="p-4 text-[var(--sec)]">Cargando ventas…</p>;
   if (error) {
     return (
-      <p className="p-6 text-sm text-[var(--ocupada)]" role="alert">
+      <p className="p-4 text-sm text-[var(--ocupada)]" role="alert">
         {error.message}
       </p>
     );
   }
   if (datos.length === 0) {
-    return <p className="p-6 text-sm text-[var(--sec)]">Todavía no hay ventas de mostrador hoy.</p>;
+    return <p className="p-4 text-sm text-[var(--sec)]">Todavía no hay ventas de mostrador hoy.</p>;
   }
   return (
     <ul className="divide-y divide-[var(--lin)]">
@@ -424,7 +463,7 @@ function ListaVentasHoy({
         <li key={v.id}>
           <button
             type="button"
-            className="flex w-full min-h-[56px] flex-wrap items-center justify-between gap-2 px-4 py-3 text-left hover:bg-[var(--ele)]"
+            className="flex w-full min-h-[56px] flex-wrap items-center justify-between gap-2 px-3 py-2 text-left hover:bg-[var(--ele)]"
             onClick={() => onElegir(v)}
           >
             <span className="min-w-0 flex-1 text-sm">

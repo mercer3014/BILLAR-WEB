@@ -224,7 +224,7 @@ export function AsistenteNuevaSucursal({
                 <li
                   key={item.titulo}
                   style={{ animationDelay: `${i * 70}ms` }}
-                  className="aparecer-asistente flex items-start gap-3 rounded-[var(--radio-chico)] border border-[var(--lin)] bg-[var(--bg)] px-3 py-2.5"
+                  className="aparecer-asistente flex items-start gap-3 rounded-md border border-[var(--lin)] bg-[var(--bg)] px-3 py-2.5"
                 >
                   <span className="mt-0.5 text-[var(--libre)]">
                     <Icono nombre={item.icono} tamano={18} />
@@ -239,7 +239,7 @@ export function AsistenteNuevaSucursal({
           </div>
         ) : (
           <div className="flex flex-col items-center gap-3 py-2 text-center">
-            <span className="aparecer-asistente flex h-14 w-14 items-center justify-center rounded-[var(--radio-chico)] bg-[var(--libre)] text-[var(--sup)]">
+            <span className="aparecer-asistente flex h-14 w-14 items-center justify-center rounded-full bg-[var(--libre)] text-[var(--sup)]">
               <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <path d="M5 12.5l4.5 4.5L19 7.5" />
               </svg>
@@ -264,7 +264,7 @@ export function AsistenteNuevaSucursal({
 function EncabezadoPaso({ icono, titulo, subtitulo }: { icono: NombreIcono; titulo: string; subtitulo: ReactNode }) {
   return (
     <div className="mb-1 flex items-start gap-3">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radio-chico)] border border-[var(--linf)] text-[var(--txt)]">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm border border-[var(--linf)] text-[var(--txt)]">
         <Icono nombre={icono} tamano={18} />
       </span>
       <div className="min-w-0">
@@ -277,7 +277,7 @@ function EncabezadoPaso({ icono, titulo, subtitulo }: { icono: NombreIcono; titu
 
 function Resumen({ etiqueta, valor }: { etiqueta: string; valor?: string | null }) {
   return (
-    <div className="flex items-center justify-between gap-2 rounded-[var(--radio-chico)] border border-[var(--lin)] bg-[var(--bg)] px-3 py-2">
+    <div className="flex items-center justify-between gap-2 rounded-md border border-[var(--lin)] bg-[var(--bg)] px-3 py-2">
       <dt className="text-[var(--sec)]">{etiqueta}</dt>
       <dd className="truncate font-semibold">{valor ?? '—'}</dd>
     </div>

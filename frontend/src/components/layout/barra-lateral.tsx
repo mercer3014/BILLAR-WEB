@@ -90,7 +90,7 @@ function TooltipLateral({
         <Tooltip.Content
           side="right"
           sideOffset={8}
-          className="z-50 whitespace-nowrap rounded-[var(--radio-chico)] border border-[var(--linf)] bg-[var(--sup)] px-2.5 py-1.5 text-xs font-semibold text-[var(--txt)] shadow-sm"
+          className="z-50 whitespace-nowrap rounded-xs border border-[var(--linf)] bg-[var(--sup)] px-2.5 py-1.5 text-xs font-semibold text-[var(--txt)] shadow-sm"
         >
           {texto}
         </Tooltip.Content>
@@ -147,7 +147,7 @@ export function BarraLateral() {
           <Link
             href="/salon"
             className={[
-              'flex min-h-[44px] items-center gap-2.5 rounded-[var(--radio-chico)]',
+              'flex min-h-[44px] items-center gap-2.5 rounded-sm',
               expandido ? 'px-1' : 'flex-col justify-center gap-0.5',
             ].join(' ')}
             aria-label="Ir al salón"
@@ -161,7 +161,7 @@ export function BarraLateral() {
               onClick={alternarModo}
               aria-label={expandido ? 'Contraer menú lateral' : 'Expandir menú lateral'}
               aria-expanded={expandido}
-              className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--radio-chico)] text-[var(--sec)] hover:bg-[var(--ele)] hover:text-[var(--txt)]"
+              className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm text-[var(--sec)] hover:bg-[var(--ele)] hover:text-[var(--txt)]"
             >
               <Icono nombre={expandido ? 'panel-contraer' : 'panel-expandir'} tamano={20} />
             </button>
@@ -176,7 +176,7 @@ export function BarraLateral() {
                 <p
                   id={`nav-grupo-${grupo.id}`}
                   className={[
-                    'etiqueta px-4 pb-1 text-xs text-[var(--sec)]',
+                    'etiqueta px-5 pb-1 text-xs text-[var(--sec)]',
                     idx === 0 ? 'pt-1' : 'mt-2 border-t border-[var(--lin)] pt-3',
                   ].join(' ')}
                 >
@@ -191,7 +191,7 @@ export function BarraLateral() {
                 </>
               )}
 
-              <ul className="flex flex-col">
+              <ul className="flex flex-col gap-0.5 px-2">
                 {grupo.enlaces.map((enlace) => {
                   const activo = esRutaActiva(ruta, enlace.href);
                   const esSalonConMesas = enlace.href === '/salon' && mesasEnUso > 0;
@@ -203,8 +203,8 @@ export function BarraLateral() {
                           aria-current={activo ? 'page' : undefined}
                           aria-label={!expandido ? enlace.etiqueta : undefined}
                           className={[
-                            'relative flex min-h-[44px] items-center transition-colors duration-100',
-                            expandido ? 'gap-3 px-4 py-2 text-sm' : 'h-[52px] justify-center px-2',
+                            'relative flex min-h-[44px] items-center rounded-sm transition-colors duration-100',
+                            expandido ? 'gap-3 px-3 py-2 text-sm' : 'h-[48px] justify-center px-2',
                             activo
                               ? 'bg-[var(--neon)] font-semibold text-[var(--bg)] [&_svg_*]:!stroke-current'
                               : 'text-[var(--sec)] hover:bg-[var(--ele)]/60 hover:text-[var(--txt)]',
@@ -241,7 +241,7 @@ export function BarraLateral() {
                 href="/sucursales"
                 aria-label={`Sucursal ${nombreSucursal}. Cambiar sucursal`}
                 className={[
-                  'flex min-h-[44px] items-center gap-2.5 rounded-[var(--radio-chico)] bg-[var(--ele)] text-left transition-colors hover:bg-[var(--lin)]',
+                  'flex min-h-[44px] items-center gap-2.5 rounded-sm bg-[var(--ele)] text-left transition-colors hover:bg-[var(--lin)]',
                   expandido ? 'w-full px-3 py-2' : 'w-11 justify-center',
                 ].join(' ')}
               >
@@ -286,7 +286,7 @@ export function BarraLateral() {
           <TooltipLateral texto="Salir" activo={!expandido}>
             <button
               type="button"
-              className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-[var(--radio-chico)] text-[var(--sec)] hover:bg-[var(--ele)] hover:text-[var(--txt)]"
+              className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-sm text-[var(--sec)] hover:bg-[var(--ele)] hover:text-[var(--txt)]"
               aria-label="Salir"
               onClick={() => void cerrarSesion()}
             >

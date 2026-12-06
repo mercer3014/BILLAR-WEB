@@ -212,8 +212,8 @@ export function DialogoCobrar({
                 <p className="text-sm text-[var(--sec)]">Dividida de la cuenta #{detalle.cuentaOrigenNumero}</p>
               ) : null}
 
-              <div className="flex flex-col gap-4 lg:flex-row lg:gap-0">
-                <div className="flex min-w-0 flex-1 flex-col gap-2.5 lg:border-r lg:border-[var(--lin)] lg:pr-5">
+              <div className="flex flex-col gap-3 lg:flex-row lg:gap-0">
+                <div className="flex min-w-0 flex-1 flex-col gap-2.5 lg:border-r lg:border-[var(--lin)] lg:pr-4">
                   <span className="etiqueta text-[var(--sec)]">Resumen</span>
                   <BloqueDetalleTiempo
                     partida={partida}
@@ -294,7 +294,7 @@ export function DialogoCobrar({
                             disabled={bloqueado}
                             onClick={alternarFiado}
                             className={[
-                              'min-h-[36px] border border-[var(--linf)] px-3 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 [@media(pointer:coarse)]:min-h-[44px]',
+                              'min-h-[36px] rounded-sm border border-[var(--linf)] px-3 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 [@media(pointer:coarse)]:min-h-[44px]',
                               fiar ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
                             ].join(' ')}
                           >
@@ -351,11 +351,11 @@ export function DialogoCobrar({
                       ) : null}
 
                       <div className="grid grid-cols-2 gap-2" aria-live="polite">
-                        <div className="flex flex-col justify-center border border-[var(--lin)] bg-[var(--bg)] px-3 py-2">
+                        <div className="flex flex-col justify-center rounded-md border border-[var(--lin)] bg-[var(--bg)] px-3 py-2">
                           <span className="etiqueta text-[var(--sec)]">Total a cobrar</span>
                           <p className="cifras-lg texto-acento mt-0.5">{formatoBs(total)}</p>
                         </div>
-                        <div className="flex flex-col justify-center border border-[var(--libre)] bg-[rgba(0,227,90,0.08)] px-3 py-2">
+                        <div className="flex flex-col justify-center rounded-md border border-[var(--libre)] bg-[rgba(0,227,90,0.08)] px-3 py-2">
                           <span className="etiqueta text-[var(--libre)]">
                             {fiar ? 'Se fía' : calculo.falta > 0 ? 'Falta' : 'Cambio'}
                           </span>
@@ -413,7 +413,7 @@ function AtajoMonto({ texto, disabled, onClick }: { texto: string; disabled: boo
     <button
       type="button"
       disabled={disabled}
-      className="min-h-9 border border-[var(--linf)] px-3 text-sm font-semibold disabled:opacity-50"
+      className="min-h-9 rounded-sm border border-[var(--linf)] px-3 text-sm font-semibold disabled:opacity-50"
       onClick={onClick}
     >
       {texto}

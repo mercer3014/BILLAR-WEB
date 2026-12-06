@@ -181,7 +181,7 @@ export function DialogoProducto({ ficha, categorias, unidades, productos, onCerr
       <form
         id={ID_FORMULARIO}
         noValidate
-        className="grid min-w-0 grid-cols-1 gap-3.5 md:grid-cols-[minmax(0,185px)_minmax(0,1fr)] md:gap-4 [&>*]:min-w-0"
+        className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-[minmax(0,185px)_minmax(0,1fr)] [&>*]:min-w-0"
         onSubmit={(e) => void enviar(e)}
       >
         <SelectorImagen
@@ -271,7 +271,7 @@ export function DialogoProducto({ ficha, categorias, unidades, productos, onCerr
               title="Con stock, el costo promedio solo cambia al registrar una compra."
             >
               <span className="etiqueta texto-secundario text-xs leading-tight">Costo prom.</span>
-              <p className="cifras-sm flex min-h-[40px] items-center border border-[var(--lin)] bg-[var(--ele)] px-2.5 text-[var(--sec)] [@media(pointer:coarse)]:min-h-[44px]">
+              <p className="cifras-sm flex min-h-[40px] items-center rounded-sm border border-[var(--lin)] bg-[var(--ele)] px-2.5 text-[var(--sec)] [@media(pointer:coarse)]:min-h-[44px]">
                 {formatoBs(ficha.costo)}
               </p>
             </div>
@@ -313,7 +313,7 @@ export function DialogoProducto({ ficha, categorias, unidades, productos, onCerr
           </div>
           <label
             htmlFor={idControlStock}
-            className="flex min-h-[40px] items-center gap-2 self-end border border-[var(--lin)] bg-[var(--bg)] px-2.5 text-xs font-medium sm:col-span-4 [@media(pointer:coarse)]:min-h-[44px]"
+            className="flex min-h-[40px] items-center gap-2 self-end rounded-sm border border-[var(--lin)] bg-[var(--bg)] px-2.5 text-xs font-medium sm:col-span-4 [@media(pointer:coarse)]:min-h-[44px]"
             title={compuesto ? 'El stock se descuenta de cada componente' : undefined}
           >
             <input
@@ -328,7 +328,7 @@ export function DialogoProducto({ ficha, categorias, unidades, productos, onCerr
           </label>
 
           {compuesto ? (
-            <fieldset className="flex flex-col gap-2 border border-[var(--lin)] p-2.5 sm:col-span-12">
+            <fieldset className="flex flex-col gap-2 rounded-md border border-[var(--lin)] p-2.5 sm:col-span-12">
               <div className="flex items-center justify-between gap-2">
                 <legend className="etiqueta text-xs text-[var(--sec)]">Componentes ({componentes.length})</legend>
                 <Boton
@@ -381,7 +381,7 @@ export function DialogoProducto({ ficha, categorias, unidades, productos, onCerr
           {/* Presentaciones plegadas por defecto para no alargar el diálogo */}
           <details
             open={presentaciones.length > 0 || Boolean(errores.presentaciones)}
-            className="group border border-[var(--lin)] sm:col-span-12"
+            className="group overflow-hidden rounded-md border border-[var(--lin)] sm:col-span-12"
           >
             <summary className="flex min-h-[38px] cursor-pointer list-none items-center justify-between px-3 text-xs font-semibold [@media(pointer:coarse)]:min-h-[44px]">
               <span>

@@ -57,7 +57,7 @@ export function PantallaIngreso() {
         aria-hidden
       />
 
-      <header className="flex items-center justify-between gap-4 px-5 py-4 sm:px-10 sm:py-6">
+      <header className="flex items-center justify-between gap-3 px-4 py-3 sm:px-8 sm:py-5">
         <div className="flex items-center gap-3">
           <MarcaElJunte tamano="lg" />
           <div className="flex flex-col leading-none">
@@ -70,9 +70,9 @@ export function PantallaIngreso() {
         </span>
       </header>
 
-      <div className="flex w-full flex-1 items-center justify-center px-5 pb-10 sm:px-10">
+      <div className="flex w-full flex-1 items-center justify-center px-4 pb-8 sm:px-8">
         <main className="w-full sm:max-w-[440px]">
-          <div className="flex flex-col gap-6 rounded-[var(--radio-dialogo)] border border-white/20 bg-[color-mix(in_srgb,var(--sup)_70%,transparent)] p-6 text-[var(--txt)] shadow-[0_24px_64px_rgba(0,0,0,0.45)] backdrop-blur-xl backdrop-saturate-150 sm:p-8">
+          <div className="flex flex-col gap-5 rounded-lg border border-white/15 bg-[color-mix(in_srgb,var(--sup)_70%,transparent)] p-5 text-[var(--txt)] shadow-[0_24px_64px_rgba(0,0,0,0.45)] backdrop-blur-xl backdrop-saturate-150 sm:p-7">
             <header className="flex flex-col gap-1.5">
               <h1 className="titulo-lg">Bienvenido</h1>
               <p className="text-sm text-[var(--sec)]">Ingresa con tu correo y contraseña.</p>
@@ -111,7 +111,7 @@ function FormularioCorreo({
   return (
     // Formulario real: Enter envía, y los gestores de contraseñas lo reconocen
     <form
-      className="flex flex-col gap-5"
+      className="flex flex-col gap-4"
       noValidate
       aria-label="Iniciar sesión con correo"
       onSubmit={(e) => {

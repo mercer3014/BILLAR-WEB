@@ -34,7 +34,7 @@ export function Chip({ estado, texto, icono, className = '', children }: PropsCh
   return (
     <span
       className={[
-        'inline-flex items-center gap-1.5 border-2 px-1.5 py-0.5',
+        'inline-flex items-center gap-1.5 rounded-xs border-[1.5px] px-1.5 py-0.5',
         'text-xs font-bold tracking-[0.08em] whitespace-nowrap',
         className,
       ].join(' ')}

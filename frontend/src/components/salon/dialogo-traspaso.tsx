@@ -101,7 +101,7 @@ export function DialogoTraspaso({ mesa, mesas, onCerrar, alDevolverFoco }: Props
                 disabled={enviando}
                 onClick={() => setDestinoId(m.id)}
                 className={[
-                  'flex min-h-[40px] flex-col items-center justify-center border border-[var(--linf)] px-2 py-1 text-sm font-semibold [@media(pointer:coarse)]:min-h-[44px]',
+                  'flex min-h-[40px] flex-col items-center justify-center rounded-sm border border-[var(--linf)] px-2 py-1 text-sm font-semibold [@media(pointer:coarse)]:min-h-[44px]',
                   m.id === destinoId ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
                 ].join(' ')}
               >

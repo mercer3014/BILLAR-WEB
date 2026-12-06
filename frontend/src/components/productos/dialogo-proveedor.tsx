@@ -154,7 +154,7 @@ export function DialogoProveedor({ proveedor, productos, onCerrar }: Props) {
 
         <details
           open={filas.length > 0 || Boolean(errores.productos)}
-          className="group border border-[var(--lin)] sm:col-span-12"
+          className="group overflow-hidden rounded-md border border-[var(--lin)] sm:col-span-12"
         >
           <summary className="flex min-h-[38px] cursor-pointer list-none items-center justify-between px-3 text-xs font-semibold [@media(pointer:coarse)]:min-h-[44px]">
             <span>Productos que provee{filas.length > 0 ? ` (${filas.length})` : ' (opcional)'}</span>

@@ -122,13 +122,13 @@ export function DialogoDividirCuenta({ cuentaId, nombreMesa, detalle, onCerrar, 
     >
       <form id={ID_FORMULARIO} noValidate onSubmit={onSubmit} className="flex min-h-0 flex-col gap-2.5">
         {error ? (
-          <p className="border-2 border-[var(--ocupada)] bg-[rgba(255,107,0,0.1)] px-3 py-2 text-sm" role="alert">
+          <p className="rounded-md border-2 border-[var(--ocupada)] bg-[rgba(255,107,0,0.1)] px-3 py-2 text-sm" role="alert">
             {error}
           </p>
         ) : null}
 
         <ul
-          className="flex max-h-[min(340px,42dvh)] flex-col gap-1 overflow-y-auto border border-[var(--lin)]"
+          className="flex max-h-[min(340px,42dvh)] flex-col gap-1 overflow-y-auto rounded-md border border-[var(--lin)]"
           aria-label="Ítems divisibles"
         >
           {lineas.map((linea) => (

@@ -107,7 +107,7 @@ export function BarraInferior() {
         <Dialog.Portal>
           <Dialog.Overlay className="fixed inset-0 z-50 bg-[rgba(0,0,0,0.72)] lg:hidden" />
           <Dialog.Content
-            className="fixed inset-x-0 bottom-0 z-50 flex max-h-[82dvh] flex-col border-t border-[var(--linf)] bg-[var(--sup)] text-[var(--txt)] shadow-[0_-6px_0_rgba(0,0,0,0.35)] outline-none lg:hidden"
+            className="fixed inset-x-0 bottom-0 z-50 flex max-h-[82dvh] flex-col overflow-hidden rounded-t-lg border-t border-[var(--lin)] bg-[var(--sup)] text-[var(--txt)] shadow-[var(--sombra-dialogo)] outline-none lg:hidden"
             style={
               desplazamientoY > 0
                 ? { transform: `translateY(${desplazamientoY}px)` }
@@ -136,7 +136,7 @@ export function BarraInferior() {
                   <button
                     type="button"
                     aria-label="Cerrar menú"
-                    className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--radio-chico)] text-[var(--sec)] hover:bg-[var(--ele)] hover:text-[var(--txt)]"
+                    className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm text-[var(--sec)] hover:bg-[var(--ele)] hover:text-[var(--txt)]"
                   >
                     <Icono nombre="cerrar" tamano={20} />
                   </button>
@@ -169,7 +169,7 @@ export function BarraInferior() {
                               onClick={() => setAbierto(false)}
                               aria-current={activo ? 'page' : undefined}
                               className={[
-                                'relative flex min-h-[48px] items-center gap-3 border px-3 py-2 text-sm',
+                                'relative flex min-h-[48px] items-center gap-3 rounded-sm border px-3 py-2 text-sm',
                                 activo
                                   ? 'border-[var(--neon)] bg-[var(--neon)] font-semibold text-[var(--bg)] [&_svg_*]:!stroke-current'
                                   : 'border-transparent text-[var(--txt)] hover:bg-[var(--ele)]/60',

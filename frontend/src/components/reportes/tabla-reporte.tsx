@@ -51,7 +51,7 @@ export function TablaReporte<T extends object>({
     <div className="min-w-0">
       {ordenables.length > 0 ? (
         <FilaDesplazable etiqueta="Ordenar filas" className="mb-2 md:hidden">
-          <div className="inline-flex flex-nowrap border border-[var(--linf)]" role="group" aria-label="Ordenar filas">
+          <div className="inline-flex flex-nowrap overflow-hidden rounded-sm border border-[var(--linf)] bg-[var(--sup)]" role="group" aria-label="Ordenar filas">
             {ordenables.map((c) => {
               const activo = orden?.id === c.id;
               return (
@@ -76,7 +76,7 @@ export function TablaReporte<T extends object>({
 
       <ul className="flex flex-col gap-2 md:hidden">
         {listado.map((fila, i) => (
-          <li key={i} className="flex min-w-0 flex-col gap-1 border border-[var(--lin)] bg-[var(--sup)] px-3 py-2.5">
+          <li key={i} className="flex min-w-0 flex-col gap-1 rounded-md border border-[var(--lin)] bg-[var(--sup)] px-3 py-2">
             {columnas.map((c) => (
               <div key={c.id} className="flex min-w-0 items-baseline justify-between gap-3 text-sm">
                 <span className="etiqueta shrink-0 text-[var(--sec)]">{c.titulo}</span>
@@ -89,7 +89,7 @@ export function TablaReporte<T extends object>({
         ))}
       </ul>
 
-      <div className="hidden overflow-x-auto border border-[var(--lin)] md:block">
+      <div className="hidden overflow-x-auto rounded-md border border-[var(--lin)] md:block">
       <table
         className="w-full border-collapse text-sm"
         style={{ minWidth: minAnchoTabla }}

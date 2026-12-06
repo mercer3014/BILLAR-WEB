@@ -102,7 +102,7 @@ export function ResumenTurno({
         </p>
       ) : null}
 
-      <dl className="grid grid-cols-2 gap-px border border-[var(--lin)] bg-[var(--lin)] lg:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-md border border-[var(--lin)] bg-[var(--lin)] lg:grid-cols-4">
         <Cifra titulo="Fondo inicial" valor={formatoBs(turno.fondoInicial)} />
         <Cifra titulo="Cobros del turno" valor={String(turno.cantidadCobros)} />
         <Cifra
@@ -119,7 +119,7 @@ export function ResumenTurno({
       </dl>
 
       {turno.cuentasAbiertas.length > 0 ? (
-        <p className="border border-[var(--excedida)] bg-[var(--sup)] px-3 py-2 text-xs">
+        <p className="rounded-md border border-[var(--excedida)] bg-[var(--sup)] px-3 py-2 text-xs">
           <b>
             {turno.cuentasAbiertas.length === 1
               ? 'Hay 1 cuenta abierta'
@@ -151,7 +151,7 @@ export function ResumenTurno({
               turno.movimientos.length > 0 ? (
                 <FilaDesplazable etiqueta="Filtrar movimientos" fondo="superficie">
                   <div
-                    className="inline-flex flex-nowrap border border-[var(--linf)] bg-[var(--bg)]"
+                    className="inline-flex flex-nowrap overflow-hidden rounded-sm border border-[var(--linf)] bg-[var(--bg)]"
                     role="group"
                     aria-label="Filtrar movimientos"
                   >
@@ -292,7 +292,7 @@ function Cifra({ titulo, valor, nota, acento }: { titulo: string; valor: string;
 
 function Seccion({ titulo, derecha, children }: { titulo: string; derecha?: ReactNode; children: ReactNode }) {
   return (
-    <section className="min-w-0 border border-[var(--linf)] bg-[var(--sup)]" aria-label={titulo}>
+    <section className="min-w-0 overflow-hidden rounded-md border border-[var(--linf)] bg-[var(--sup)]" aria-label={titulo}>
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--lin)] px-3 py-1.5">
         <h3 className="etiqueta texto-secundario py-1">{titulo}</h3>
         {derecha}

@@ -1,7 +1,7 @@
 import type { ClaseAjuste, FichaProducto, TipoMovimientoInventarioApi, TipoProductoApi } from '@taco/shared';
 
 export const CLASE_SELECT =
-  'min-h-[44px] w-full min-w-0 max-w-full border border-[var(--linf)] bg-[var(--bg)] px-3 text-[var(--txt)]';
+  'min-h-[44px] w-full min-w-0 max-w-full rounded-sm border border-[var(--linf)] bg-[var(--bg)] px-3 text-[var(--txt)]';
 
 export const ETIQUETA_TIPO: Record<TipoProductoApi, string> = {
   SIMPLE: 'Simple',

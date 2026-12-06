@@ -46,7 +46,7 @@ export function ContadorDenominaciones({ denominaciones, cantidades, onCambio, d
                   <div
                     key={d.id}
                     className={[
-                      'flex items-end justify-between gap-2 border bg-[var(--bg)] px-2 py-1.5',
+                      'flex items-end justify-between gap-2 rounded-sm border bg-[var(--bg)] px-2 py-1.5',
                       tieneValor ? 'border-[var(--linf)]' : 'border-[var(--lin)]',
                     ].join(' ')}
                   >

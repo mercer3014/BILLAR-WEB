@@ -103,7 +103,7 @@ export function InterruptorVistaCatalogo({
           aria-pressed={vista === 'grilla'}
           aria-label="Vista en grilla"
           className={[
-            'inline-flex min-h-[44px] min-w-[44px] items-center justify-center border',
+            'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border',
             'transition-colors duration-150 hover:bg-[var(--ele)] active:scale-[0.97] motion-reduce:active:scale-100',
             vista === 'grilla' ? 'border-[var(--txt)] bg-[var(--ele)]' : 'border-[var(--linf)]',
           ].join(' ')}
@@ -118,7 +118,7 @@ export function InterruptorVistaCatalogo({
           aria-pressed={vista === 'lista'}
           aria-label="Vista en lista"
           className={[
-            'inline-flex min-h-[44px] min-w-[44px] items-center justify-center border',
+            'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border',
             'transition-colors duration-150 hover:bg-[var(--ele)] active:scale-[0.97] motion-reduce:active:scale-100',
             vista === 'lista' ? 'border-[var(--txt)] bg-[var(--ele)]' : 'border-[var(--linf)]',
           ].join(' ')}
@@ -218,13 +218,13 @@ function TarjetaProductoAdmin({
   return (
     <article
       className={[
-        'tarjeta-catalogo group relative flex h-full flex-col border bg-[var(--bg)]',
+        'tarjeta-catalogo group relative flex h-full flex-col overflow-hidden rounded-md border bg-[var(--bg)]',
         alerta ? 'border-[var(--ocupada)]' : 'border-[var(--lin)]',
       ].join(' ')}
     >
       <button
         type="button"
-        className="flex min-h-[44px] flex-1 flex-col text-left focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--pano)]"
+        className="flex min-h-[44px] flex-1 flex-col rounded-md text-left focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--pano)]"
         onClick={onEditar}
         aria-label={`Editar ${producto.nombre}`}
       >
@@ -318,7 +318,7 @@ function TablaProductos({
 
   return (
     <>
-      <div className="hidden max-h-[min(70dvh,640px)] overflow-auto border border-[var(--lin)] md:block">
+      <div className="hidden max-h-[min(70dvh,640px)] overflow-auto rounded-md border border-[var(--lin)] md:block">
         <table className="w-full min-w-[56rem] border-collapse text-left text-sm">
           <thead className="sticky top-0 z-[1] bg-[var(--ele)] text-[var(--sec)]">
             <tr className="h-12">
@@ -391,7 +391,7 @@ function TablaProductos({
           <li key={p.id}>
             <button
               type="button"
-              className="flex min-h-[56px] w-full items-center gap-3 border border-[var(--lin)] bg-[var(--sup)] p-2 text-left hover:bg-[var(--ele)]/50"
+              className="flex min-h-[56px] w-full items-center gap-2.5 rounded-md border border-[var(--lin)] bg-[var(--sup)] p-2 text-left hover:bg-[var(--ele)]/50"
               onClick={() => onEditar(p)}
             >
               <MiniFoto producto={p} />
@@ -411,7 +411,7 @@ function TablaProductos({
 function MiniFoto({ producto }: { producto: FichaProducto }) {
   const src = producto.imagenUrl ?? producto.imagen;
   return (
-    <div className="relative aspect-square h-11 w-11 shrink-0 overflow-hidden bg-[var(--ele)]">
+    <div className="relative aspect-square h-11 w-11 shrink-0 overflow-hidden rounded-sm bg-[var(--ele)]">
       {src ? (
         <Image src={src} alt="" fill sizes="40px" className="object-cover" />
       ) : (

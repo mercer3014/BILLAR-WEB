@@ -412,7 +412,7 @@ export function DialogoReserva({
 
           <div className="flex flex-col gap-0.5 sm:col-span-5">
             <span className="etiqueta texto-secundario text-xs leading-tight">Estado inicial</span>
-            <div className="grid grid-cols-2 border border-[var(--linf)] bg-[var(--bg)]" role="group" aria-label="Estado de reserva">
+            <div className="grid grid-cols-2 overflow-hidden rounded-sm border border-[var(--linf)] bg-[var(--bg)]" role="group" aria-label="Estado de reserva">
               {(
                 [
                   ['PENDIENTE', 'Pendiente'],
@@ -456,7 +456,7 @@ export function DialogoReserva({
         />
 
         {!esEdicion ? (
-          <div className="flex flex-col gap-2 border border-[var(--lin)] bg-[var(--ele)] px-3 py-2">
+          <div className="flex flex-col gap-2 rounded-md border border-[var(--lin)] bg-[var(--ele)] px-3 py-2">
             <label className="flex min-h-[36px] cursor-pointer items-center gap-2 text-xs font-semibold [@media(pointer:coarse)]:min-h-[44px]">
               <input
                 type="checkbox"

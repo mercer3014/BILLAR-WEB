@@ -75,7 +75,7 @@ export function SelectorImagen({
   return (
     <div className="flex flex-col gap-3">
       <p className="etiqueta texto-secundario">{etiqueta}</p>
-      <div className="relative aspect-[4/3] w-full max-w-[220px] border border-[var(--lin)] bg-[var(--ele)]">
+      <div className="relative aspect-[4/3] w-full max-w-[220px] overflow-hidden rounded-md border border-[var(--lin)] bg-[var(--ele)]">
         {urlActual && (urlActual.startsWith('/demo/') || urlActual.startsWith('/api/')) ? (
           <Image src={urlActual} alt="" fill sizes="220px" className="object-cover" />
         ) : urlActual ? (
@@ -88,7 +88,7 @@ export function SelectorImagen({
 
       <label
         className={[
-          'flex min-h-[88px] cursor-pointer flex-col items-center justify-center gap-2 border border-dashed px-3 py-4 text-center',
+          'flex min-h-[88px] cursor-pointer flex-col items-center justify-center gap-2 rounded-md border border-dashed px-3 py-3 text-center',
           arrastrando ? 'border-[var(--neon)] bg-[var(--sup)]' : 'border-[var(--linf)]',
           deshabilitado || cargando ? 'pointer-events-none opacity-60' : '',
         ].join(' ')}
@@ -121,7 +121,7 @@ export function SelectorImagen({
       </label>
 
       {/* Galerías plegadas: no alargan el formulario hasta que el usuario las abre */}
-      <details className="group border border-[var(--lin)]">
+      <details className="group overflow-hidden rounded-md border border-[var(--lin)]">
         <summary className="flex min-h-[40px] cursor-pointer list-none items-center justify-between px-3 text-sm font-semibold">
           Elegir de la galería
           <Icono nombre="chevron-abajo" tamano={16} className="text-[var(--sec)] group-open:rotate-180" />
@@ -137,7 +137,7 @@ export function SelectorImagen({
                 aria-pressed={urlActual === d.ruta}
                 disabled={deshabilitado}
                 className={[
-                  'relative h-14 w-14 border',
+                  'relative h-14 w-14 overflow-hidden rounded-sm border',
                   urlActual === d.ruta ? 'border-[var(--neon)]' : 'border-[var(--linf)]',
                 ].join(' ')}
                 onClick={() => elegirDemo(d)}
@@ -160,7 +160,7 @@ export function SelectorImagen({
                   aria-pressed={imagenId === m.id}
                   disabled={deshabilitado}
                   className={[
-                    'relative h-14 w-14 border',
+                    'relative h-14 w-14 overflow-hidden rounded-sm border',
                     imagenId === m.id ? 'border-[var(--neon)]' : 'border-[var(--linf)]',
                   ].join(' ')}
                   onClick={() => onCambio(m.id, m.imagenUrl)}

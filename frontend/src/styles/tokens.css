@@ -30,10 +30,17 @@
   --esp-5: 1.25rem;
   --esp-6: 1.5rem;
 
-  --radio-chico: 2px;
-  --radio-dialogo: 4px;
+  /* Redondeo: escala única. xs chips/insignias · sm botones y campos · md tarjetas y filas · lg diálogos y paneles · full píldoras y avatares */
+  --radio-xs: 6px;
+  --radio-sm: 10px;
+  --radio-md: 14px;
+  --radio-lg: 20px;
+  --radio-full: 9999px;
+  /* Alias de la escala anterior (no usar en código nuevo) */
+  --radio-chico: var(--radio-sm);
+  --radio-dialogo: var(--radio-lg);
 
-  --sombra-dialogo: 6px 6px 0 rgba(0, 0, 0, 0.6);
+  --sombra-dialogo: 0 18px 48px rgba(0, 0, 0, 0.45);
 
   color-scheme: dark;
 }
@@ -61,7 +68,7 @@
   --accion-hover: #263650;
   --peligro-suave: rgba(180, 35, 24, 0.1);
 
-  --sombra-dialogo: 6px 6px 0 rgba(0, 0, 0, 0.18);
+  --sombra-dialogo: 0 18px 48px rgba(16, 24, 39, 0.16);
 
   color-scheme: light;
 }
@@ -87,6 +94,10 @@
 
   --radius-chico: var(--radio-chico);
   --radius-dialogo: var(--radio-dialogo);
+  --radius-xs: var(--radio-xs);
+  --radius-sm: var(--radio-sm);
+  --radius-md: var(--radio-md);
+  --radius-lg: var(--radio-lg);
 }
 
 @media (prefers-reduced-motion: reduce) {

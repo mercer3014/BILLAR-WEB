@@ -185,17 +185,17 @@ export function SeccionMesasZonas() {
 
   return (
     <MarcoAjustes titulo="Mesas y zonas" descripcion="Organiza el salón por zonas y administra las mesas.">
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap gap-2">
         <Boton variante="primario" onClick={abrirMesa} disabled={!tiposQ.data?.length}>
           Nueva mesa
         </Boton>
       </div>
 
-      <div className="border border-[var(--linf)] bg-[var(--sup)]">
-        <h3 className="etiqueta texto-secundario border-b border-[var(--lin)] px-4 py-3">Zonas</h3>
+      <div className="overflow-hidden rounded-md border border-[var(--linf)] bg-[var(--sup)]">
+        <h3 className="etiqueta texto-secundario border-b border-[var(--lin)] px-3 py-2">Zonas</h3>
         <ul className="divide-y divide-[var(--lin)]">
           {zonas.map((z) => (
-            <li key={z.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+            <li key={z.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
               <div>
                 <p className="break-words font-semibold text-[var(--txt)]">{z.nombre}</p>
                 <p className="break-words text-sm text-[var(--sec)]">
@@ -212,7 +212,7 @@ export function SeccionMesasZonas() {
             </li>
           ))}
           {zonas.length === 0 ? (
-            <li className="px-4 py-6 text-center text-sm text-[var(--sec)]">Aún no hay zonas.</li>
+            <li className="px-3 py-5 text-center text-sm text-[var(--sec)]">Aún no hay zonas.</li>
           ) : null}
         </ul>
         <CamposCompactos>
@@ -243,13 +243,13 @@ export function SeccionMesasZonas() {
         </CamposCompactos>
       </div>
 
-      <div className="border border-[var(--linf)] bg-[var(--sup)]">
-        <h3 className="etiqueta texto-secundario border-b border-[var(--lin)] px-4 py-3">
+      <div className="overflow-hidden rounded-md border border-[var(--linf)] bg-[var(--sup)]">
+        <h3 className="etiqueta texto-secundario border-b border-[var(--lin)] px-3 py-2">
           Mesas ({mesas.length})
         </h3>
         <ul className="divide-y divide-[var(--lin)]">
           {mesas.map((m) => (
-            <li key={m.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
+            <li key={m.id} className="flex flex-wrap items-center gap-2.5 px-3 py-2">
               <Insignia numero={m.codigo} color={m.color_insignia} tamano="sm" />
               <div className="min-w-0 flex-1">
                 <p className="break-words font-semibold text-[var(--txt)]">{m.nombre}</p>
@@ -275,7 +275,7 @@ export function SeccionMesasZonas() {
             </li>
           ))}
           {mesas.length === 0 ? (
-            <li className="px-4 py-6 text-center text-sm text-[var(--sec)]">No hay mesas registradas.</li>
+            <li className="px-3 py-5 text-center text-sm text-[var(--sec)]">No hay mesas registradas.</li>
           ) : null}
         </ul>
       </div>
@@ -316,7 +316,7 @@ export function SeccionMesasZonas() {
         {mesaEditar ? (
           <form
             id={ID_MESA_EDITAR}
-            className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,240px)_minmax(0,1fr)] [&>*]:min-w-0"
+            className="grid min-w-0 grid-cols-1 gap-3 lg:grid-cols-[minmax(0,240px)_minmax(0,1fr)] [&>*]:min-w-0"
             onSubmit={(e) => {
               e.preventDefault();
               void (async () => {
@@ -359,7 +359,7 @@ export function SeccionMesasZonas() {
                 setVistaImagenMesa(vista);
               }}
             />
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-2.5 sm:grid-cols-2">
               <CampoTexto
                 etiqueta="Nombre"
                 valor={borradorMesa.nombre ?? ''}

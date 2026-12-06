@@ -105,7 +105,7 @@ export function PantallaCaja() {
     );
   } else if (error) {
     contenido = (
-      <div className="flex flex-col items-center gap-4 py-16 text-center" role="alert">
+      <div className="flex flex-col items-center gap-3 py-12 text-center" role="alert">
         <p className="text-[var(--sec)]">{error.message}</p>
         <Boton
           variante="primario"
@@ -121,8 +121,8 @@ export function PantallaCaja() {
   } else {
     contenido = (
       <div className="mx-auto flex w-full max-w-[64rem] flex-col gap-3" aria-busy="true" aria-label="Cargando la caja">
-        <div className="h-10 animate-pulse bg-[var(--ele)]" />
-        <div className="h-52 animate-pulse bg-[var(--ele)]" />
+        <div className="h-10 animate-pulse rounded-sm bg-[var(--ele)]" />
+        <div className="h-52 animate-pulse rounded-md bg-[var(--ele)]" />
       </div>
     );
   }
@@ -161,5 +161,5 @@ export function PantallaCaja() {
 }
 
 function Marco({ children }: { children: ReactNode }) {
-  return <div className="flex min-w-0 flex-1 flex-col gap-3 px-4 py-3 lg:px-5 lg:py-4">{children}</div>;
+  return <div className="flex min-w-0 flex-1 flex-col gap-3 p-3 sm:p-4">{children}</div>;
 }

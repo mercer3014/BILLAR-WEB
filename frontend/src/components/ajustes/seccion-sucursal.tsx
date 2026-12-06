@@ -112,7 +112,7 @@ export function SeccionSucursal() {
             void guardar();
           }}
         >
-          <div className="grid min-w-0 grid-cols-1 gap-4 border border-[var(--linf)] bg-[var(--sup)] p-4 lg:grid-cols-[minmax(0,1fr)_210px] [&>*]:min-w-0">
+          <div className="grid min-w-0 grid-cols-1 gap-3 rounded-md border border-[var(--linf)] bg-[var(--sup)] p-3 sm:p-4 lg:grid-cols-[minmax(0,1fr)_210px] [&>*]:min-w-0">
             <div className="grid min-w-0 grid-cols-1 gap-2.5 sm:grid-cols-12 [&>*]:min-w-0">
               <div className="sm:col-span-3">
                 <CampoCodigo etiqueta="Código" valor={datos.codigo} onCambio={(v) => cambiar('codigo', v)} mensajeError={errores.codigo} />
@@ -173,7 +173,7 @@ export function SeccionSucursal() {
               </div>
             </div>
 
-            <div className="border-t border-[var(--lin)] pt-3 lg:border-l lg:border-t-0 lg:pl-4 lg:pt-0">
+            <div className="border-t border-[var(--lin)] pt-3 lg:border-l lg:border-t-0 lg:pl-3 lg:pt-0">
               <SelectorImagen
                 uso="sucursal"
                 etiqueta="Foto de la sucursal"
@@ -185,7 +185,7 @@ export function SeccionSucursal() {
             </div>
           </div>
 
-          <div className="flex flex-wrap justify-end gap-2.5">
+          <div className="flex flex-wrap justify-end gap-2">
             <Boton
               variante="fantasma"
               type="button"

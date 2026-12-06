@@ -12,7 +12,7 @@ export function CamposCompactos({ activo = true, children }: { activo?: boolean;
 
 /** Clase compartida para `<select>` e `<input type="date|time">` en formularios compactos (40 px escritorio, 44 px táctil). */
 export const CLASE_CONTROL_COMPACTO =
-  'min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] w-full border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)]';
+  'min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] w-full rounded-sm border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)]';
 
 type PropsCampo = InputHTMLAttributes<HTMLInputElement> & {
   etiqueta: string;
@@ -57,7 +57,7 @@ export function Campo({
       </label>
       <div
         className={[
-          'flex items-center gap-2 border bg-[var(--bg)] focus-within:border-[var(--pano)] focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--pano)]',
+          'flex items-center gap-2 rounded-sm border bg-[var(--bg)] focus-within:border-[var(--pano)] focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--pano)]',
           esCompacto
             ? 'min-h-[40px] px-2.5 [@media(pointer:coarse)]:min-h-[44px]'
             : 'min-h-[44px] px-3',

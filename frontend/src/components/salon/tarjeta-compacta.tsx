@@ -94,7 +94,7 @@ export const TarjetaCompacta = memo(function TarjetaCompacta({
     <article
       data-mesa={mesa.id}
       className={[
-        'relative flex min-h-[88px] min-w-0 flex-1 flex-col overflow-hidden rounded-[var(--radio-chico)] border border-[var(--lin)] bg-[var(--sup)]',
+        'relative flex min-h-[88px] min-w-0 flex-1 flex-col overflow-hidden rounded-md border border-[var(--lin)] bg-[var(--sup)]',
         abrible ? 'transition-[border-color] duration-150 hover:border-[var(--txt)]' : '',
       ].join(' ')}
       style={{ ['--c' as string]: colorEstado[mesa.estado] }}
@@ -127,7 +127,7 @@ export const TarjetaCompacta = memo(function TarjetaCompacta({
               key={texto}
               type="button"
               className={[
-                'min-h-11 flex-1 px-2 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-50',
+                'min-h-11 flex-1 rounded-sm px-2 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-50',
                 accion === 'agregar'
                   ? 'bg-[var(--txt)] text-[var(--bg)]'
                   : 'border border-[var(--linf)] bg-[var(--bg)] text-[var(--txt)]',
@@ -144,7 +144,7 @@ export const TarjetaCompacta = memo(function TarjetaCompacta({
       {abrible ? (
         <button
           type="button"
-          className="absolute inset-0 z-[2] cursor-pointer rounded-[var(--radio-chico)] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--pano)]"
+          className="absolute inset-0 z-[2] cursor-pointer rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--pano)]"
           aria-label={`Abrir ${mesa.nombre}`}
           onClick={() => onAccion('abrir', mesa)}
         />

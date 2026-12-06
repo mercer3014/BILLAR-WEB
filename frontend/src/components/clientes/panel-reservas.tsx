@@ -157,7 +157,7 @@ export function PanelReservas({ puedeVerClientes }: Props) {
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-3">
       {/* Barra compacta de fecha y filtros */}
-      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border border-[var(--lin)] bg-[var(--sup)] p-2.5">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--lin)] bg-[var(--sup)] p-2.5">
         <FilaDesplazable etiqueta="Navegación de fecha" fondo="superficie">
           <div className="flex flex-nowrap items-center gap-1.5" role="group" aria-label="Navegación de fecha">
             <Boton
@@ -175,7 +175,7 @@ export function PanelReservas({ puedeVerClientes }: Props) {
               onChange={(e) => {
                 if (e.target.value) setFecha(e.target.value);
               }}
-              className="min-h-[44px] w-auto shrink-0 border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)]"
+              className="min-h-[44px] w-auto shrink-0 rounded-sm border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)]"
             />
             <Boton
               variante="secundario"
@@ -201,7 +201,7 @@ export function PanelReservas({ puedeVerClientes }: Props) {
                 aria-label="Filtrar por mesa"
                 value={mesaFiltro}
                 onChange={(e) => setMesaFiltro(e.target.value)}
-                className="min-h-[44px] shrink-0 border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)]"
+                className="min-h-[44px] shrink-0 rounded-sm border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)]"
               >
                 <option value="todas">Todas las mesas</option>
                 {mesas
@@ -218,7 +218,7 @@ export function PanelReservas({ puedeVerClientes }: Props) {
                 aria-pressed={soloVigentes}
                 onClick={() => setSoloVigentes((v) => !v)}
                 className={[
-                  'min-h-[44px] shrink-0 whitespace-nowrap border border-[var(--linf)] px-3 text-sm font-semibold',
+                  'min-h-[44px] shrink-0 whitespace-nowrap rounded-sm border border-[var(--linf)] px-3 text-sm font-semibold',
                   soloVigentes ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
                 ].join(' ')}
               >
@@ -246,7 +246,7 @@ export function PanelReservas({ puedeVerClientes }: Props) {
       </div>
 
       {consulta.isError ? (
-        <div className="flex flex-col items-center gap-3 border border-[var(--lin)] bg-[var(--sup)] p-6 text-center" role="alert">
+        <div className="flex flex-col items-center gap-3 rounded-md border border-[var(--lin)] bg-[var(--sup)] p-4 text-center" role="alert">
           <p className="text-sm text-[var(--sec)]">{consulta.error.message}</p>
           <Boton variante="primario" onClick={() => void consulta.refetch()}>
             Reintentar
@@ -254,19 +254,19 @@ export function PanelReservas({ puedeVerClientes }: Props) {
         </div>
       ) : consulta.isPending ? (
         <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2" aria-busy="true">
-          <div className="h-24 animate-pulse bg-[var(--ele)]" />
-          <div className="h-24 animate-pulse bg-[var(--ele)]" />
+          <div className="h-24 animate-pulse rounded-md bg-[var(--ele)]" />
+          <div className="h-24 animate-pulse rounded-md bg-[var(--ele)]" />
         </div>
       ) : (
         <div className="flex flex-col gap-3">
           {/* Vista cronológica densa */}
           {reservasFiltradas.length === 0 ? (
-            <div className="border border-[var(--lin)] bg-[var(--sup)] p-4 text-center text-sm text-[var(--sec)]">
+            <div className="rounded-md border border-[var(--lin)] bg-[var(--sup)] p-4 text-center text-sm text-[var(--sec)]">
               No hay reservas para este día con el filtro actual.
             </div>
           ) : (
             <section
-              className="divide-y divide-[var(--lin)] border border-[var(--lin)] bg-[var(--sup)]"
+              className="divide-y divide-[var(--lin)] overflow-hidden rounded-md border border-[var(--lin)] bg-[var(--sup)]"
               aria-label="Reservas del día por horario"
             >
               {reservasFiltradas.map((r) => {
@@ -350,7 +350,7 @@ export function PanelReservas({ puedeVerClientes }: Props) {
               {agendaPorMesa.map(({ mesa, items }) => (
                 <div
                   key={mesa.id}
-                  className="flex flex-col justify-between gap-2 border border-[var(--lin)] bg-[var(--sup)] p-3"
+                  className="flex flex-col justify-between gap-2 rounded-md border border-[var(--lin)] bg-[var(--sup)] p-3"
                 >
                   <div className="flex flex-col gap-1.5">
                     <div className="flex items-center justify-between gap-2">
@@ -375,7 +375,7 @@ export function PanelReservas({ puedeVerClientes }: Props) {
                         {items.map((r) => (
                           <li
                             key={r.id}
-                            className="flex items-center justify-between gap-1.5 border border-[var(--lin)] bg-[var(--bg)] px-2 py-1 text-xs"
+                            className="flex items-center justify-between gap-1.5 rounded-sm border border-[var(--lin)] bg-[var(--bg)] px-2 py-1 text-xs"
                           >
                             <span className="cifras-sm shrink-0">
                               {formatoHora(r.iniciaEn)}–{formatoHora(r.terminaEn)}

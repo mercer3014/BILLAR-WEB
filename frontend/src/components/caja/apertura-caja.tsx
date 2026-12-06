@@ -71,12 +71,12 @@ export function AperturaCaja({ cajas, denominaciones }: Props) {
         </div>
 
         <dl className="flex flex-wrap gap-2 text-sm">
-          <div className="flex items-baseline gap-2 border border-[var(--lin)] bg-[var(--sup)] px-3 py-1.5">
+          <div className="flex items-baseline gap-2 rounded-sm border border-[var(--lin)] bg-[var(--sup)] px-3 py-1.5">
             <dt className="etiqueta text-[var(--sec)]">Fondo habitual</dt>
             <dd className="cifras-md">{formatoBs(caja.fondoEstandar)}</dd>
           </div>
           {caja.fondoAnterior !== null ? (
-            <div className="flex items-baseline gap-2 border border-[var(--lin)] bg-[var(--sup)] px-3 py-1.5">
+            <div className="flex items-baseline gap-2 rounded-sm border border-[var(--lin)] bg-[var(--sup)] px-3 py-1.5">
               <dt className="etiqueta text-[var(--sec)]">Turno anterior</dt>
               <dd className="cifras-md">{formatoBs(caja.fondoAnterior)}</dd>
             </div>
@@ -86,7 +86,7 @@ export function AperturaCaja({ cajas, denominaciones }: Props) {
 
       {cajas.length > 1 ? (
         <FilaDesplazable etiqueta="Seleccionar caja" className="self-start">
-          <div className="inline-flex flex-nowrap border border-[var(--linf)] bg-[var(--sup)]" role="group" aria-label="Caja">
+          <div className="inline-flex flex-nowrap overflow-hidden rounded-sm border border-[var(--linf)] bg-[var(--sup)]" role="group" aria-label="Caja">
             {cajas.map((c) => (
               <button
                 key={c.id}
@@ -106,7 +106,7 @@ export function AperturaCaja({ cajas, denominaciones }: Props) {
         </FilaDesplazable>
       ) : null}
 
-      <div className="border border-[var(--linf)] bg-[var(--sup)] p-3">
+      <div className="rounded-md border border-[var(--linf)] bg-[var(--sup)] p-3">
         <CamposCompactos>
           <ContadorDenominaciones
             denominaciones={denominaciones}
@@ -118,7 +118,7 @@ export function AperturaCaja({ cajas, denominaciones }: Props) {
       </div>
 
       {/* Pegado abajo (sobre la navegación del teléfono) para ver el total mientras se cuenta */}
-      <div className="sticky bottom-[56px] z-10 flex flex-wrap items-center justify-between gap-3 border border-[var(--linf)] bg-[var(--ele)] px-4 py-2.5 lg:bottom-0">
+      <div className="sticky bottom-[56px] z-10 flex flex-wrap items-center justify-between gap-3 rounded-md border border-[var(--linf)] bg-[var(--ele)] px-3 py-2 lg:bottom-0">
         <p className="flex items-baseline gap-3">
           <span className="etiqueta texto-secundario">Total contado</span>
           <output className="cifras-lg" aria-live="polite">

@@ -100,7 +100,7 @@ export function DialogoConsumo({ cuentaId, nombreMesa, puedeAnular, onCerrar, al
           </p>
         ) : null}
 
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
           <div className="flex min-w-0 flex-col gap-2.5 lg:col-span-7">
             <CampoTexto etiqueta="Buscar producto" valor={buscar} onCambio={setBuscar} autoComplete="off" />
 
@@ -115,7 +115,7 @@ export function DialogoConsumo({ cuentaId, nombreMesa, puedeAnular, onCerrar, al
                 {productos.data?.length ? 'Ningún producto coincide.' : 'Esta sucursal no tiene productos.'}
               </p>
             ) : (
-              <ul className="max-h-[38dvh] min-h-[120px] overflow-y-auto border border-[var(--lin)]" aria-label="Productos">
+              <ul className="max-h-[38dvh] min-h-[120px] overflow-y-auto rounded-md border border-[var(--lin)]" aria-label="Productos">
                 {visibles.map((p) => (
                   <FilaProducto
                     key={p.id}
@@ -131,7 +131,7 @@ export function DialogoConsumo({ cuentaId, nombreMesa, puedeAnular, onCerrar, al
             )}
 
             {seleccionado ? (
-              <div className="flex flex-wrap items-center gap-2.5 border border-[var(--linf)] bg-[var(--ele)] p-2.5">
+              <div className="flex flex-wrap items-center gap-2.5 rounded-md border border-[var(--linf)] bg-[var(--ele)] p-2.5">
                 <span className="w-full text-xs font-semibold">{seleccionado.nombre}</span>
                 <div className="flex items-center" role="group" aria-label="Cantidad">
                   <Boton
@@ -298,7 +298,7 @@ function FilaConsumo({
         ) : null}
       </div>
       {abierto && puedeAnular ? (
-        <form noValidate onSubmit={enviar} className="flex flex-col gap-2 border border-[var(--linf)] bg-[var(--ele)] p-3">
+        <form noValidate onSubmit={enviar} className="flex flex-col gap-2 rounded-md border border-[var(--linf)] bg-[var(--ele)] p-3">
           <CampoTexto
             etiqueta="Motivo de la anulación"
             variante="textoLibre"

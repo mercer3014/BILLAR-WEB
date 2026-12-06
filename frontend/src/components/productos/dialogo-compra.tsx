@@ -114,7 +114,7 @@ export function DialogoCompra({ proveedores, productos, onCerrar }: PropsCompra)
       <form
         id={ID_FORMULARIO}
         noValidate
-        className="flex flex-col gap-3"
+        className="flex flex-col gap-2.5"
         onSubmit={(e) => void enviar(e)}
       >
         <div className="grid min-w-0 grid-cols-1 gap-2.5 sm:grid-cols-6 lg:grid-cols-12 [&>*]:min-w-0">
@@ -191,7 +191,7 @@ export function DialogoCompra({ proveedores, productos, onCerrar }: PropsCompra)
               return (
                 <li
                   key={indice}
-                  className="grid min-w-0 grid-cols-1 items-end gap-2 border border-[var(--lin)] bg-[var(--bg)]/40 p-2 sm:grid-cols-12 [&>*]:min-w-0"
+                  className="grid min-w-0 grid-cols-1 items-end gap-2 rounded-md border border-[var(--lin)] bg-[var(--bg)]/40 p-2 sm:grid-cols-12 [&>*]:min-w-0"
                 >
                   <label className={`flex flex-col gap-0.5 ${tienePres ? 'sm:col-span-4' : 'sm:col-span-6'}`}>
                     <span className="etiqueta texto-secundario text-xs leading-tight">Producto</span>

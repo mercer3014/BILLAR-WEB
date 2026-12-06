@@ -162,7 +162,7 @@ export function DialogoMovimiento({ clase, motivos, limite, onCerrar }: Props) {
                   disabled={bloqueado}
                   onClick={() => setMotivoId(m.id)}
                   className={[
-                    'min-h-[38px] border border-[var(--linf)] px-3 py-1 text-xs font-semibold disabled:cursor-not-allowed [@media(pointer:coarse)]:min-h-[44px]',
+                    'min-h-[38px] rounded-sm border border-[var(--linf)] px-3 py-1 text-xs font-semibold disabled:cursor-not-allowed [@media(pointer:coarse)]:min-h-[44px]',
                     m.id === motivo?.id ? 'bg-[var(--txt)] text-[var(--bg)]' : 'bg-[var(--bg)] text-[var(--txt)]',
                   ].join(' ')}
                 >

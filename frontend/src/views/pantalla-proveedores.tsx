@@ -20,7 +20,7 @@ export function PantallaProveedores() {
 
   if (!puedeEditar) {
     return (
-      <div className="flex min-w-0 flex-1 flex-col px-4 py-16 text-center lg:px-6">
+      <div className="flex min-w-0 flex-1 flex-col px-3 py-12 text-center sm:px-4">
         <p className="text-[var(--sec)]">No tienes permiso para gestionar proveedores en esta sucursal.</p>
       </div>
     );
@@ -29,7 +29,7 @@ export function PantallaProveedores() {
   const filas = proveedores.data ?? [];
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-4 px-4 py-4 lg:px-6 lg:py-[18px]">
+    <div className="flex min-w-0 flex-1 flex-col gap-3 p-3 sm:p-4">
       <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <p className="min-w-0 text-sm text-[var(--sec)]">Proveedores, contacto y artículos suministrados.</p>
         <div className="flex flex-wrap gap-2">
@@ -41,20 +41,20 @@ export function PantallaProveedores() {
       </div>
 
       {proveedores.isPending ? (
-        <div className="h-40 bg-[var(--ele)]" aria-busy="true" aria-label="Cargando proveedores" />
+        <div className="h-40 rounded-md bg-[var(--ele)]" aria-busy="true" aria-label="Cargando proveedores" />
       ) : proveedores.error ? (
-        <div className="flex flex-col items-center gap-4 py-10 text-center" role="alert">
+        <div className="flex flex-col items-center gap-3 py-10 text-center" role="alert">
           <p className="text-[var(--sec)]">{proveedores.error.message}</p>
           <Boton variante="primario" onClick={() => void proveedores.refetch()}>
             Reintentar
           </Boton>
         </div>
       ) : filas.length === 0 ? (
-        <p className="py-12 text-center text-sm text-[var(--sec)]">No hay proveedores cargados.</p>
+        <p className="py-10 text-center text-sm text-[var(--sec)]">No hay proveedores cargados.</p>
       ) : (
         <ul className="flex flex-col gap-2">
           {filas.map((p) => (
-            <li key={p.id} className="flex min-w-0 flex-wrap items-center justify-between gap-3 border border-[var(--lin)] p-3">
+            <li key={p.id} className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--lin)] px-3 py-2">
               <div className="min-w-0 flex-1">
                 <p className="break-words font-semibold text-[var(--txt)]">{p.razonSocial}</p>
                 <p className="break-words text-sm text-[var(--sec)]">

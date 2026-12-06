@@ -27,13 +27,13 @@ const colorEstado: Record<MesaSalon['estado'], string> = {
 };
 
 const CLASES_BOTON_FOTO = [
-  'flex h-9 min-w-9 items-center justify-center border border-[var(--linf)] bg-[var(--bg)] text-[var(--txt)]',
+  'flex h-9 min-w-9 items-center justify-center rounded-sm border border-[var(--linf)] bg-[var(--bg)] text-[var(--txt)]',
   'transition-[color,background-color,border-color,transform] duration-150 hover:border-[var(--txt)] hover:bg-[var(--ele)]',
   'active:scale-[0.97] motion-reduce:active:scale-100 disabled:cursor-not-allowed disabled:opacity-50',
 ].join(' ');
 
 const CLASES_BOTON_ACCION_FOTO =
-  'flex h-9 min-h-9 flex-1 items-center justify-center gap-1.5 text-sm font-bold';
+  'flex h-9 min-h-9 flex-1 items-center justify-center gap-1.5 rounded-sm text-sm font-bold';
 
 const ETIQUETA_ESTADO: Record<MesaSalon['estado'], string> = {
   LIBRE: 'LIBRE',
@@ -159,7 +159,7 @@ export function TarjetaMesa({ mesa, ahora, ahoraMsVivo, destacada, permisos, ocu
       data-mesa={mesa.id}
       title={tituloTarjeta}
       className={[
-        'tarjeta-mesa relative flex h-full flex-col overflow-hidden rounded-[var(--radio-chico)] border border-[var(--lin)] bg-[var(--sup)]',
+        'tarjeta-mesa relative flex h-full flex-col overflow-hidden rounded-md border border-[var(--lin)] bg-[var(--sup)]',
         'transition-[border-color,box-shadow] duration-150',
         destacada ? 'bg-[var(--ele)] outline outline-2 -outline-offset-1 outline-[var(--txt)]' : '',
         abrible ? 'hover:border-[var(--txt)]' : '',
@@ -178,7 +178,7 @@ export function TarjetaMesa({ mesa, ahora, ahoraMsVivo, destacada, permisos, ocu
         {oscurecerFoto ? (
           <div className="pointer-events-none absolute inset-0 bg-[rgba(0,0,0,0.35)]" aria-hidden />
         ) : null}
-        <div className="absolute right-2 top-2 z-[1] flex items-center gap-1.5 rounded-[var(--radio-chico)] bg-[rgba(0,0,0,0.72)] px-2 py-1 text-xs font-bold tracking-[0.06em] text-[var(--sobre-foto)]">
+        <div className="absolute right-2 top-2 z-[1] flex items-center gap-1.5 rounded-full bg-[rgba(0,0,0,0.72)] px-2 py-1 text-xs font-bold tracking-[0.06em] text-[var(--sobre-foto)]">
           <i className="h-2 w-2 rounded-full bg-[var(--c)] not-italic" aria-hidden />
           {etiquetaFoto}
         </div>
@@ -306,7 +306,7 @@ export function TarjetaMesa({ mesa, ahora, ahoraMsVivo, destacada, permisos, ocu
       {abrible ? (
         <button
           type="button"
-          className="absolute inset-0 z-[2] cursor-pointer rounded-[var(--radio-chico)] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--pano)]"
+          className="absolute inset-0 z-[2] cursor-pointer rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--pano)]"
           aria-label={`Abrir ${etiquetaAccesible}`}
           onClick={() => onAccion('abrir', mesa)}
         />
