@@ -94,14 +94,13 @@ export const TarjetaCompacta = memo(function TarjetaCompacta({
     <article
       data-mesa={mesa.id}
       className={[
-        'relative flex min-h-[88px] min-w-0 flex-1 flex-col overflow-hidden rounded-[var(--radio-chico)] border border-[var(--lin)] bg-[var(--sup)]',
+        'relative flex min-h-[88px] min-w-0 flex-1 flex-col overflow-hidden rounded-md border border-[var(--lin)] bg-[var(--sup)]',
         abrible ? 'transition-[border-color] duration-150 hover:border-[var(--txt)]' : '',
       ].join(' ')}
       style={{ ['--c' as string]: colorEstado[mesa.estado] }}
     >
-      <div className="absolute bottom-0 left-0 top-0 w-1.5 bg-[var(--c)]" aria-hidden />
       <div className="flex min-w-0 flex-1">
-        <div className="relative ml-1.5 min-h-[88px] w-20 shrink-0" style={{ backgroundColor: colorBola }}>
+        <div className="relative min-h-[88px] w-20 shrink-0" style={{ backgroundColor: colorBola }}>
           <Image src={imagenMesa(mesa)} alt={mesa.nombre} fill sizes="80px" className="object-cover" />
           <div className="pointer-events-none absolute inset-0 bg-[rgba(0,0,0,0.3)]" aria-hidden />
           <div className="absolute inset-0 flex items-center justify-center" aria-hidden>
@@ -109,24 +108,26 @@ export const TarjetaCompacta = memo(function TarjetaCompacta({
           </div>
         </div>
         <div className="flex min-w-0 flex-1 flex-col justify-center gap-1 px-3 py-2">
+          <h2 className="titulo-md min-w-0 truncate" title={mesa.nombre}>
+            {mesa.nombre}
+          </h2>
           <div className="flex min-w-0 items-center gap-2">
-            <h2 className="titulo-md min-w-0 flex-1 truncate">{mesa.nombre}</h2>
             <Chip estado={estadoUi} texto={textoChip} />
+            {secundario ? <p className="min-w-0 truncate text-sm text-[var(--sec)]">{secundario}</p> : null}
           </div>
-          {secundario ? <p className="truncate text-sm text-[var(--sec)]">{secundario}</p> : null}
           <p className="cifras-lg">
             {mesa.partida ? <MontoPartida partida={mesa.partida} desfaseMs={desfaseMs} /> : monto}
           </p>
         </div>
       </div>
       {acciones.length > 0 ? (
-        <div className="ml-1.5 flex flex-wrap gap-1.5 border-t border-[var(--lin)] p-1.5">
+        <div className="flex flex-wrap gap-1.5 border-t border-[var(--lin)] p-1.5">
           {acciones.map(({ accion, texto, etiqueta }) => (
             <button
               key={texto}
               type="button"
               className={[
-                'min-h-11 flex-1 px-2 text-[13px] font-bold disabled:cursor-not-allowed disabled:opacity-50',
+                'min-h-[var(--control-h)] flex-1 rounded-sm px-2 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-50',
                 accion === 'agregar'
                   ? 'bg-[var(--txt)] text-[var(--bg)]'
                   : 'border border-[var(--linf)] bg-[var(--bg)] text-[var(--txt)]',
@@ -143,7 +144,7 @@ export const TarjetaCompacta = memo(function TarjetaCompacta({
       {abrible ? (
         <button
           type="button"
-          className="absolute inset-0 z-[2] cursor-pointer rounded-[var(--radio-chico)] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--pano)]"
+          className="absolute inset-0 z-[2] cursor-pointer rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--pano)]"
           aria-label={`Abrir ${mesa.nombre}`}
           onClick={() => onAccion('abrir', mesa)}
         />

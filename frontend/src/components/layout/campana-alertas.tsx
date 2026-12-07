@@ -51,7 +51,7 @@ export function CampanaAlertas() {
     <>
       <button
         type="button"
-        className="relative flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-[var(--linf)] text-[var(--txt)]"
+        className="relative flex h-9 w-9 items-center justify-center rounded-full [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11 border border-[var(--lin)] text-[var(--sec)] hover:border-[var(--linf)] hover:text-[var(--txt)]"
         aria-label={etiqueta}
         aria-expanded={abierto}
         onClick={abrir}
@@ -60,7 +60,7 @@ export function CampanaAlertas() {
         {cantidad > 0 ? (
           <span
             className={[
-              'absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center px-1 text-[10px] font-bold leading-none',
+              'absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center px-1 text-xs font-bold leading-none',
               hayUrgentes ? 'bg-[var(--peligro)] text-[var(--sobre-foto)]' : 'bg-[var(--ele)] text-[var(--sec)]',
               pulsa ? 'insignia-alerta' : '',
             ].join(' ')}

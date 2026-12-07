@@ -39,7 +39,7 @@ export function BotonExportarExcel({ onExportar, etiqueta = 'Exportar a Excel', 
       aria-label={etiqueta}
       title={etiqueta}
     >
-      <span className="inline-flex min-h-[44px] items-center gap-1.5">
+      <span className="inline-flex min-h-[var(--control-h)] items-center gap-1.5">
         <Icono nombre="excel" tamano={20} aria-hidden />
         <span className="hidden sm:inline">{texto}</span>
       </span>

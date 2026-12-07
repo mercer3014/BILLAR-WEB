@@ -156,7 +156,7 @@ export function DialogoMerma({ productoInicialId, onCerrar }: Props) {
         {/* Buscador y grilla compacta de productos (los más vendidos primero) */}
         <div className="flex flex-col gap-1.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="etiqueta texto-secundario text-[10px] leading-tight">
+            <span className="etiqueta-campo">
               Producto {productos.length > 0 ? '· más vendidos primero' : ''}
             </span>
             {seleccionado ? (
@@ -186,14 +186,14 @@ export function DialogoMerma({ productoInicialId, onCerrar }: Props) {
               {mensajeDe(consulta.error)}
             </p>
           ) : consulta.isPending ? (
-            <div className="h-[8.5rem] border border-[var(--lin)] bg-[var(--ele)]" aria-busy="true" />
+            <div className="h-[8.5rem] rounded-md border border-[var(--lin)] bg-[var(--ele)]" aria-busy="true" />
           ) : filtrados.length === 0 ? (
-            <p className="border border-[var(--lin)] bg-[var(--bg)] px-3 py-4 text-center text-xs text-[var(--sec)]">
+            <p className="rounded-md border border-[var(--lin)] bg-[var(--bg)] px-3 py-4 text-center text-xs text-[var(--sec)]">
               No se encontraron productos con control de stock.
             </p>
           ) : (
             <div
-              className="grid max-h-[10rem] grid-cols-1 gap-1.5 overflow-y-auto overscroll-contain border border-[var(--lin)] bg-[var(--bg)] p-1.5 sm:grid-cols-2"
+              className="grid max-h-[10rem] grid-cols-1 gap-1.5 overflow-y-auto overscroll-contain rounded-md border border-[var(--lin)] bg-[var(--bg)] p-1.5 sm:grid-cols-2"
               role="listbox"
               aria-label="Productos disponibles"
             >
@@ -209,9 +209,9 @@ export function DialogoMerma({ productoInicialId, onCerrar }: Props) {
                     disabled={agotado}
                     onClick={() => elegirProducto(p)}
                     className={[
-                      'flex min-h-[48px] items-center gap-2 border px-2 py-1.5 text-left transition-colors',
+                      'flex min-h-[48px] items-center gap-2 rounded-sm border px-2 py-1.5 text-left transition-colors',
                       activo
-                        ? 'border-[var(--txt)] border-l-4 border-l-[var(--neon)] bg-[var(--ele)]'
+                        ? 'border-[var(--txt)] bg-[var(--ele)]'
                         : 'border-[var(--lin)] bg-[var(--sup)] hover:border-[var(--linf)]',
                       agotado ? 'cursor-not-allowed opacity-50' : '',
                     ].join(' ')}
@@ -219,7 +219,7 @@ export function DialogoMerma({ productoInicialId, onCerrar }: Props) {
                     <MiniFotoMerma src={p.imagenUrl} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-xs font-semibold text-[var(--txt)]">{p.nombre}</span>
-                      <span className="block truncate text-[11px] text-[var(--sec)]">
+                      <span className="block truncate text-xs text-[var(--sec)]">
                         {agotado
                           ? 'Sin stock'
                           : `${formatoStock(p.stock)} ${p.unidadAbreviatura} · ${formatoBs(p.costo)}`}
@@ -240,7 +240,7 @@ export function DialogoMerma({ productoInicialId, onCerrar }: Props) {
 
         {/* Clase de merma: selección única con ícono */}
         <fieldset className="flex flex-col gap-1.5">
-          <legend className="etiqueta texto-secundario text-[10px] leading-tight">Motivo</legend>
+          <legend className="etiqueta-campo">Motivo</legend>
           <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-5" role="radiogroup" aria-label="Clase de merma">
             {CLASES_MERMA.map((c) => {
               const activa = clase === c;
@@ -253,7 +253,7 @@ export function DialogoMerma({ productoInicialId, onCerrar }: Props) {
                   aria-label={ETIQUETA_CLASE_MERMA[c]}
                   onClick={() => cambiarClase(c)}
                   className={[
-                    'flex min-h-[44px] items-center justify-center gap-1.5 border px-2 py-1.5 text-xs font-semibold transition-colors',
+                    'flex min-h-[var(--control-h)] items-center justify-center gap-1.5 rounded-sm border px-2 py-1.5 text-xs font-semibold transition-colors',
                     activa
                       ? 'border-[var(--txt)] bg-[var(--txt)] text-[var(--bg)]'
                       : 'border-[var(--linf)] bg-[var(--bg)] text-[var(--txt)] hover:bg-[var(--ele)]',
@@ -270,14 +270,14 @@ export function DialogoMerma({ productoInicialId, onCerrar }: Props) {
         {/* Cantidad con − / + y Nota en una fila compacta */}
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-12 sm:items-start">
           <div className="flex flex-col gap-0.5 sm:col-span-5">
-            <span className="etiqueta texto-secundario text-[10px] leading-tight">Cantidad</span>
-            <div className="flex items-stretch">
+            <span className="etiqueta-campo">Cantidad</span>
+            <div className="flex items-stretch overflow-hidden rounded-sm">
               <button
                 type="button"
                 aria-label="Disminuir cantidad"
                 disabled={cantidadEfectiva <= 1}
                 onClick={() => cambiarCantidad(cantidadEfectiva - 1)}
-                className="flex min-h-[44px] min-w-[44px] items-center justify-center border border-[var(--linf)] bg-[var(--bg)] text-[var(--txt)] hover:bg-[var(--ele)] disabled:opacity-40"
+                className="flex min-h-[var(--control-h)] min-w-[var(--control-h)] items-center justify-center rounded-sm border border-[var(--linf)] bg-[var(--bg)] text-[var(--txt)] hover:bg-[var(--ele)] disabled:opacity-40"
               >
                 <Icono nombre="menos" tamano={16} />
               </button>
@@ -290,14 +290,14 @@ export function DialogoMerma({ productoInicialId, onCerrar }: Props) {
                   const digitos = e.target.value.replace(/\D/g, '');
                   cambiarCantidad(digitos ? Number(digitos) : 1);
                 }}
-                className="cifras-md min-h-[44px] w-full min-w-[3.5rem] border-y border-[var(--linf)] bg-[var(--bg)] px-2 text-center text-[var(--txt)]"
+                className="cifras-md min-h-[var(--control-h)] w-full min-w-[3.5rem] border-y border-[var(--linf)] bg-[var(--bg)] px-2 text-center text-[var(--txt)]"
               />
               <button
                 type="button"
                 aria-label="Aumentar cantidad"
                 disabled={seleccionado !== null && cantidadEfectiva >= maxCantidad}
                 onClick={() => cambiarCantidad(cantidadEfectiva + 1)}
-                className="flex min-h-[44px] min-w-[44px] items-center justify-center border border-[var(--linf)] bg-[var(--bg)] text-[var(--txt)] hover:bg-[var(--ele)] disabled:opacity-40"
+                className="flex min-h-[var(--control-h)] min-w-[var(--control-h)] items-center justify-center rounded-sm border border-[var(--linf)] bg-[var(--bg)] text-[var(--txt)] hover:bg-[var(--ele)] disabled:opacity-40"
               >
                 <Icono nombre="mas" tamano={16} />
               </button>
@@ -325,7 +325,7 @@ export function DialogoMerma({ productoInicialId, onCerrar }: Props) {
         </div>
 
         {/* Resumen de impacto antes de confirmar */}
-        <p className="flex flex-wrap items-center justify-between gap-2 border border-[var(--linf)] border-l-4 border-l-[var(--ocupada)] bg-[var(--ele)] px-3 py-2 text-xs">
+        <p className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--ocupada)] bg-[var(--ele)] px-3 py-2 text-xs">
           {seleccionado ? (
             <>
               <span className="text-[var(--txt)]">
@@ -350,7 +350,7 @@ export function DialogoMerma({ productoInicialId, onCerrar }: Props) {
 
 function MiniFotoMerma({ src }: { src: string | null }) {
   return (
-    <span className="relative h-9 w-9 shrink-0 overflow-hidden bg-[var(--ele)]">
+    <span className="relative h-9 w-9 shrink-0 overflow-hidden rounded-sm bg-[var(--ele)]">
       {src ? (
         <Image src={src} alt="" fill sizes="36px" className="object-cover" />
       ) : (

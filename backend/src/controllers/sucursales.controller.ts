@@ -1,5 +1,12 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Put } from '@nestjs/common';
-import { actualizarSucursalSchema, datosSucursalSchema, type ActualizarSucursal, type DatosSucursal } from '@taco/shared';
+import {
+  actualizarSucursalSchema,
+  datosSucursalSchema,
+  marcaNegocioSchema,
+  type ActualizarSucursal,
+  type DatosSucursal,
+  type GuardarMarcaNegocio,
+} from '@taco/shared';
 import { Contexto } from '../decorators/contexto.decorator.js';
 import { Requiere } from '../decorators/requiere.decorator.js';
 import { ValidacionZod } from '../pipes/validacion-zod.pipe.js';
@@ -45,16 +52,34 @@ export class SucursalesController {
     return this.sucursales.obtener(ctx);
   }
 
-  @Get('actual/fotos')
-  fotos(@Contexto() ctx: ContextoSolicitud) {
-    return this.sucursales.fotos(ctx);
-  }
-
   @Put('actual')
   actualizar(
     @Contexto() ctx: ContextoSolicitud,
     @Body(new ValidacionZod(actualizarSucursalSchema)) d: ActualizarSucursal,
   ) {
     return this.sucursales.actualizar(ctx, d);
+  }
+}
+
+/**
+ * CAPA CONTROLLER: logo y nombre comercial del negocio (la organización).
+ * Leerlos solo pide sesión (el menú lateral los muestra a todos); cambiarlos, ser propietario.
+ */
+@Controller('organizacion')
+export class OrganizacionController {
+  constructor(private readonly sucursales: SucursalesService) {}
+
+  @Get('marca')
+  obtenerMarca(@Contexto() ctx: ContextoSolicitud) {
+    return this.sucursales.obtenerMarca(ctx);
+  }
+
+  @Requiere('sucursales.gestionar')
+  @Put('marca')
+  guardarMarca(
+    @Contexto() ctx: ContextoSolicitud,
+    @Body(new ValidacionZod(marcaNegocioSchema)) d: GuardarMarcaNegocio,
+  ) {
+    return this.sucursales.guardarMarca(ctx, d);
   }
 }

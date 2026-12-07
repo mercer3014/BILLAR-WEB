@@ -8,6 +8,9 @@ import { CampoTexto } from '@/components/ui/campos';
 import { buscarClientes } from '@/services/clientes.service';
 import { formatoBs } from '@/utils/formato';
 
+/** Resultados visibles a la vez: la lista no lleva scroll propio. */
+const MAX_RESULTADOS = 4;
+
 type Props = {
   elegido: ClienteCredito | null;
   onElegir: (cliente: ClienteCredito | null) => void;
@@ -21,19 +24,17 @@ export function BuscadorCliente({ elegido, onElegir, disabled }: Props) {
   const consulta = useQuery({
     queryKey: ['clientes', buscar],
     queryFn: () => buscarClientes(buscar),
-    enabled: !elegido,
+    enabled: !elegido && buscar.length > 0,
     staleTime: 0,
   });
 
   if (elegido) {
     return (
-      <div className="flex flex-col gap-2 border border-[var(--linf)] bg-[var(--ele)] p-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-sm font-semibold">{elegido.nombre}</span>
-          <Boton variante="fantasma" className="!px-2" onClick={() => onElegir(null)} disabled={disabled}>
-            Cambiar cliente
-          </Boton>
-        </div>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 rounded-sm border border-[var(--linf)] bg-[var(--ele)] py-0.5 pl-3 pr-1">
+        <span className="min-w-0 flex-1 text-sm font-semibold">{elegido.nombre}</span>
+        <Boton variante="fantasma" className="!px-2" onClick={() => onElegir(null)} disabled={disabled}>
+          Cambiar cliente
+        </Boton>
         <CifrasCredito cliente={elegido} />
       </div>
     );
@@ -42,7 +43,7 @@ export function BuscadorCliente({ elegido, onElegir, disabled }: Props) {
   return (
     <div className="flex flex-col gap-2">
       <CampoTexto etiqueta="Buscar cliente" buscador valor={texto} onCambio={setTexto} autoComplete="off" disabled={disabled} />
-      {consulta.isError ? (
+      {buscar.length === 0 ? null : consulta.isError ? (
         <div className="flex flex-col items-start gap-2" role="alert">
           <p className="text-sm text-[var(--sec)]">{consulta.error.message}</p>
           <Boton onClick={() => void consulta.refetch()}>Reintentar</Boton>
@@ -54,15 +55,15 @@ export function BuscadorCliente({ elegido, onElegir, disabled }: Props) {
       ) : consulta.data.length === 0 ? (
         <p className="text-sm text-[var(--sec)]">Ningún cliente coincide.</p>
       ) : (
-        <ul className="max-h-[7.5rem] overflow-y-auto border border-[var(--lin)]" aria-label="Clientes">
-          {consulta.data.map((c) => (
+        <ul className="overflow-hidden rounded-md border border-[var(--lin)]" aria-label="Clientes">
+          {consulta.data.slice(0, MAX_RESULTADOS).map((c) => (
             <li key={c.id} className="border-b border-[var(--lin)] last:border-b-0">
               <button
                 type="button"
                 disabled={disabled}
                 onClick={() => onElegir(c)}
                 title={c.telefono ? `${c.nombre} · ${c.telefono}` : c.nombre}
-                className="flex min-h-[44px] w-full cursor-pointer items-center gap-2 px-3 py-1.5 text-left transition-colors hover:bg-[var(--ele)] disabled:cursor-not-allowed"
+                className="flex min-h-[var(--control-h)] w-full cursor-pointer items-center gap-2 px-3 py-1.5 text-left transition-colors hover:bg-[var(--ele)] disabled:cursor-not-allowed"
               >
                 <span className="min-w-0 flex-1 truncate text-sm font-semibold">{c.nombre}</span>
                 <span
@@ -88,7 +89,7 @@ export function BuscadorCliente({ elegido, onElegir, disabled }: Props) {
 
 function CifrasCredito({ cliente }: { cliente: ClienteCredito }) {
   return (
-    <dl className="grid grid-cols-1 gap-2 text-xs min-[400px]:grid-cols-3">
+    <dl className="flex w-full flex-wrap gap-x-3 gap-y-0.5 pb-1 text-xs">
       {(
         [
           ['Límite', cliente.limiteCredito],
@@ -96,9 +97,9 @@ function CifrasCredito({ cliente }: { cliente: ClienteCredito }) {
           ['Disponible', cliente.disponible],
         ] as const
       ).map(([titulo, monto]) => (
-        <div key={titulo} className="flex min-w-0 flex-col">
+        <div key={titulo} className="flex min-w-0 items-baseline gap-1">
           <dt className="text-[var(--sec)]">{titulo}</dt>
-          <dd className="cifras-md break-words">{formatoBs(monto)}</dd>
+          <dd className="cifras-sm break-words">{formatoBs(monto)}</dd>
         </div>
       ))}
     </dl>

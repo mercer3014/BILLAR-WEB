@@ -155,7 +155,7 @@ export class MesasService {
       throw this.errorReferencia('La tarifa no existe en esta sucursal.');
     }
     if (d.tipoMesaId && !(await this.mesas.existeTipoMesa(ctx.organizacionId, d.tipoMesaId))) {
-      throw this.errorReferencia('El tipo de mesa no existe.');
+      throw this.errorReferencia('El tipo de mesa no existe o está desactivado.');
     }
     if (d.imagenId && !(await this.mesas.existeImagen(ctx.organizacionId, d.imagenId))) {
       throw this.errorReferencia('La imagen no existe.');

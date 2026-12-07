@@ -162,6 +162,9 @@ describe('Permisos declarados en todos los controladores', () => {
       'POST caja/turnos': 'caja.abrir_cerrar',
       'POST caja/movimientos': 'caja.movimientos',
       'GET caja/reporte-x': 'caja.ver_esperado',
+      // Historial de cajas: muestra esperado y diferencia, como el reporte X
+      'GET caja/historial': 'caja.ver_esperado',
+      'GET caja/turnos/:id/reporte': 'caja.ver_esperado',
       'POST caja/turnos/:id/arqueo': 'caja.abrir_cerrar',
       'POST caja/turnos/:id/cerrar': 'caja.abrir_cerrar',
     };

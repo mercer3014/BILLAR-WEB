@@ -117,80 +117,114 @@ export function DialogoProveedor({ proveedor, productos, onCerrar }: Props) {
         </>
       }
     >
-      <form id={ID_FORMULARIO} noValidate className="grid min-w-0 grid-cols-1 gap-2.5 sm:grid-cols-12 [&>*]:min-w-0" onSubmit={(e) => void enviar(e)}>
-        <div className="sm:col-span-8">
-          <CampoTexto
-            etiqueta="Razón social"
-            variante="textoLibre"
-            valor={razonSocial}
-            onCambio={setRazonSocial}
-            mensajeError={errores.razonSocial}
-          />
-        </div>
-        <div className="sm:col-span-4">
-          <CampoDocumento etiqueta="NIT" documento={nit} onCambioDocumento={setNit} mensajeErrorDocumento={errores.nit} />
-        </div>
-        <div className="sm:col-span-4">
-          <CampoTexto etiqueta="Contacto" valor={contacto} onCambio={setContacto} mensajeError={errores.contacto} />
-        </div>
-        <div className="sm:col-span-3">
-          <CampoTelefono etiqueta="Teléfono" valor={telefono} onCambio={setTelefono} mensajeError={errores.telefono} />
-        </div>
-        <div className="sm:col-span-5">
-          <CampoCorreo etiqueta="Correo" valor={correo} onCambio={setCorreo} mensajeError={errores.correo} />
-        </div>
-        <div className="sm:col-span-9">
+      <form
+        id={ID_FORMULARIO}
+        noValidate
+        className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0"
+        onSubmit={(e) => void enviar(e)}
+      >
+        <CampoTexto
+          etiqueta="Nombre o razón social"
+          variante="textoLibre"
+          valor={razonSocial}
+          onCambio={setRazonSocial}
+          mensajeError={errores.razonSocial}
+          disabled={enviando}
+        />
+        <CampoDocumento
+          etiqueta="NIT"
+          documento={nit}
+          onCambioDocumento={setNit}
+          mensajeErrorDocumento={errores.nit}
+          disabled={enviando}
+        />
+        <CampoTexto
+          etiqueta="Persona de contacto"
+          valor={contacto}
+          onCambio={setContacto}
+          mensajeError={errores.contacto}
+          disabled={enviando}
+        />
+        <CampoTelefono
+          etiqueta="Teléfono"
+          valor={telefono}
+          onCambio={setTelefono}
+          mensajeError={errores.telefono}
+          disabled={enviando}
+        />
+        <CampoCorreo
+          etiqueta="Correo"
+          valor={correo}
+          onCambio={setCorreo}
+          mensajeError={errores.correo}
+          disabled={enviando}
+        />
+        <CampoEntero
+          etiqueta="Días de crédito"
+          valor={diasCredito}
+          onCambio={setDiasCredito}
+          mensajeError={errores.diasCredito}
+          disabled={enviando}
+        />
+        <div className="sm:col-span-2">
           <CampoTexto
             etiqueta="Dirección"
             valor={direccion}
             onCambio={setDireccion}
             variante="textoLibre"
             mensajeError={errores.direccion}
+            disabled={enviando}
           />
-        </div>
-        <div className="sm:col-span-3">
-          <CampoEntero etiqueta="Días crédito" valor={diasCredito} onCambio={setDiasCredito} mensajeError={errores.diasCredito} />
         </div>
 
         <details
           open={filas.length > 0 || Boolean(errores.productos)}
-          className="group border border-[var(--lin)] sm:col-span-12"
+          className="group overflow-hidden rounded-md border border-[var(--lin)] sm:col-span-2"
         >
-          <summary className="flex min-h-[38px] cursor-pointer list-none items-center justify-between px-3 text-xs font-semibold [@media(pointer:coarse)]:min-h-[44px]">
+          <summary className="flex min-h-[var(--control-h)] cursor-pointer list-none items-center justify-between px-3 text-xs font-semibold">
             <span>Productos que provee{filas.length > 0 ? ` (${filas.length})` : ' (opcional)'}</span>
             <Icono nombre="chevron-abajo" tamano={15} className="text-[var(--sec)] group-open:rotate-180" />
           </summary>
-          <div className="flex flex-col gap-2 border-t border-[var(--lin)] p-2.5">
+          <div className="flex flex-col gap-2 border-t border-[var(--lin)] p-3">
             {errores.productos ? <p className="text-xs text-[var(--ocupada)]">{errores.productos}</p> : null}
             {filas.length > 0 ? (
-              <div className="flex max-h-36 flex-col gap-2 overflow-y-auto pr-0.5">
+              <div className="flex max-h-44 flex-col gap-2 overflow-y-auto pr-0.5">
                 {filas.map((fila, indice) => (
-                  <div key={indice} className="grid grid-cols-1 items-end gap-2 sm:grid-cols-[minmax(0,1fr)_7.5rem_auto] [&>*]:min-w-0">
-                    <select
-                      className={CLASE_CONTROL_COMPACTO}
-                      aria-label="Producto"
-                      value={fila.productoId}
-                      onChange={(e) =>
-                        setFilas((prev) => prev.map((f, i) => (i === indice ? { ...f, productoId: e.target.value } : f)))
-                      }
-                    >
-                      <option value="">Elegir producto</option>
-                      {productos
-                        .filter((p) => p.estado === 'ACTIVO')
-                        .map((p) => (
-                          <option key={p.id} value={p.id}>
-                            {p.nombre}
-                          </option>
-                        ))}
-                    </select>
+                  <div
+                    key={indice}
+                    className="grid grid-cols-1 items-end gap-2 sm:grid-cols-[minmax(0,1fr)_8.5rem_auto] [&>*]:min-w-0"
+                  >
+                    <label className="flex flex-col gap-1">
+                      <span className="etiqueta-campo">Producto</span>
+                      <select
+                        className={CLASE_CONTROL_COMPACTO}
+                        aria-label="Producto"
+                        value={fila.productoId}
+                        disabled={enviando}
+                        onChange={(e) =>
+                          setFilas((prev) => prev.map((f, i) => (i === indice ? { ...f, productoId: e.target.value } : f)))
+                        }
+                      >
+                        <option value="">Elegir producto</option>
+                        {productos
+                          .filter((p) => p.estado === 'ACTIVO')
+                          .map((p) => (
+                            <option key={p.id} value={p.id}>
+                              {p.nombre}
+                            </option>
+                          ))}
+                      </select>
+                    </label>
                     <CampoMonto
                       etiqueta="Costo"
                       valor={fila.costo}
                       onCambio={(v) => setFilas((prev) => prev.map((f, i) => (i === indice ? { ...f, costo: v } : f)))}
+                      disabled={enviando}
                     />
                     <Boton
                       variante="fantasma"
-                      className="!min-h-[40px] !px-2 [@media(pointer:coarse)]:!min-h-[44px]"
+                      className="!px-2.5"
+                      disabled={enviando}
                       onClick={() => setFilas((prev) => prev.filter((_, i) => i !== indice))}
                     >
                       Quitar
@@ -201,7 +235,8 @@ export function DialogoProveedor({ proveedor, productos, onCerrar }: Props) {
             ) : null}
             <Boton
               variante="secundario"
-              className="self-start !min-h-[36px] !px-3 text-xs [@media(pointer:coarse)]:!min-h-[44px]"
+              className="self-start text-xs"
+              disabled={enviando}
               onClick={() => setFilas((prev) => [...prev, { productoId: '', costo: null }])}
             >
               Agregar producto

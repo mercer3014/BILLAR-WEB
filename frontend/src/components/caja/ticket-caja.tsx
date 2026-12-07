@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { ReporteCaja } from '@taco/shared';
-import { ESTADO_ARQUEO, formatoConSigno, formatoDia, NOMBRE_CLASE } from '@/utils/caja-vista';
+import { ACCION_MOVIMIENTO } from '@/components/caja/textos-caja';
+import { ESTADO_ARQUEO, formatoConSigno, formatoDia } from '@/utils/caja-vista';
 import { formatoFechaHoraCorta, formatoHora } from '@/utils/fecha';
 import { formatoBs } from '@/utils/formato';
 
@@ -18,7 +19,7 @@ export function TicketCaja({ reporte }: { reporte: ReporteCaja }) {
       <header className="ticket-centro">
         <b>{reporte.negocio}</b>
         <span>{reporte.sucursal}</span>
-        <b>{reporte.tipo === 'Z' ? 'REPORTE Z · CIERRE DE TURNO' : 'REPORTE X · CORTE PARCIAL'}</b>
+        <b>{reporte.tipo === 'Z' ? 'CIERRE DE CAJA' : 'RESUMEN DEL TURNO (CAJA ABIERTA)'}</b>
         <span>
           {reporte.caja} · Turno N.º {turno.numero}
         </span>
@@ -63,9 +64,9 @@ export function TicketCaja({ reporte }: { reporte: ReporteCaja }) {
       <Bloque titulo="Efectivo en caja">
         <Linea titulo="Fondo inicial" valor={formatoBs(efectivo.fondoInicial)} />
         <Linea titulo="+ Cobros en efectivo" valor={formatoBs(efectivo.cobros)} />
-        <Linea titulo="+ Ingresos" valor={formatoBs(efectivo.ingresos)} />
-        <Linea titulo="- Egresos" valor={formatoBs(efectivo.egresos)} />
-        <Linea titulo="- Sangrías" valor={formatoBs(efectivo.sangrias)} />
+        <Linea titulo="+ Efectivo agregado" valor={formatoBs(efectivo.ingresos)} />
+        <Linea titulo="- Gastos y pagos" valor={formatoBs(efectivo.egresos)} />
+        <Linea titulo="- A caja fuerte" valor={formatoBs(efectivo.sangrias)} />
         <Linea titulo="Esperado" valor={formatoBs(efectivo.esperado)} fuerte />
       </Bloque>
 
@@ -74,7 +75,7 @@ export function TicketCaja({ reporte }: { reporte: ReporteCaja }) {
           {reporte.movimientos.map((m) => (
             <Linea
               key={m.id}
-              titulo={`${formatoHora(m.fecha)} ${NOMBRE_CLASE[m.clase]}: ${m.concepto}${m.anulado ? ' (anulado)' : ''}`}
+              titulo={`${formatoHora(m.fecha)} ${ACCION_MOVIMIENTO[m.clase].corto}: ${m.concepto}${m.anulado ? ' (anulado)' : ''}`}
               valor={formatoConSigno(m.direccion === 'ENTRADA' ? m.monto : -m.monto)}
               menor
             />

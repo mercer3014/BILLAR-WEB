@@ -19,9 +19,9 @@ export function HojaLateral({ abierto, titulo, onCerrar, children }: Props) {
         <Dialog.Overlay className="fixed inset-0 z-50 bg-[rgba(0,0,0,0.55)]" />
         <Dialog.Content
           className={[
-            'fixed z-50 flex w-full min-w-0 max-w-full flex-col overflow-hidden border border-[var(--linf)] bg-[var(--sup)] shadow-[var(--sombra-dialogo)]',
-            'max-sm:inset-x-0 max-sm:bottom-0 max-sm:max-h-[min(92dvh,640px)] max-sm:rounded-t-[var(--radio-dialogo)]',
-            'sm:inset-y-0 sm:right-0 sm:w-[min(100%,28rem)] sm:border-l',
+            'fixed z-50 flex w-full min-w-0 max-w-full flex-col overflow-hidden border border-[var(--lin)] bg-[var(--sup)] shadow-[var(--sombra-dialogo)]',
+            'max-sm:inset-x-0 max-sm:bottom-0 max-sm:max-h-[min(92dvh,640px)] max-sm:rounded-t-lg',
+            'sm:inset-y-2 sm:right-2 sm:w-[min(100%,28rem)] sm:rounded-lg',
           ].join(' ')}
           aria-describedby={undefined}
         >

@@ -1,15 +1,19 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import {
   actualizarMesaSchema,
   crearMesaSchema,
+  crearTipoMesaSchema,
   crearZonaSchema,
   type ActualizarMesa,
   type CrearMesa,
   type MesaAdministrada,
+  type TipoMesaDetalle,
   type ZonaDetalle,
 } from '@taco/shared';
+import { useSesion } from '@/components/providers/contexto-sesion';
 import { Boton } from '@/components/ui/boton';
 import { BotonIcono } from '@/components/ui/boton-icono';
 import { CLASE_CONTROL_COMPACTO, CamposCompactos } from '@/components/ui/campo';
@@ -19,6 +23,7 @@ import { Insignia } from '@/components/ui/insignia';
 import { SelectorImagen } from '@/components/ui/selector-imagen';
 import {
   CLAVE_MESAS,
+  CLAVE_TIPOS_MESA,
   CLAVE_ZONAS,
   useInvalidarAjustes,
   useMesasAdmin,
@@ -27,21 +32,59 @@ import {
   useZonas,
 } from '@/hooks/use-ajustes';
 import { actualizarMesa, crearMesa } from '@/services/mesas.service';
-import { actualizarZona, crearZona } from '@/services/zonas.service';
+import { actualizarTipoMesa, actualizarZona, crearTipoMesa, crearZona, listarTiposMesaGestion } from '@/services/zonas.service';
 import { ErrorApiCliente } from '@/services/api';
 import { EstadoCarga, EstadoError, MarcoAjustes } from './estado-carga';
 
 const ID_ZONA_NUEVA = 'form-zona-nueva';
 const ID_MESA_NUEVA = 'form-mesa-nueva';
 const ID_MESA_EDITAR = 'form-mesa-editar';
+const ID_TIPO = 'form-tipo-mesa';
+
+/** Bajo la misma raíz que los tipos activos: invalidar uno refresca los dos. */
+const CLAVE_TIPOS_GESTION = [...CLAVE_TIPOS_MESA, 'gestion'] as const;
+
+type Pestana = 'mesas' | 'zonas' | 'tipos';
+
+/** Qué es cada cosa, en palabras del dueño. */
+const PESTANAS: { id: Pestana; titulo: string; ayuda: string }[] = [
+  {
+    id: 'mesas',
+    titulo: 'Mesas',
+    ayuda: 'Cada mesa del local. Al crearla eliges en qué zona está, de qué tipo es y con qué tarifa cobra.',
+  },
+  {
+    id: 'zonas',
+    titulo: 'Zonas',
+    ayuda: 'Sectores del local para agrupar las mesas en el salón: Planta baja, Terraza, Sala VIP…',
+  },
+  {
+    id: 'tipos',
+    titulo: 'Tipos de mesa',
+    ayuda:
+      'Qué clase de mesa es: Pool, Snooker, Carambola, Consumo… Dice si la mesa cobra por tiempo (con reloj) o solo lo que se consume. Valen para todas las sucursales.',
+  },
+];
+
+const ESTADO_MESA: Record<MesaAdministrada['estado_fisico'], string> = {
+  ACTIVA: 'Activa',
+  MANTENIMIENTO: 'En mantenimiento',
+  INACTIVA: 'Inactiva',
+};
+
+type BorradorTipo = { id: string | null; nombre: string; cobraTiempo: boolean };
 
 export function SeccionMesasZonas() {
+  const { usuario } = useSesion();
+  const esDueno = usuario.usuario.esPropietario;
   const zonasQ = useZonas(true);
   const mesasQ = useMesasAdmin(true);
   const tiposQ = useTiposMesa(true);
+  const tiposGestionQ = useQuery({ queryKey: CLAVE_TIPOS_GESTION, queryFn: listarTiposMesaGestion });
   const tarifasQ = useTarifas(true);
   const invalidar = useInvalidarAjustes();
 
+  const [pestana, setPestana] = useState<Pestana>('mesas');
   const [nombreZona, setNombreZona] = useState('');
   const [dialogoMesa, setDialogoMesa] = useState(false);
   const [mesaEditar, setMesaEditar] = useState<MesaAdministrada | null>(null);
@@ -58,17 +101,9 @@ export function SeccionMesasZonas() {
     tipoMesaId: '',
     colorInsignia: '#0B0B0B',
   });
-
-  const mesasPorZona = useMemo(() => {
-    const mapa = new Map<string, MesaAdministrada[]>();
-    for (const m of mesasQ.data ?? []) {
-      const clave = m.zona?.id ?? '_sin';
-      const lista = mapa.get(clave) ?? [];
-      lista.push(m);
-      mapa.set(clave, lista);
-    }
-    return mapa;
-  }, [mesasQ.data]);
+  const [borradorTipo, setBorradorTipo] = useState<BorradorTipo | null>(null);
+  const [errorTipo, setErrorTipo] = useState<string | undefined>();
+  const [enviandoTipo, setEnviandoTipo] = useState(false);
 
   const crearZonaHandler = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -99,7 +134,7 @@ export function SeccionMesasZonas() {
 
   const alternarZona = async (zona: ZonaDetalle) => {
     const siguiente = zona.estado === 'ACTIVO' ? 'INACTIVO' : 'ACTIVO';
-  const ok =
+    const ok =
       siguiente === 'INACTIVO'
         ? await confirmar({
             titulo: 'Desactivar zona',
@@ -129,6 +164,7 @@ export function SeccionMesasZonas() {
       tarifaId: primeraTarifa,
       colorInsignia: '#0B0B0B',
     });
+    setErroresMesa({});
     setDialogoMesa(true);
   };
 
@@ -147,7 +183,7 @@ export function SeccionMesasZonas() {
     try {
       await crearMesa(parsed.data);
       setDialogoMesa(false);
-      invalidar([CLAVE_MESAS, CLAVE_ZONAS]);
+      invalidar([CLAVE_MESAS, CLAVE_ZONAS, CLAVE_TIPOS_MESA]);
       await avisar({ titulo: 'Mesa creada', mensaje: 'La mesa ya figura en el salón.' });
     } catch (err) {
       if (err instanceof ErrorApiCliente && err.detalles) {
@@ -161,6 +197,54 @@ export function SeccionMesasZonas() {
       }
     } finally {
       setEnviandoMesa(false);
+    }
+  };
+
+  const guardarTipo = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!borradorTipo || enviandoTipo) return;
+    const parsed = crearTipoMesaSchema.safeParse({ nombre: borradorTipo.nombre, cobraTiempo: borradorTipo.cobraTiempo });
+    if (!parsed.success) {
+      setErrorTipo(parsed.error.issues[0]?.message ?? 'Revisa el nombre');
+      return;
+    }
+    setEnviandoTipo(true);
+    try {
+      if (borradorTipo.id) await actualizarTipoMesa(borradorTipo.id, parsed.data);
+      else await crearTipoMesa(parsed.data);
+      setBorradorTipo(null);
+      invalidar([CLAVE_TIPOS_MESA, CLAVE_MESAS]);
+      await avisar({
+        titulo: borradorTipo.id ? 'Tipo de mesa actualizado' : 'Tipo de mesa creado',
+        mensaje: borradorTipo.id
+          ? `«${parsed.data.nombre}» ya tiene los cambios.`
+          : `Ya puedes elegir «${parsed.data.nombre}» al crear una mesa.`,
+      });
+    } catch (err) {
+      await avisar({ titulo: 'No se guardó', mensaje: err instanceof Error ? err.message : 'Intenta de nuevo.' });
+    } finally {
+      setEnviandoTipo(false);
+    }
+  };
+
+  const alternarTipo = async (tipo: TipoMesaDetalle) => {
+    const siguiente = tipo.estado === 'ACTIVO' ? 'INACTIVO' : 'ACTIVO';
+    if (siguiente === 'INACTIVO') {
+      const ok = await confirmar({
+        titulo: 'Desactivar tipo de mesa',
+        mensaje:
+          tipo.mesas > 0
+            ? `Ya no podrás elegir «${tipo.nombre}» al crear mesas. Las ${tipo.mesas} mesas que lo usan siguen funcionando igual.`
+            : `Ya no podrás elegir «${tipo.nombre}» al crear mesas.`,
+        confirmarTexto: 'Desactivar',
+      });
+      if (!ok) return;
+    }
+    try {
+      await actualizarTipoMesa(tipo.id, { estado: siguiente });
+      invalidar([CLAVE_TIPOS_MESA]);
+    } catch (err) {
+      await avisar({ titulo: 'No se actualizó', mensaje: err instanceof Error ? err.message : 'Intenta de nuevo.' });
     }
   };
 
@@ -182,113 +266,294 @@ export function SeccionMesasZonas() {
 
   const zonas = zonasQ.data ?? [];
   const mesas = mesasQ.data ?? [];
+  const tipos = tiposGestionQ.data ?? [];
+  const tiposActivos = tiposQ.data ?? [];
+  const conteo: Record<Pestana, number> = { mesas: mesas.length, zonas: zonas.length, tipos: tipos.length };
+  const actual = PESTANAS.find((p) => p.id === pestana)!;
 
   return (
-    <MarcoAjustes titulo="Mesas y zonas" descripcion="Organiza el salón por zonas y administra las mesas.">
-      <div className="flex flex-wrap gap-3">
-        <Boton variante="primario" onClick={abrirMesa} disabled={!tiposQ.data?.length}>
-          Nueva mesa
-        </Boton>
+    <MarcoAjustes
+      titulo="Mesas, zonas y tipos"
+      descripcion="Aquí se arma el salón: crea las zonas del local, los tipos de mesa que usas y luego cada mesa."
+    >
+      {/* Pestañas internas con su cantidad */}
+      <div
+        className="inline-flex max-w-full self-start overflow-hidden rounded-sm border border-[var(--linf)] bg-[var(--sup)]"
+        role="tablist"
+        aria-label="Mesas, zonas y tipos"
+      >
+        {PESTANAS.map((p) => {
+          const activa = p.id === pestana;
+          return (
+            <button
+              key={p.id}
+              type="button"
+              role="tab"
+              aria-selected={activa}
+              className={[
+                'flex min-h-[var(--control-h)] items-center gap-1.5 whitespace-nowrap border-l border-[var(--linf)] px-3 text-sm font-semibold first:border-l-0',
+                activa ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)] hover:bg-[var(--ele)]',
+              ].join(' ')}
+              onClick={() => setPestana(p.id)}
+            >
+              {p.titulo}
+              <span className="font-[family-name:var(--fuente-cifras)] text-xs tabular-nums opacity-70">{conteo[p.id]}</span>
+            </button>
+          );
+        })}
       </div>
 
-      <div className="border border-[var(--linf)] bg-[var(--sup)]">
-        <h3 className="etiqueta texto-secundario border-b border-[var(--lin)] px-4 py-3">Zonas</h3>
-        <ul className="divide-y divide-[var(--lin)]">
-          {zonas.map((z) => (
-            <li key={z.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-              <div>
-                <p className="break-words font-semibold text-[var(--txt)]">{z.nombre}</p>
-                <p className="break-words text-sm text-[var(--sec)]">
-                  {z.mesas} mesa{z.mesas === 1 ? '' : 's'} · {z.estado === 'ACTIVO' ? 'Activa' : 'Inactiva'}
-                </p>
+      <div className="overflow-hidden rounded-md border border-[var(--linf)] bg-[var(--sup)]" role="tabpanel">
+        {/* Qué es esto y el botón para agregar, siempre arriba */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--lin)] px-3 py-2">
+          <p className="min-w-0 flex-1 basis-64 text-sm text-[var(--sec)]">{actual.ayuda}</p>
+          {pestana === 'mesas' ? (
+            <Boton
+              variante="primario"
+              className="!min-h-[var(--control-h)]"
+              onClick={abrirMesa}
+              disabled={!tiposActivos.length}
+              title={tiposActivos.length ? undefined : 'Primero crea un tipo de mesa'}
+            >
+              Nueva mesa
+            </Boton>
+          ) : pestana === 'tipos' && esDueno ? (
+            <Boton
+              variante="primario"
+              className="!min-h-[var(--control-h)]"
+              onClick={() => {
+                setErrorTipo(undefined);
+                setBorradorTipo({ id: null, nombre: '', cobraTiempo: true });
+              }}
+            >
+              Nuevo tipo de mesa
+            </Boton>
+          ) : null}
+        </div>
+
+        {pestana === 'zonas' ? (
+          <CamposCompactos>
+            <form
+              id={ID_ZONA_NUEVA}
+              className="flex flex-col gap-2.5 border-b border-[var(--lin)] px-3 py-2.5 sm:flex-row sm:items-end"
+              onSubmit={(e) => void crearZonaHandler(e)}
+            >
+              <div className="min-w-0 flex-1">
+                <CampoTexto
+                  etiqueta="Nombre de la zona nueva"
+                  placeholder="Ej.: Terraza"
+                  valor={nombreZona}
+                  onCambio={setNombreZona}
+                  mensajeError={erroresZona.nombre}
+                  disabled={enviandoZona}
+                />
               </div>
               <Boton
-                variante="secundario"
-                onClick={() => void alternarZona(z)}
-                aria-label={z.estado === 'ACTIVO' ? `Desactivar zona ${z.nombre}` : `Activar zona ${z.nombre}`}
-              >
-                {z.estado === 'ACTIVO' ? 'Desactivar' : 'Activar'}
-              </Boton>
-            </li>
-          ))}
-          {zonas.length === 0 ? (
-            <li className="px-4 py-6 text-center text-sm text-[var(--sec)]">Aún no hay zonas.</li>
-          ) : null}
-        </ul>
-        <CamposCompactos>
-          <form
-            id={ID_ZONA_NUEVA}
-            className="flex flex-col gap-2.5 border-t border-[var(--lin)] p-3 sm:flex-row sm:items-end"
-            onSubmit={(e) => void crearZonaHandler(e)}
-          >
-            <div className="min-w-0 flex-1">
-              <CampoTexto
-                etiqueta="Nueva zona"
-                valor={nombreZona}
-                onCambio={setNombreZona}
-                mensajeError={erroresZona.nombre}
+                type="submit"
+                variante="primario"
+                className="!min-h-[var(--control-h)]"
                 disabled={enviandoZona}
-              />
-            </div>
-            <Boton
-              type="submit"
-              variante="secundario"
-              className="!min-h-[40px] [@media(pointer:coarse)]:!min-h-[44px]"
-              disabled={enviandoZona}
-              aria-busy={enviandoZona}
-            >
-              Agregar zona
-            </Boton>
-          </form>
-        </CamposCompactos>
-      </div>
+                aria-busy={enviandoZona}
+              >
+                Agregar zona
+              </Boton>
+            </form>
+          </CamposCompactos>
+        ) : null}
 
-      <div className="border border-[var(--linf)] bg-[var(--sup)]">
-        <h3 className="etiqueta texto-secundario border-b border-[var(--lin)] px-4 py-3">
-          Mesas ({mesas.length})
-        </h3>
-        <ul className="divide-y divide-[var(--lin)]">
-          {mesas.map((m) => (
-            <li key={m.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
-              <Insignia numero={m.codigo} color={m.color_insignia} tamano="sm" />
-              <div className="min-w-0 flex-1">
-                <p className="break-words font-semibold text-[var(--txt)]">{m.nombre}</p>
-                <p className="break-words text-sm text-[var(--sec)]">
-                  {m.zona?.nombre ?? 'Sin zona'} · {m.tipo_mesa.nombre}
-                  {m.tarifa ? ` · ${m.tarifa.nombre}` : ''} · {m.estado_fisico}
-                </p>
+        {pestana === 'mesas' ? (
+          <ul className="divide-y divide-[var(--lin)]">
+            {mesas.map((m) => (
+              <li key={m.id} className="flex items-center gap-2.5 px-3 py-2">
+                <Insignia numero={m.codigo} color={m.color_insignia} tamano="sm" />
+                <div className="min-w-0 flex-1">
+                  <p className="break-words font-semibold text-[var(--txt)]">{m.nombre}</p>
+                  <p className="break-words text-sm text-[var(--sec)]">
+                    {m.zona?.nombre ?? 'Sin zona'} · {m.tipo_mesa.nombre}
+                    {m.tarifa ? ` · ${m.tarifa.nombre}` : m.tipo_mesa.cobra_tiempo ? ' · Sin tarifa' : ''} ·{' '}
+                    {ESTADO_MESA[m.estado_fisico]}
+                  </p>
+                </div>
+                <BotonIcono
+                  icono="lapiz"
+                  etiqueta={`Editar mesa ${m.nombre}`}
+                  onClick={() => {
+                    setMesaEditar(m);
+                    setBorradorMesa({
+                      nombre: m.nombre,
+                      imagenId: m.imagen_id,
+                      version: m.version,
+                    });
+                    setVistaImagenMesa(null);
+                    setErroresMesa({});
+                  }}
+                />
+              </li>
+            ))}
+            {mesas.length === 0 ? (
+              <li className="px-3 py-5 text-center text-sm text-[var(--sec)]">
+                Aún no hay mesas. Pulsa «Nueva mesa» para crear la primera.
+              </li>
+            ) : null}
+          </ul>
+        ) : pestana === 'zonas' ? (
+          <ul className="divide-y divide-[var(--lin)]">
+            {zonas.map((z) => (
+              <li key={z.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+                <div className="min-w-0">
+                  <p className="break-words font-semibold text-[var(--txt)]">{z.nombre}</p>
+                  <p className="break-words text-sm text-[var(--sec)]">
+                    {z.mesas} mesa{z.mesas === 1 ? '' : 's'} · {z.estado === 'ACTIVO' ? 'Activa' : 'Inactiva'}
+                  </p>
+                </div>
+                <Boton
+                  variante="secundario"
+                  className="!min-h-[var(--control-h)]"
+                  onClick={() => void alternarZona(z)}
+                  aria-label={z.estado === 'ACTIVO' ? `Desactivar zona ${z.nombre}` : `Activar zona ${z.nombre}`}
+                >
+                  {z.estado === 'ACTIVO' ? 'Desactivar' : 'Activar'}
+                </Boton>
+              </li>
+            ))}
+            {zonas.length === 0 ? (
+              <li className="px-3 py-5 text-center text-sm text-[var(--sec)]">Aún no hay zonas.</li>
+            ) : null}
+          </ul>
+        ) : (
+          <>
+            {tiposGestionQ.isLoading ? (
+              <p className="px-3 py-5 text-center text-sm text-[var(--sec)]" aria-busy="true">
+                Cargando tipos…
+              </p>
+            ) : tiposGestionQ.error ? (
+              <div className="flex flex-col items-center gap-2 px-3 py-5 text-center">
+                <p className="text-sm text-[var(--sec)]">{tiposGestionQ.error.message}</p>
+                <Boton onClick={() => void tiposGestionQ.refetch()}>Reintentar</Boton>
               </div>
-              <BotonIcono
-                icono="lapiz"
-                etiqueta={`Editar mesa ${m.nombre}`}
-                onClick={() => {
-                  setMesaEditar(m);
-                  setBorradorMesa({
-                    nombre: m.nombre,
-                    imagenId: m.imagen_id,
-                    version: m.version,
-                  });
-                  setVistaImagenMesa(null);
-                  setErroresMesa({});
-                }}
-              />
-            </li>
-          ))}
-          {mesas.length === 0 ? (
-            <li className="px-4 py-6 text-center text-sm text-[var(--sec)]">No hay mesas registradas.</li>
-          ) : null}
-        </ul>
+            ) : (
+              <ul className="divide-y divide-[var(--lin)]">
+                {tipos.map((t) => (
+                  <li key={t.id} className="flex flex-wrap items-center gap-2 px-3 py-2">
+                    <div className="min-w-0 flex-1">
+                      <p className="flex flex-wrap items-center gap-2 break-words font-semibold text-[var(--txt)]">
+                        {t.nombre}
+                        <span className="rounded-xs border border-[var(--linf)] px-1.5 py-0.5 text-xs font-medium text-[var(--sec)]">
+                          {t.cobraTiempo ? 'Cobra tiempo' : 'Solo consumo'}
+                        </span>
+                      </p>
+                      <p className="text-sm text-[var(--sec)]">
+                        {t.mesas} mesa{t.mesas === 1 ? '' : 's'} en el negocio · {t.estado === 'ACTIVO' ? 'Activo' : 'Inactivo'}
+                      </p>
+                    </div>
+                    {esDueno ? (
+                      <span className="flex items-center gap-1">
+                        <BotonIcono
+                          icono="lapiz"
+                          etiqueta={`Editar tipo ${t.nombre}`}
+                          onClick={() => {
+                            setErrorTipo(undefined);
+                            setBorradorTipo({ id: t.id, nombre: t.nombre, cobraTiempo: t.cobraTiempo });
+                          }}
+                        />
+                        <Boton
+                          variante="secundario"
+                          className="!min-h-[var(--control-h)]"
+                          onClick={() => void alternarTipo(t)}
+                          aria-label={t.estado === 'ACTIVO' ? `Desactivar tipo ${t.nombre}` : `Activar tipo ${t.nombre}`}
+                        >
+                          {t.estado === 'ACTIVO' ? 'Desactivar' : 'Activar'}
+                        </Boton>
+                      </span>
+                    ) : null}
+                  </li>
+                ))}
+                {tipos.length === 0 ? (
+                  <li className="px-3 py-5 text-center text-sm text-[var(--sec)]">Aún no hay tipos de mesa.</li>
+                ) : null}
+              </ul>
+            )}
+            {!esDueno ? (
+              <p className="border-t border-[var(--lin)] px-3 py-2 text-xs text-[var(--sec)]">
+                Los tipos de mesa se comparten entre sucursales: solo el dueño puede crearlos o cambiarlos.
+              </p>
+            ) : null}
+          </>
+        )}
       </div>
 
-      {zonas.map((z) => {
-        const lista = mesasPorZona.get(z.id);
-        if (!lista?.length) return null;
-        return (
-          <p key={z.id} className="sr-only">
-            {z.nombre}: {lista.length} mesas
-          </p>
-        );
-      })}
+      <Dialogo
+        abierto={borradorTipo != null}
+        titulo={borradorTipo?.id ? 'Editar tipo de mesa' : 'Nuevo tipo de mesa'}
+        mensaje="Vale para todas las sucursales del negocio."
+        onCerrar={() => {
+          if (!enviandoTipo) setBorradorTipo(null);
+        }}
+        acciones={
+          <>
+            <Boton variante="fantasma" disabled={enviandoTipo} onClick={() => setBorradorTipo(null)}>
+              Cancelar
+            </Boton>
+            <Boton type="submit" form={ID_TIPO} variante="primario" disabled={enviandoTipo} aria-busy={enviandoTipo}>
+              {borradorTipo?.id ? 'Guardar' : 'Crear'}
+            </Boton>
+          </>
+        }
+      >
+        {borradorTipo ? (
+          <form id={ID_TIPO} noValidate className="flex flex-col gap-3" onSubmit={(e) => void guardarTipo(e)}>
+            <CampoTexto
+              etiqueta="Nombre"
+              placeholder="Ej.: Pool, Snooker, Carambola, Consumo"
+              valor={borradorTipo.nombre}
+              disabled={enviandoTipo}
+              mensajeError={errorTipo}
+              onCambio={(v) => {
+                setBorradorTipo((p) => (p ? { ...p, nombre: v } : p));
+                setErrorTipo(undefined);
+              }}
+            />
+            <fieldset className="flex flex-col gap-1.5 border-0 p-0">
+              <legend className="etiqueta-campo mb-1">¿Cómo se cobra?</legend>
+              {(
+                [
+                  [true, 'Por tiempo, con reloj', 'Para mesas de juego: Pool, Snooker, Carambola…'],
+                  [false, 'Solo lo que se consume', 'Mesas para comer o beber, sin reloj.'],
+                ] as const
+              ).map(([valor, titulo, detalle]) => {
+                const elegido = borradorTipo.cobraTiempo === valor;
+                return (
+                  <label
+                    key={String(valor)}
+                    className={[
+                      'flex min-h-[var(--control-h)] cursor-pointer items-start gap-2.5 rounded-sm border px-3 py-2',
+                      elegido ? 'border-[var(--txt)] bg-[var(--ele)]' : 'border-[var(--linf)]',
+                    ].join(' ')}
+                  >
+                    <input
+                      type="radio"
+                      name="cobra-tiempo"
+                      className="mt-1 accent-[var(--accion)]"
+                      checked={elegido}
+                      disabled={enviandoTipo}
+                      onChange={() => setBorradorTipo((p) => (p ? { ...p, cobraTiempo: valor } : p))}
+                    />
+                    <span className="min-w-0">
+                      <span className="block text-sm font-semibold">{titulo}</span>
+                      <span className="block text-xs text-[var(--sec)]">{detalle}</span>
+                    </span>
+                  </label>
+                );
+              })}
+            </fieldset>
+            {borradorTipo.id ? (
+              <p className="text-xs text-[var(--sec)]">
+                Cambiar cómo se cobra solo se puede con todas las mesas de este tipo libres.
+              </p>
+            ) : null}
+          </form>
+        ) : null}
+      </Dialogo>
 
       <Dialogo
         abierto={mesaEditar != null}
@@ -316,7 +581,7 @@ export function SeccionMesasZonas() {
         {mesaEditar ? (
           <form
             id={ID_MESA_EDITAR}
-            className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,240px)_minmax(0,1fr)] [&>*]:min-w-0"
+            className="grid min-w-0 grid-cols-1 gap-3 lg:grid-cols-[minmax(0,240px)_minmax(0,1fr)] [&>*]:min-w-0"
             onSubmit={(e) => {
               e.preventDefault();
               void (async () => {
@@ -359,7 +624,7 @@ export function SeccionMesasZonas() {
                 setVistaImagenMesa(vista);
               }}
             />
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-2.5 sm:grid-cols-2">
               <CampoTexto
                 etiqueta="Nombre"
                 valor={borradorMesa.nombre ?? ''}
@@ -375,7 +640,7 @@ export function SeccionMesasZonas() {
       <Dialogo
         abierto={dialogoMesa}
         titulo="Nueva mesa"
-        mensaje="Los datos se aplican a la sucursal actual."
+        mensaje="Se crea en la sucursal actual. ¿Falta una zona o un tipo? Créalos en sus pestañas."
         onCerrar={() => setDialogoMesa(false)}
         amplio
         acciones={
@@ -409,21 +674,22 @@ export function SeccionMesasZonas() {
             />
           </div>
           <label className="flex flex-col gap-0.5 text-sm sm:col-span-4">
-            <span className="etiqueta texto-secundario text-[10px] leading-tight">Tipo de mesa</span>
+            <span className="etiqueta-campo">Tipo de mesa</span>
             <select
               className={CLASE_CONTROL_COMPACTO}
               value={mesaNueva.tipoMesaId ?? ''}
               onChange={(e) => setMesaNueva((p) => ({ ...p, tipoMesaId: e.target.value }))}
             >
-              {(tiposQ.data ?? []).map((t) => (
+              {tiposActivos.map((t) => (
                 <option key={t.id} value={t.id}>
                   {t.nombre}
+                  {t.cobraTiempo ? '' : ' (solo consumo)'}
                 </option>
               ))}
             </select>
           </label>
           <label className="flex flex-col gap-0.5 text-sm sm:col-span-4">
-            <span className="etiqueta texto-secundario text-[10px] leading-tight">Zona</span>
+            <span className="etiqueta-campo">Zona</span>
             <select
               className={CLASE_CONTROL_COMPACTO}
               value={mesaNueva.zonaId ?? ''}
@@ -438,7 +704,7 @@ export function SeccionMesasZonas() {
             </select>
           </label>
           <label className="flex flex-col gap-0.5 text-sm sm:col-span-4">
-            <span className="etiqueta texto-secundario text-[10px] leading-tight">Tarifa</span>
+            <span className="etiqueta-campo">Tarifa</span>
             <select
               className={CLASE_CONTROL_COMPACTO}
               value={mesaNueva.tarifaId ?? ''}

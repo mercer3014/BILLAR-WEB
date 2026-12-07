@@ -30,8 +30,8 @@ export function SelectorSucursal() {
 
   if (!puedeCambiar) {
     return (
-      <p className="flex min-h-[28px] min-w-0 max-w-full items-center gap-2 text-sm font-semibold sm:min-h-[44px]">
-        <Icono nombre="tienda" tamano={18} className="shrink-0" />
+      <p className="flex min-h-[28px] min-w-0 max-w-full items-center gap-2 text-sm font-semibold sm:min-h-[var(--control-h)]">
+        <Icono nombre="tienda" tamano={16} className="shrink-0 text-[var(--sec)]" />
         <span className="sr-only">Sucursal: </span>
         <span className="min-w-0 truncate">{nombre}</span>
       </p>
@@ -43,11 +43,11 @@ export function SelectorSucursal() {
       href="/sucursales"
       aria-label={`Sucursal actual: ${nombre}. Cambiar de sucursal`}
       title="Cambiar de sucursal"
-      className="flex min-h-[44px] min-w-0 max-w-full items-center gap-2 border border-[var(--linf)] px-2.5 text-sm font-semibold transition-colors hover:border-[var(--txt)] hover:bg-[var(--ele)]"
+      className="flex h-8 min-w-0 max-w-full items-center gap-1.5 rounded-sm px-2 text-[0.8125rem] font-semibold transition-colors hover:bg-[var(--ele)] [@media(pointer:coarse)]:h-11"
     >
-      <Icono nombre="tienda" tamano={18} className="shrink-0" />
+      <Icono nombre="tienda" tamano={16} className="shrink-0 text-[var(--sec)]" />
       <span className="min-w-0 max-w-[12rem] truncate">{nombre}</span>
-      <Icono nombre="chevron-abajo" tamano={16} className="shrink-0 text-[var(--sec)]" />
+      <Icono nombre="chevron-abajo" tamano={14} className="shrink-0 text-[var(--sec)]" />
     </Link>
   );
 }

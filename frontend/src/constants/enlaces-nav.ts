@@ -98,13 +98,6 @@ export const enlacesOperacion: readonly EnlaceNav[] = [
     grupo: 'gestion',
     permisosAlguno: ['reportes.ver'],
   },
-  {
-    href: '/panel',
-    etiqueta: 'Panel',
-    icono: 'panel',
-    grupo: 'gestion',
-    permisosAlguno: ['reportes.ver'],
-  },
   // Sistema
   {
     href: '/sistema/usuarios',

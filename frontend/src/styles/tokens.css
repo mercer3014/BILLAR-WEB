@@ -1,28 +1,27 @@
-/* Tokens TACO — paleta «Tinta de caja» — oscuro por defecto, claro con [data-tema="claro"] */
+/* Tokens TACO — identidad El Junte: noche azul, amarillo y rojo */
 
 :root {
-  --bg: #10100f;
-  --sup: #1a1a18;
-  --ele: #262623;
-  --lin: #32322e;
-  --linf: #6e6c65;
-  --txt: #f5f4f0;
-  --sec: #9c9a92;
-  --pano: #2b82ff;
-  --neon: #ff6a00;
-  --libre: #28c76f;
-  --ocupada: #ff4d4f;
-  --excedida: #ff6a00;
-  --pausada: #0a84ff;
-  --reservada: #b56bff;
-  --peligro: #ff4d4f;
-  --peligro-suave: rgba(255, 77, 79, 0.12);
-  /* Texto sobre foto oscurecida: claro en los dos temas */
-  /* Acción principal: naranja en oscuro, tinta negra en claro (paleta «Tinta de caja») */
-  --accion: #ff6a00;
-  --sobre-accion: #10100f;
-  --accion-hover: #ff8126;
-  --sobre-foto: #f5f4f0;
+  --bg: #090d16;
+  --sup: #101827;
+  --ele: #172238;
+  --lin: #263650;
+  --linf: #536783;
+  --txt: #f7f8fa;
+  --sec: #adb8c9;
+  --pano: #f6c700;
+  --neon: #f6c700;
+  --libre: #35c86a;
+  --ocupada: #ef493e;
+  --excedida: #ff8a34;
+  /* Pausada en azul: el amarillo ya es el acento y no se distinguiría */
+  --pausada: #5b9dff;
+  --reservada: #c84ba5;
+  --peligro: #ef493e;
+  --peligro-suave: rgba(239, 73, 62, 0.14);
+  --accion: #f6c700;
+  --sobre-accion: #101827;
+  --accion-hover: #ffdc33;
+  --sobre-foto: #ffffff;
 
   --esp-1: 0.25rem;
   --esp-2: 0.5rem;
@@ -31,10 +30,23 @@
   --esp-5: 1.25rem;
   --esp-6: 1.5rem;
 
-  --radio-chico: 2px;
-  --radio-dialogo: 4px;
+  /* Redondeo: escala única. xs chips/insignias · sm botones y campos · md tarjetas y filas · lg diálogos y paneles · full píldoras y avatares */
+  --radio-xs: 4px;
+  --radio-sm: 8px;
+  --radio-md: 12px;
+  --radio-lg: 16px;
+  --radio-full: 9999px;
+  /* Alturas (como YoContador): cabecera 44 px; botones y campos 34 px (28 compactos) con mouse,
+     44 px en pantallas táctiles */
+  --alto-barra: 2.75rem;
+  --control-h: 2.125rem;
+  --control-h-sm: 1.75rem;
 
-  --sombra-dialogo: 6px 6px 0 rgba(0, 0, 0, 0.6);
+  /* Alias de la escala anterior (no usar en código nuevo) */
+  --radio-chico: var(--radio-sm);
+  --radio-dialogo: var(--radio-lg);
+
+  --sombra-dialogo: 0 18px 48px rgba(0, 0, 0, 0.45);
 
   color-scheme: dark;
 }
@@ -47,22 +59,31 @@
   --linf: #8a887f;
   --txt: #111110;
   --sec: #575652;
-  --pano: #0066ff;
-  --neon: #b83b00;
+  /* El amarillo de marca no se lee sobre fondo claro (1,4:1): en claro el acento es ámbar oscuro (4,8:1)
+     y el amarillo queda en el botón principal, sobre azul noche */
+  --pano: #101827;
+  --neon: #8a6100;
   --libre: #136f3a;
   --ocupada: #b42318;
   --excedida: #b83b00;
   --pausada: #0066cc;
   --reservada: #7a2ecc;
   --peligro: #b42318;
-  --accion: #111110;
-  --sobre-accion: #ffffff;
-  --accion-hover: #b83b00;
+  --accion: #101827;
+  --sobre-accion: #f6c700;
+  --accion-hover: #263650;
   --peligro-suave: rgba(180, 35, 24, 0.1);
 
-  --sombra-dialogo: 6px 6px 0 rgba(0, 0, 0, 0.18);
+  --sombra-dialogo: 0 18px 48px rgba(16, 24, 39, 0.16);
 
   color-scheme: light;
+}
+
+@media (pointer: coarse) {
+  :root {
+    --control-h: 2.75rem;
+    --control-h-sm: 2.75rem;
+  }
 }
 
 @theme inline {
@@ -86,6 +107,10 @@
 
   --radius-chico: var(--radio-chico);
   --radius-dialogo: var(--radio-dialogo);
+  --radius-xs: var(--radio-xs);
+  --radius-sm: var(--radio-sm);
+  --radius-md: var(--radio-md);
+  --radius-lg: var(--radio-lg);
 }
 
 @media (prefers-reduced-motion: reduce) {

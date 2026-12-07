@@ -20,7 +20,7 @@
     background: var(--bg);
     color: var(--txt);
     font-family: var(--fuente-texto), system-ui, sans-serif;
-    font-size: clamp(0.8125rem, 0.75rem + 0.35vw, 1rem);
+    font-size: clamp(0.875rem, 0.85rem + 0.2vw, 1rem);
     line-height: 1.4;
     -webkit-font-smoothing: antialiased;
   }
@@ -49,7 +49,7 @@
 .titulo-xl {
   font-family: var(--fuente-titulo), system-ui, sans-serif;
   font-weight: 700;
-  font-size: clamp(2rem, 1.6rem + 1.8vw, 4rem);
+  font-size: clamp(2rem, 1.5rem + 1.25vw, 3rem);
   letter-spacing: -0.025em;
   line-height: 0.98;
 }
@@ -57,19 +57,27 @@
 .titulo-lg {
   font-family: var(--fuente-titulo), system-ui, sans-serif;
   font-weight: 700;
-  font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.75rem);
+  font-size: clamp(1.25rem, 1.15rem + 0.25vw, 1.5rem);
   letter-spacing: -0.01em;
 }
 
 .titulo-md {
   font-family: var(--fuente-titulo), system-ui, sans-serif;
   font-weight: 700;
-  font-size: clamp(1rem, 0.95rem + 0.25vw, 1.25rem);
+  font-size: clamp(1rem, 0.95rem + 0.2vw, 1.125rem);
+}
+
+/* Etiqueta de campo de formulario (como YoContador): 12 px, peso medio, sin mayúsculas */
+.etiqueta-campo {
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--sec);
 }
 
 .etiqueta {
   font-weight: 700;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   line-height: 1.2;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -83,13 +91,13 @@
 
 .cifras-md {
   font-family: var(--fuente-cifras), ui-monospace, monospace;
-  font-size: clamp(0.9375rem, 0.9rem + 0.2vw, 1.0625rem);
+  font-size: 1rem;
   font-weight: 400;
 }
 
 .cifras-lg {
   font-family: var(--fuente-cifras), ui-monospace, monospace;
-  font-size: clamp(1.125rem, 1rem + 0.5vw, 1.5rem);
+  font-size: 1.25rem;
   font-weight: 500;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
@@ -97,7 +105,7 @@
 
 .cifras-xl {
   font-family: var(--fuente-cifras), ui-monospace, monospace;
-  font-size: clamp(1.25rem, 1.1rem + 0.7vw, 1.75rem);
+  font-size: 1.5rem;
   font-weight: 500;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
@@ -154,7 +162,7 @@
 @container (max-width: 14rem) {
   .fila-cifras-mesa .cifra-cronometro,
   .fila-cifras-mesa .cifra-monto {
-    font-size: 15px;
+    font-size: 16px;
     letter-spacing: -0.02em;
   }
 }
@@ -162,7 +170,7 @@
 @container (max-width: 11.5rem) {
   .fila-cifras-mesa .cifra-cronometro,
   .fila-cifras-mesa .cifra-monto {
-    font-size: 13px;
+    font-size: 14px;
   }
 }
 
@@ -236,7 +244,7 @@
 }
 
 .ticket-menor {
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .ticket-firmas {

@@ -1,8 +1,6 @@
-import type { Metadata } from 'next';
-import { PantallaPanel } from '@/views/pantalla-panel';
+import { redirect } from 'next/navigation';
 
-export const metadata: Metadata = { title: 'Panel' };
-
+/** El panel se retiró del menú (decisión del dueño, 06/12): sus cifras ya están en Reportes. */
 export default function PaginaPanel() {
-  return <PantallaPanel />;
+  redirect('/reportes');
 }

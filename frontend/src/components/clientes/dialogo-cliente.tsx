@@ -138,8 +138,8 @@ export function DialogoCliente({ cliente, onCerrar, onGuardado }: Props) {
     >
       <form id={ID_FORMULARIO} noValidate onSubmit={(e) => void enviar(e)} className="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
         <div className="flex flex-col gap-0.5 sm:col-span-4">
-          <span className="etiqueta texto-secundario text-[10px] leading-tight">Tipo</span>
-          <div className="grid grid-cols-3 border border-[var(--linf)] bg-[var(--bg)]" role="group" aria-label="Tipo de cliente">
+          <span className="etiqueta-campo">Tipo</span>
+          <div className="grid grid-cols-3 overflow-hidden rounded-sm border border-[var(--linf)] bg-[var(--bg)]" role="group" aria-label="Tipo de cliente">
             {TIPOS_CLIENTE.map((opcion) => {
               const activo = tipo === opcion.valor;
               return (
@@ -150,7 +150,7 @@ export function DialogoCliente({ cliente, onCerrar, onGuardado }: Props) {
                   disabled={enviando}
                   onClick={() => setTipo(opcion.valor)}
                   className={[
-                    'min-h-[40px] border-l border-[var(--linf)] px-1.5 text-xs font-semibold first:border-l-0 [@media(pointer:coarse)]:min-h-[44px]',
+                    'min-h-[var(--control-h)] border-l border-[var(--linf)] px-1.5 text-xs font-semibold first:border-l-0 ',
                     activo ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
                   ].join(' ')}
                 >
@@ -182,7 +182,7 @@ export function DialogoCliente({ cliente, onCerrar, onGuardado }: Props) {
         </div>
 
         <div className="flex flex-col gap-0.5 sm:col-span-3">
-          <label htmlFor={idTipoDoc} className="etiqueta texto-secundario text-[10px] leading-tight">
+          <label htmlFor={idTipoDoc} className="etiqueta-campo">
             Tipo doc.
           </label>
           <select
