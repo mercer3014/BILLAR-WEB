@@ -46,7 +46,7 @@ export function CampoClave({
       adornoFinal={
         <button
           type="button"
-          className="-mr-3 flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center text-[var(--sec)] hover:text-[var(--txt)] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--pano)] disabled:cursor-not-allowed disabled:opacity-50"
+          className="-mr-3 flex min-h-[var(--control-h)] min-w-[var(--control-h)] shrink-0 items-center justify-center text-[var(--sec)] hover:text-[var(--txt)] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--pano)] disabled:cursor-not-allowed disabled:opacity-50"
           disabled={disabled}
           onClick={() => setVisible((v) => !v)}
           aria-label={visible ? 'Ocultar contraseña' : 'Mostrar contraseña'}

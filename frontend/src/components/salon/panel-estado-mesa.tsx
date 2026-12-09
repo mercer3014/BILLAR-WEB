@@ -4,6 +4,7 @@ import Image from 'next/image';
 import { calcularCobroTiempo, type MesaSalon } from '@taco/shared';
 import { Icono } from '@/components/ui/icono';
 import { Insignia } from '@/components/ui/insignia';
+import { mostrarControlPausa } from '@/components/salon/acciones-mesa';
 import { BloqueDetalleTiempo } from '@/components/salon/bloque-detalle-tiempo';
 import { useAhoraServidor } from '@/hooks/use-ahora-servidor';
 import { useRelojVivo } from '@/hooks/use-reloj-vivo';
@@ -45,6 +46,7 @@ export function PanelEstadoMesa({
   const ahora = useAhoraServidor(partida, desfaseMs);
   const msVivo = useRelojVivo(desfaseMs, Boolean(partida));
   const pausada = mesa.estado === 'PAUSADA';
+  const mostrarPausa = mostrarControlPausa(mesa);
 
   let cronometro = '—';
   let cronometroAcento = false;
@@ -91,7 +93,7 @@ export function PanelEstadoMesa({
       <div className="relative h-[120px] bg-[var(--ele)]" style={{ backgroundColor: mesa.colorInsignia || undefined }}>
         <Image src={imagenMesa(mesa)} alt="" fill sizes="340px" className="object-cover" />
         <div className="absolute inset-0 bg-[rgba(0,0,0,0.45)]" />
-        <div className="absolute inset-x-0 bottom-0 flex items-end gap-2 px-5 py-3">
+        <div className="absolute inset-x-0 bottom-0 flex items-end gap-2 px-4 py-3">
           <Insignia numero={numeroInsignia(mesa)} color={mesa.colorInsignia || '#2a3a4a'} />
           <div className="min-w-0 text-white">
             <p className="truncate text-xs uppercase tracking-wide opacity-80">{descripcionMesa(mesa)}</p>
@@ -100,10 +102,10 @@ export function PanelEstadoMesa({
         </div>
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-5 py-4">
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3">
         <p className={['cifras-xl text-center', cronometroAcento ? 'texto-acento' : ''].join(' ')}>{cronometro}</p>
         {partida ? (
-          <div className="flex h-2.5 overflow-hidden bg-[var(--ele)]" aria-hidden>
+          <div className="flex h-2.5 overflow-hidden rounded-full bg-[var(--ele)]" aria-hidden>
             <div
               className="barra-bloque-tiempo h-full bg-[var(--txt)]"
               style={{ width: `${Math.round(avance * 100)}%` }}
@@ -116,7 +118,7 @@ export function PanelEstadoMesa({
         <BloqueDetalleTiempo partida={partida} desfaseMs={desfaseMs} />
 
         {aviso ? (
-          <div className="flex gap-2 border-2 border-[var(--excedida)] bg-[rgba(255,107,0,0.12)] px-3 py-2.5 text-sm">
+          <div className="flex gap-2 rounded-md border-2 border-[var(--excedida)] bg-[rgba(255,107,0,0.12)] px-3 py-2.5 text-sm">
             <Icono nombre="cobrar" tamano={18} className="shrink-0 text-[var(--excedida)]" />
             <p>{aviso}</p>
           </div>
@@ -129,12 +131,14 @@ export function PanelEstadoMesa({
             disabled={!puedeAbrir || !partida}
             onClick={onTraspasar}
           />
-          <BotonAccion
-            etiqueta={pausada ? 'Reanudar' : 'Pausar'}
-            icono={pausada ? 'reanudar' : 'pausa'}
-            disabled={!puedeAbrir || !partida || ocupado}
-            onClick={onPausar}
-          />
+          {mostrarPausa ? (
+            <BotonAccion
+              etiqueta={pausada ? 'Reanudar' : 'Pausar'}
+              icono={pausada ? 'reanudar' : 'pausa'}
+              disabled={!puedeAbrir || !partida || ocupado}
+              onClick={onPausar}
+            />
+          ) : null}
           <BotonAccion
             etiqueta="Dividir cuenta"
             icono="clientes"
@@ -156,7 +160,7 @@ export function PanelEstadoMesa({
 
 function BloqueRegla({ texto }: { texto: string }) {
   return (
-    <div className="border border-[var(--lin)] bg-[var(--sup)] px-3 py-2 text-xs text-[var(--sec)]">
+    <div className="rounded-md border border-[var(--lin)] bg-[var(--sup)] px-3 py-2 text-xs text-[var(--sec)]">
       <span className="etiqueta block text-[var(--sec)]">Regla</span>
       {texto}
     </div>
@@ -183,7 +187,7 @@ function BotonAccion({
       disabled={disabled}
       className={[
         'btn-chip-catalogo flex min-h-[66px] flex-col items-center justify-center gap-1.5',
-        'border border-[var(--linf)] bg-[var(--bg)] text-sm font-semibold',
+        'rounded-sm border border-[var(--linf)] bg-[var(--bg)] text-sm font-semibold',
         'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pano)]',
         'disabled:cursor-not-allowed disabled:opacity-45',
       ].join(' ')}

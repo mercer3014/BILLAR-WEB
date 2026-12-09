@@ -20,7 +20,7 @@ export function BloqueMermas({ mermas, filtro }: Props) {
 
   return (
     <section
-      className="flex min-w-0 flex-col gap-3 border border-[var(--lin)] bg-[var(--sup)] p-3.5"
+      className="flex min-w-0 flex-col gap-2.5 rounded-md border border-[var(--lin)] bg-[var(--sup)] p-3"
       aria-labelledby="tit-mermas"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -60,9 +60,9 @@ export function BloqueMermas({ mermas, filtro }: Props) {
         <p className="text-sm text-[var(--sec)]">No se registraron mermas en este rango.</p>
       ) : (
         <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-12">
-          <div className="flex min-w-0 flex-col gap-2 border border-[var(--lin)] bg-[var(--bg)] p-3 lg:col-span-5">
+          <div className="flex min-w-0 flex-col gap-2 rounded-md border border-[var(--lin)] bg-[var(--bg)] p-3 lg:col-span-5">
             <h3 className="etiqueta text-[var(--sec)]">Por clase</h3>
-            <ul className="flex flex-col gap-2.5">
+            <ul className="flex flex-col gap-2">
               {mermas.porClase.map((c) => {
                 const pctAncho = c.costoTotal > 0 ? Math.max(4, Math.round((c.costoTotal / maxClase) * 100)) : 0;
                 return (
@@ -75,9 +75,9 @@ export function BloqueMermas({ mermas, filtro }: Props) {
                       </span>
                       <span className="cifras-sm shrink-0 tabular-nums">{formatoBs(c.costoTotal)}</span>
                     </div>
-                    <div className="h-1.5 w-full bg-[var(--ele)]" aria-hidden>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--ele)]" aria-hidden>
                       {pctAncho > 0 ? (
-                        <div className="h-full bg-[var(--ocupada)]" style={{ width: `${pctAncho}%` }} />
+                        <div className="h-full rounded-full bg-[var(--ocupada)]" style={{ width: `${pctAncho}%` }} />
                       ) : null}
                     </div>
                   </li>

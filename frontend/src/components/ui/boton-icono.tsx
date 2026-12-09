@@ -12,8 +12,8 @@ type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
 };
 
 const CLASE_BASE = [
-  'inline-flex min-h-[44px] min-w-[44px] items-center justify-center',
-  'rounded-[var(--radio-chico)] border border-transparent',
+  'inline-flex h-[var(--control-h)] w-[var(--control-h)] shrink-0 items-center justify-center',
+  'rounded-sm border border-transparent',
   'text-[var(--sec)] transition-colors duration-150',
   'hover:bg-[var(--ele)] hover:text-[var(--txt)] hover:border-[var(--linf)]',
   'active:scale-[0.97] motion-reduce:active:scale-100',

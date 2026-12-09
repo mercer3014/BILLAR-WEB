@@ -12,6 +12,7 @@ const seleccionTurno = {
   caja_id: true,
   jornada_id: true,
   cajero_id: true,
+  cerrado_por_id: true,
   fondo_inicial: true,
   fondo_siguiente: true,
   abierto_en: true,
@@ -64,7 +65,41 @@ const seleccionMotivo = {
   monto_requiere_autorizacion: true,
 } satisfies Prisma.MotivoMovimientoSelect;
 
+/** Turno cerrado para el historial: su último conteo de cierre trae esperado, contado y diferencia. */
+const seleccionTurnoCerrado = {
+  id: true,
+  numero: true,
+  estado: true,
+  abierto_en: true,
+  cerrado_en: true,
+  fondo_inicial: true,
+  caja: { select: { nombre: true } },
+  jornada: { select: { fecha_operativa: true } },
+  cajero: persona,
+  cerrado_por: persona,
+  arqueos: {
+    where: { tipo: 'CIERRE_TURNO' },
+    orderBy: { version: 'desc' },
+    take: 1,
+    select: { efectivo_esperado: true, efectivo_contado: true, diferencia: true, dentro_tolerancia: true },
+  },
+} satisfies Prisma.TurnoCajaSelect;
+
+/** Arqueo con el que se cerró un turno, para volver a mostrar su reporte Z. */
+const seleccionArqueoCierre = {
+  id: true,
+  version: true,
+  efectivo_contado: true,
+  diferencia: true,
+  dentro_tolerancia: true,
+  comentario: true,
+  hash_reporte: true,
+  aprobado_por: persona,
+} satisfies Prisma.ArqueoSelect;
+
 export type TurnoCajaFila = Prisma.TurnoCajaGetPayload<{ select: typeof seleccionTurno }>;
+export type TurnoCerradoFila = Prisma.TurnoCajaGetPayload<{ select: typeof seleccionTurnoCerrado }>;
+export type ArqueoCierreFila = Prisma.ArqueoGetPayload<{ select: typeof seleccionArqueoCierre }>;
 export type PagoTurnoFila = Prisma.PagoGetPayload<{ select: typeof seleccionPago }>;
 export type MovimientoFila = Prisma.MovimientoCajaGetPayload<{ select: typeof seleccionMovimiento }>;
 export type ArqueoFila = Prisma.ArqueoGetPayload<{ select: typeof seleccionArqueo }>;
@@ -155,6 +190,8 @@ export interface OperacionesCaja {
 
   parametro(clave: string): Promise<Prisma.JsonValue | null>;
   ultimoArqueo(turnoId: string): Promise<ArqueoFila | null>;
+  /** Último conteo de cierre de un turno, con comentario, huella y quién aprobó la diferencia */
+  arqueoDeCierre(turnoId: string): Promise<ArqueoCierreFila | null>;
   crearArqueo(datos: SinSucursal<Prisma.ArqueoUncheckedCreateInput>): Promise<{ id: string }>;
   actualizarArqueo(arqueoId: string, datos: Prisma.ArqueoUncheckedUpdateManyInput): Promise<void>;
   nombreUsuario(usuarioId: string): Promise<string>;
@@ -176,6 +213,20 @@ export class CajaModel {
     return this.db.claveIdempotencia.findFirst({
       where: { sucursal_id: sucursalId, clave },
       select: { hash_solicitud: true, respuesta: true },
+    });
+  }
+
+  /**
+   * Turnos cerrados de la sucursal, del más reciente al más antiguo.
+   * `despuesDe` es el id del último turno de la página anterior.
+   */
+  turnosCerrados(sucursalId: string, limite: number, despuesDe?: string): Promise<TurnoCerradoFila[]> {
+    return this.db.turnoCaja.findMany({
+      where: { sucursal_id: sucursalId, estado: { in: ['CERRADO', 'CERRADO_CON_DIFERENCIA'] } },
+      select: seleccionTurnoCerrado,
+      orderBy: [{ cerrado_en: 'desc' }, { id: 'desc' }],
+      take: limite,
+      ...(despuesDe ? { cursor: { id: despuesDe }, skip: 1 } : {}),
     });
   }
 
@@ -411,6 +462,14 @@ function operaciones(tx: Prisma.TransactionClient, sucursalId: string): Operacio
       return tx.arqueo.findFirst({
         where: { sucursal_id: sucursalId, turno_id: turnoId, tipo: 'CIERRE_TURNO' },
         select: seleccionArqueo,
+        orderBy: { version: 'desc' },
+      });
+    },
+
+    arqueoDeCierre(turnoId) {
+      return tx.arqueo.findFirst({
+        where: { sucursal_id: sucursalId, turno_id: turnoId, tipo: 'CIERRE_TURNO' },
+        select: seleccionArqueoCierre,
         orderBy: { version: 'desc' },
       });
     },

@@ -4,74 +4,14 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { Tooltip } from 'radix-ui';
-import { useMemo, useSyncExternalStore, type ReactNode } from 'react';
-import { Insignia } from '@/components/ui/insignia';
+import { useMemo, useState, type ReactNode } from 'react';
 import { confirmarCerrarSesion } from '@/components/ui/dialogo';
 import { Icono } from '@/components/ui/icono';
 import { esRutaActiva, gruposVisiblesPara } from '@/constants/enlaces-nav';
 import { useSesion } from '@/components/providers/contexto-sesion';
 import { useResumenBarras } from '@/hooks/use-resumen-barras';
 import { salir } from '@/services/auth.service';
-import { inicialesUsuario } from '@/utils/iniciales';
-
-const CLAVE_MODO_NAV = 'taco.nav.modo';
-type ModoBarra = 'expandido' | 'compacto';
-
-const oyentesModo = new Set<() => void>();
-
-function leerModoBarra(): ModoBarra {
-  try {
-    const guardado = localStorage.getItem(CLAVE_MODO_NAV);
-    if (guardado === 'expandido' || guardado === 'compacto') return guardado;
-  } catch {
-    /* sin almacenamiento */
-  }
-  if (typeof window !== 'undefined' && window.matchMedia('(min-width: 1440px)').matches) {
-    return 'expandido';
-  }
-  return 'compacto';
-}
-
-function suscribirModoBarra(oyente: () => void): () => void {
-  oyentesModo.add(oyente);
-  const mq = typeof window !== 'undefined' ? window.matchMedia('(min-width: 1440px)') : null;
-  const alCambiarAncho = () => {
-    try {
-      if (localStorage.getItem(CLAVE_MODO_NAV)) return;
-    } catch {
-      /* sin almacenamiento */
-    }
-    oyente();
-  };
-  const alCambiarStorage = (e: StorageEvent) => {
-    if (e.key === CLAVE_MODO_NAV) oyente();
-  };
-  mq?.addEventListener('change', alCambiarAncho);
-  if (typeof window !== 'undefined') {
-    window.addEventListener('storage', alCambiarStorage);
-  }
-  return () => {
-    oyentesModo.delete(oyente);
-    mq?.removeEventListener('change', alCambiarAncho);
-    if (typeof window !== 'undefined') {
-      window.removeEventListener('storage', alCambiarStorage);
-    }
-  };
-}
-
-function useModoBarraLateral(): [ModoBarra, () => void] {
-  const modo = useSyncExternalStore(suscribirModoBarra, leerModoBarra, () => 'compacto' as ModoBarra);
-  const alternar = () => {
-    const siguiente: ModoBarra = modo === 'expandido' ? 'compacto' : 'expandido';
-    try {
-      localStorage.setItem(CLAVE_MODO_NAV, siguiente);
-    } catch {
-      /* sin almacenamiento */
-    }
-    oyentesModo.forEach((o) => o());
-  };
-  return [modo, alternar];
-}
+import { MarcaElJunte } from '@/components/ui/marca-el-junte';
 
 function TooltipLateral({
   texto,
@@ -90,7 +30,7 @@ function TooltipLateral({
         <Tooltip.Content
           side="right"
           sideOffset={8}
-          className="z-50 whitespace-nowrap rounded-[var(--radio-chico)] border border-[var(--linf)] bg-[var(--sup)] px-2.5 py-1.5 text-xs font-semibold text-[var(--txt)] shadow-sm"
+          className="z-50 whitespace-nowrap rounded-xs border border-[var(--linf)] bg-[var(--sup)] px-2.5 py-1.5 text-xs font-semibold text-[var(--txt)] shadow-sm"
         >
           {texto}
         </Tooltip.Content>
@@ -105,11 +45,10 @@ export function BarraLateral() {
   const mesasEnUso = useResumenBarras()?.metricas.mesasEnUso ?? 0;
   const router = useRouter();
   const queryClient = useQueryClient();
-  const [modo, alternarModo] = useModoBarraLateral();
-  const expandido = modo === 'expandido';
+  const [expandido, setExpandido] = useState(true);
+  const alternarModo = () => setExpandido((e) => !e);
 
   const grupos = useMemo(() => gruposVisiblesPara(usuario), [usuario]);
-  const iniciales = inicialesUsuario(usuario.usuario.nombre);
   const nombreSucursal = usuario.sucursal?.nombre ?? 'Sin sucursal';
   const puedeCambiarSucursal =
     usuario.usuario.esPropietario || usuario.sucursalesDisponibles.some((s) => s.id !== usuario.sucursal?.id);
@@ -127,11 +66,16 @@ export function BarraLateral() {
 
   return (
     <Tooltip.Provider delayDuration={200} skipDelayDuration={100}>
+      {/* Reserva el ancho de la barra fija para que no cubra el contenido */}
+      <div
+        className={['hidden shrink-0 md:block', expandido ? 'w-[240px]' : 'w-[88px]'].join(' ')}
+        aria-hidden
+      />
       <nav
         className={[
-          'hidden shrink-0 flex-col border-r border-[var(--lin)] bg-[var(--sup)] lg:sticky lg:top-0 lg:flex lg:h-dvh',
+          'hidden flex-col border-r border-[var(--lin)] bg-[var(--sup)] md:fixed md:left-0 md:top-0 md:z-50 md:flex md:h-dvh',
           'motion-safe:transition-[width] motion-safe:duration-150',
-          expandido ? 'w-[220px]' : 'w-[88px]',
+          expandido ? 'w-[240px]' : 'w-[88px]',
         ].join(' ')}
         aria-label="Navegación principal"
       >
@@ -140,20 +84,19 @@ export function BarraLateral() {
           className={[
             'flex shrink-0 border-b border-[var(--lin)]',
             expandido
-              ? 'h-[64px] items-center justify-between px-3.5'
+              ? 'h-[var(--alto-barra)] items-center justify-between px-2.5'
               : 'flex-col items-center justify-center gap-1 py-2.5',
           ].join(' ')}
         >
           <Link
             href="/salon"
             className={[
-              'flex min-h-[44px] items-center gap-2.5 rounded-[var(--radio-chico)]',
+              'flex items-center gap-2.5 rounded-sm',
               expandido ? 'px-1' : 'flex-col justify-center gap-0.5',
             ].join(' ')}
             aria-label="Ir al salón"
           >
-            <Insignia numero="8" color="#0b0b0b" tamano="md" />
-            <span className="etiqueta tracking-[0.2em]">TACO</span>
+            <MarcaElJunte />
           </Link>
 
           <TooltipLateral texto="Expandir menú" activo={!expandido}>
@@ -162,7 +105,7 @@ export function BarraLateral() {
               onClick={alternarModo}
               aria-label={expandido ? 'Contraer menú lateral' : 'Expandir menú lateral'}
               aria-expanded={expandido}
-              className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--radio-chico)] text-[var(--sec)] hover:bg-[var(--ele)] hover:text-[var(--txt)]"
+              className="flex h-9 w-9 items-center justify-center rounded-sm text-[var(--sec)] hover:bg-[var(--ele)] hover:text-[var(--txt)] [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11"
             >
               <Icono nombre={expandido ? 'panel-contraer' : 'panel-expandir'} tamano={20} />
             </button>
@@ -177,7 +120,7 @@ export function BarraLateral() {
                 <p
                   id={`nav-grupo-${grupo.id}`}
                   className={[
-                    'etiqueta px-4 pb-1 text-[11px] text-[var(--sec)]',
+                    'etiqueta px-5 pb-1 text-xs text-[var(--sec)]',
                     idx === 0 ? 'pt-1' : 'mt-2 border-t border-[var(--lin)] pt-3',
                   ].join(' ')}
                 >
@@ -192,7 +135,7 @@ export function BarraLateral() {
                 </>
               )}
 
-              <ul className="flex flex-col">
+              <ul className="flex flex-col gap-0.5 px-2">
                 {grupo.enlaces.map((enlace) => {
                   const activo = esRutaActiva(ruta, enlace.href);
                   const esSalonConMesas = enlace.href === '/salon' && mesasEnUso > 0;
@@ -204,8 +147,8 @@ export function BarraLateral() {
                           aria-current={activo ? 'page' : undefined}
                           aria-label={!expandido ? enlace.etiqueta : undefined}
                           className={[
-                            'relative flex min-h-[44px] items-center transition-colors duration-100',
-                            expandido ? 'gap-3 px-4 py-2 text-sm' : 'h-[52px] justify-center px-2',
+                            'relative flex min-h-[var(--control-h)] items-center rounded-sm transition-colors duration-100',
+                            expandido ? 'gap-3 px-3 py-2 text-sm' : 'h-[48px] justify-center px-2',
                             activo
                               ? 'bg-[var(--neon)] font-semibold text-[var(--bg)] [&_svg_*]:!stroke-current'
                               : 'text-[var(--sec)] hover:bg-[var(--ele)]/60 hover:text-[var(--txt)]',
@@ -216,7 +159,7 @@ export function BarraLateral() {
                           {esSalonConMesas ? (
                             <span
                               className={[
-                                'min-w-4 bg-[var(--ocupada)] px-1 text-center text-[10px] font-bold leading-4 text-[var(--bg)]',
+                                'min-w-4 bg-[var(--ocupada)] px-1 text-center text-xs font-bold leading-4 text-[var(--bg)]',
                                 expandido ? 'shrink-0' : 'absolute right-3 top-2',
                               ].join(' ')}
                             >
@@ -242,7 +185,7 @@ export function BarraLateral() {
                 href="/sucursales"
                 aria-label={`Sucursal ${nombreSucursal}. Cambiar sucursal`}
                 className={[
-                  'flex min-h-[44px] items-center gap-2.5 rounded-[var(--radio-chico)] bg-[var(--ele)] text-left transition-colors hover:bg-[var(--lin)]',
+                  'flex min-h-[var(--control-h)] items-center gap-2.5 rounded-sm bg-[var(--ele)] text-left transition-colors hover:bg-[var(--lin)]',
                   expandido ? 'w-full px-3 py-2' : 'w-11 justify-center',
                 ].join(' ')}
               >
@@ -250,7 +193,7 @@ export function BarraLateral() {
                 {expandido ? (
                   <span className="min-w-0 flex-1 leading-tight">
                     <span className="block truncate text-xs font-semibold text-[var(--txt)]">{nombreSucursal}</span>
-                    <span className="block text-[11px] text-[var(--sec)]">Cambiar sucursal</span>
+                    <span className="block text-xs text-[var(--sec)]">Cambiar sucursal</span>
                   </span>
                 ) : null}
               </Link>
@@ -267,27 +210,17 @@ export function BarraLateral() {
               : 'flex-col items-center gap-2 py-2.5',
           ].join(' ')}
         >
-          <TooltipLateral texto={usuario.usuario.nombre} activo={!expandido}>
-            <div className="flex min-w-0 items-center gap-2.5">
-              <div
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--txt)] text-sm font-bold text-[var(--bg)]"
-                aria-hidden
-              >
-                {iniciales}
-              </div>
-              {expandido ? (
-                <div className="min-w-0">
-                  <p className="truncate text-xs font-semibold text-[var(--txt)]">{usuario.usuario.nombre}</p>
-                  <p className="truncate text-[11px] text-[var(--sec)]">{usuario.rol?.nombre ?? 'Usuario'}</p>
-                </div>
-              ) : null}
+          {expandido ? (
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs font-semibold text-[var(--txt)]">{usuario.usuario.nombre}</p>
+              <p className="truncate text-xs text-[var(--sec)]">{usuario.rol?.nombre ?? 'Usuario'}</p>
             </div>
-          </TooltipLateral>
+          ) : null}
 
           <TooltipLateral texto="Salir" activo={!expandido}>
             <button
               type="button"
-              className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-[var(--radio-chico)] text-[var(--sec)] hover:bg-[var(--ele)] hover:text-[var(--txt)]"
+              className="flex min-h-[var(--control-h)] min-w-[var(--control-h)] shrink-0 items-center justify-center rounded-sm text-[var(--sec)] hover:bg-[var(--ele)] hover:text-[var(--txt)]"
               aria-label="Salir"
               onClick={() => void cerrarSesion()}
             >

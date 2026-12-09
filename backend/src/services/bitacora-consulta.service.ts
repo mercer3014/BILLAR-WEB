@@ -66,8 +66,10 @@ export class BitacoraConsultaService {
       organizacionId: ctx.organizacionId,
       soloSucursalId: soloSucursal,
       usuarioId: f.usuarioId,
+      modulo: f.modulo,
       accion: f.accion,
       entidad: f.entidad,
+      buscar: f.buscar || undefined,
       fechaDesde: f.desde ? instanteEnZona(f.desde, 0, sucursal.zona_horaria) : undefined,
       fechaHastaExclusiva: f.hasta ? instanteEnZona(f.hasta, 24 * 60, sucursal.zona_horaria) : undefined,
       pagina: f.pagina,
@@ -76,7 +78,7 @@ export class BitacoraConsultaService {
   }
 }
 
-function aEntrada(fila: BitacoraEntradaFila, verEsperado: boolean): EntradaBitacora {
+export function aEntrada(fila: BitacoraEntradaFila, verEsperado: boolean): EntradaBitacora {
   const usuario = fila.usuario;
   const nombreUsuario = usuario
     ? [usuario.persona.nombres, usuario.persona.apellidos].filter(Boolean).join(' ').trim() || null
@@ -89,10 +91,13 @@ function aEntrada(fila: BitacoraEntradaFila, verEsperado: boolean): EntradaBitac
     modulo: fila.modulo,
     accion: fila.accion,
     entidad: fila.entidad,
+    entidadId: fila.entidad_id,
     descripcion: fila.descripcion,
     datosAntes: ocultarCaja ? redactarJson(fila.datos_antes) : fila.datos_antes,
     datosDespues: ocultarCaja ? redactarJson(fila.datos_despues) : fila.datos_despues,
     ip: fila.ip,
+    sucursal: fila.sucursal?.nombre ?? null,
+    dispositivo: fila.agente_usuario,
   };
 }
 

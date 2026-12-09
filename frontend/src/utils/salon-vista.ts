@@ -20,9 +20,9 @@ export function estadoMesaUi(estado: MesaSalon['estado']): EstadoMesa {
     case 'RESERVADA':
       return 'reservada';
     case 'INACTIVA':
+      return 'inactiva';
     case 'MANTENIMIENTO':
-    default:
-      return 'libre';
+      return 'mantenimiento';
   }
 }
 

@@ -1,8 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import type { ConfiguracionTicketDetalle } from '@taco/shared';
+import type { ConfiguracionTicketDetalle, ConfiguracionTicketVista } from '@taco/shared';
 import { NoEncontrado } from '../errors/error-negocio.js';
 import { TicketModel, type TicketFila } from '../models/ticket.model.js';
 import type { ContextoSolicitud } from '../types/contexto-solicitud.js';
+import { urlImagenProducto } from '../utils/url-archivo.js';
 import { BitacoraService } from './bitacora.service.js';
 
 /** CAPA SERVICE: impresión del ticket de cobro. */
@@ -13,16 +14,16 @@ export class TicketService {
     private readonly bitacora: BitacoraService,
   ) {}
 
-  async obtener(ctx: ContextoSolicitud): Promise<ConfiguracionTicketDetalle> {
-    const fila = await this.ticket.buscar(ctx.sucursalId);
-    if (fila) return aDetalle(fila);
-    const nombre = await this.ticket.nombreSucursal(ctx.organizacionId, ctx.sucursalId);
-    if (!nombre) throw new NoEncontrado('La sucursal');
-    return valoresPorDefecto(nombre);
+  async obtener(ctx: ContextoSolicitud): Promise<ConfiguracionTicketVista> {
+    const [detalle, logo] = await Promise.all([
+      this.detalle(ctx),
+      this.ticket.logo(ctx.organizacionId, ctx.sucursalId),
+    ]);
+    return { ...detalle, logoUrl: urlImagenProducto(logo) };
   }
 
-  async guardar(ctx: ContextoSolicitud, d: ConfiguracionTicketDetalle): Promise<ConfiguracionTicketDetalle> {
-    const antes = await this.obtener(ctx);
+  async guardar(ctx: ContextoSolicitud, d: ConfiguracionTicketDetalle): Promise<ConfiguracionTicketVista> {
+    const antes = await this.detalle(ctx);
     const guardado = await this.ticket.guardar(ctx.sucursalId, {
       ancho_papel: d.anchoPapel,
       nombre_negocio: d.nombreNegocio,
@@ -32,6 +33,11 @@ export class TicketService {
       abrir_gaveta: d.abrirGaveta,
       imprimir_al_cobrar: d.imprimirAlCobrar,
       nombre_impresora: d.nombreImpresora ?? null,
+      mostrar_cliente: d.mostrarCliente,
+      mostrar_mesa: d.mostrarMesa,
+      mostrar_cajero: d.mostrarCajero,
+      mostrar_tiempo: d.mostrarTiempo,
+      mostrar_logo: d.mostrarLogo,
     });
     const despues = aDetalle(guardado);
     await this.bitacora.registrar(ctx, {
@@ -43,7 +49,16 @@ export class TicketService {
       datos_antes: antes as never,
       datos_despues: despues as never,
     });
-    return despues;
+    const logo = await this.ticket.logo(ctx.organizacionId, ctx.sucursalId);
+    return { ...despues, logoUrl: urlImagenProducto(logo) };
+  }
+
+  private async detalle(ctx: ContextoSolicitud): Promise<ConfiguracionTicketDetalle> {
+    const fila = await this.ticket.buscar(ctx.sucursalId);
+    if (fila) return aDetalle(fila);
+    const nombre = await this.ticket.nombreSucursal(ctx.organizacionId, ctx.sucursalId);
+    if (!nombre) throw new NoEncontrado('La sucursal');
+    return valoresPorDefecto(nombre);
   }
 }
 
@@ -57,6 +72,11 @@ function aDetalle(f: TicketFila): ConfiguracionTicketDetalle {
     abrirGaveta: f.abrir_gaveta,
     imprimirAlCobrar: f.imprimir_al_cobrar,
     nombreImpresora: f.nombre_impresora,
+    mostrarCliente: f.mostrar_cliente,
+    mostrarMesa: f.mostrar_mesa,
+    mostrarCajero: f.mostrar_cajero,
+    mostrarTiempo: f.mostrar_tiempo,
+    mostrarLogo: f.mostrar_logo,
   };
 }
 
@@ -70,5 +90,10 @@ function valoresPorDefecto(nombreSucursal: string): ConfiguracionTicketDetalle {
     abrirGaveta: true,
     imprimirAlCobrar: true,
     nombreImpresora: null,
+    mostrarCliente: true,
+    mostrarMesa: true,
+    mostrarCajero: true,
+    mostrarTiempo: true,
+    mostrarLogo: true,
   };
 }

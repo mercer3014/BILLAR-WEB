@@ -221,7 +221,7 @@ export function DialogoCierre({ turno, denominaciones, onCerrar, onCerrado }: Pr
         ) : (
           <>
             <div
-              className="flex flex-wrap items-center justify-between gap-2 border-2 px-3 py-2"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-md border-2 px-3 py-2"
               style={{ borderColor: ESTADO_ARQUEO[arqueo.estado].color }}
               role="status"
             >
@@ -236,7 +236,7 @@ export function DialogoCierre({ turno, denominaciones, onCerrar, onCerrado }: Pr
               <span className="cifras-lg">{formatoConSigno(arqueo.diferencia)}</span>
             </div>
 
-            <dl className="grid grid-cols-2 gap-2 border border-[var(--lin)] bg-[var(--bg)] px-3 py-1.5 text-sm">
+            <dl className="grid grid-cols-2 gap-2 rounded-md border border-[var(--lin)] bg-[var(--bg)] px-3 py-1.5 text-sm">
               <div className="flex flex-col">
                 <dt className="etiqueta text-[var(--sec)]">Contado</dt>
                 <dd className="cifras-md mt-0.5">{formatoBs(arqueo.contado)}</dd>

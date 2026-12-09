@@ -30,7 +30,7 @@ export function ContadorDenominaciones({ denominaciones, cantidades, onCambio, d
         if (items.length === 0) return null;
         return (
           <fieldset key={grupo.tipo} className="flex min-w-0 flex-col gap-1.5">
-            <legend className="etiqueta texto-secundario mb-0.5 text-[10px]">{grupo.titulo}</legend>
+            <legend className="etiqueta-campo mb-1">{grupo.titulo}</legend>
             <div
               className={[
                 'grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3',
@@ -46,7 +46,7 @@ export function ContadorDenominaciones({ denominaciones, cantidades, onCambio, d
                   <div
                     key={d.id}
                     className={[
-                      'flex items-end justify-between gap-2 border bg-[var(--bg)] px-2 py-1.5',
+                      'flex items-end justify-between gap-2 rounded-sm border bg-[var(--bg)] px-2 py-1.5',
                       tieneValor ? 'border-[var(--linf)]' : 'border-[var(--lin)]',
                     ].join(' ')}
                   >
@@ -61,7 +61,7 @@ export function ContadorDenominaciones({ denominaciones, cantidades, onCambio, d
                     </div>
                     <output
                       className={[
-                        'cifras-sm flex min-h-[40px] min-w-0 flex-1 items-center justify-end text-right tabular-nums [@media(pointer:coarse)]:min-h-[44px]',
+                        'cifras-sm flex min-h-[var(--control-h)] min-w-0 flex-1 items-center justify-end text-right tabular-nums ',
                         tieneValor ? 'font-semibold text-[var(--txt)]' : 'text-[var(--sec)]',
                       ].join(' ')}
                       aria-label={`Subtotal de ${d.etiqueta}`}

@@ -122,18 +122,18 @@ export function DialogoDividirCuenta({ cuentaId, nombreMesa, detalle, onCerrar, 
     >
       <form id={ID_FORMULARIO} noValidate onSubmit={onSubmit} className="flex min-h-0 flex-col gap-2.5">
         {error ? (
-          <p className="border-2 border-[var(--ocupada)] bg-[rgba(255,107,0,0.1)] px-3 py-2 text-sm" role="alert">
+          <p className="rounded-md border-2 border-[var(--ocupada)] bg-[rgba(255,107,0,0.1)] px-3 py-2 text-sm" role="alert">
             {error}
           </p>
         ) : null}
 
         <ul
-          className="flex max-h-[min(340px,42dvh)] flex-col gap-1 overflow-y-auto border border-[var(--lin)]"
+          className="flex max-h-[min(340px,42dvh)] flex-col gap-1 overflow-y-auto rounded-md border border-[var(--lin)]"
           aria-label="Ítems divisibles"
         >
           {lineas.map((linea) => (
             <li key={linea.item.id} className="flex items-center gap-2 border-b border-[var(--linf)] px-2 py-2 last:border-0">
-              <label className="flex min-h-[44px] min-w-0 flex-1 cursor-pointer items-center gap-2">
+              <label className="flex min-h-[var(--control-h)] min-w-0 flex-1 cursor-pointer items-center gap-2">
                 <input
                   type="checkbox"
                   className="h-4 w-4 shrink-0"
@@ -153,7 +153,7 @@ export function DialogoDividirCuenta({ cuentaId, nombreMesa, detalle, onCerrar, 
                 <div className="flex shrink-0 items-center" role="group" aria-label={`Cantidad de ${linea.item.descripcion}`}>
                   <Boton
                     aria-label="Quitar una unidad"
-                    className="!min-h-[40px] !px-0 w-10 [@media(pointer:coarse)]:!min-h-[44px] [@media(pointer:coarse)]:w-11"
+                    className="!min-h-[var(--control-h)] !px-0 w-10 [@media(pointer:coarse)]:!min-h-[var(--control-h)] [@media(pointer:coarse)]:w-11"
                     disabled={!linea.activo || enviando || linea.cantidad <= 1}
                     onClick={() => ajustar(linea.item.id, -1)}
                   >
@@ -164,7 +164,7 @@ export function DialogoDividirCuenta({ cuentaId, nombreMesa, detalle, onCerrar, 
                   </output>
                   <Boton
                     aria-label="Sumar una unidad"
-                    className="!min-h-[40px] !px-0 w-10 [@media(pointer:coarse)]:!min-h-[44px] [@media(pointer:coarse)]:w-11"
+                    className="!min-h-[var(--control-h)] !px-0 w-10 [@media(pointer:coarse)]:!min-h-[var(--control-h)] [@media(pointer:coarse)]:w-11"
                     disabled={!linea.activo || enviando || linea.cantidad >= linea.item.cantidad}
                     onClick={() => ajustar(linea.item.id, 1)}
                   >

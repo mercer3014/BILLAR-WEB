@@ -1,10 +1,10 @@
-import type { ConfiguracionTicketDetalle } from '@taco/shared';
+import type { ConfiguracionTicketDetalle, ConfiguracionTicketVista } from '@taco/shared';
 import { api } from '@/services/api';
 
-export function obtenerConfiguracionTicket(): Promise<ConfiguracionTicketDetalle> {
-  return api<ConfiguracionTicketDetalle>('/ticket');
+export function obtenerConfiguracionTicket(): Promise<ConfiguracionTicketVista> {
+  return api<ConfiguracionTicketVista>('/ticket');
 }
 
-export function guardarConfiguracionTicket(datos: ConfiguracionTicketDetalle): Promise<ConfiguracionTicketDetalle> {
-  return api<ConfiguracionTicketDetalle>('/ticket', { method: 'PUT', body: datos });
+export function guardarConfiguracionTicket(datos: ConfiguracionTicketDetalle): Promise<ConfiguracionTicketVista> {
+  return api<ConfiguracionTicketVista>('/ticket', { method: 'PUT', body: datos });
 }

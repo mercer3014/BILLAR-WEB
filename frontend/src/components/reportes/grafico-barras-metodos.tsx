@@ -14,19 +14,19 @@ export function GraficoBarrasMetodos({ ventas }: { ventas: VentaMetodo[] }) {
   const max = Math.max(...totales, 1);
 
   return (
-    <div className="flex flex-col gap-2.5">
-      <div className="flex flex-wrap items-center gap-4 text-xs text-[var(--sec)]" aria-hidden="true">
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--sec)]" aria-hidden="true">
         <span className="flex items-center gap-1.5">
-          <span className="inline-block size-2.5 bg-[var(--neon)]" />
+          <span className="inline-block size-2.5 rounded-full bg-[var(--neon)]" />
           Confirmado
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="inline-block size-2.5 bg-[var(--pausada)]" />
+          <span className="inline-block size-2.5 rounded-full bg-[var(--pausada)]" />
           Pendiente
         </span>
       </div>
 
-      <ul className="flex flex-col gap-2.5" aria-hidden="true">
+      <ul className="flex flex-col gap-2" aria-hidden="true">
         {ventas.map((v, i) => {
           const total = totales[i] ?? 0;
           const pctConf = (v.confirmado.total / max) * 100;
@@ -40,7 +40,7 @@ export function GraficoBarrasMetodos({ ventas }: { ventas: VentaMetodo[] }) {
                   {v.pendiente.cantidad > 0 ? ` (${formatoBs(v.pendiente.total)} pend.)` : ''}
                 </span>
               </div>
-              <div className="flex h-2.5 w-full bg-[var(--ele)]">
+              <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-[var(--ele)]">
                 {pctConf > 0 ? (
                   <span className="block h-full bg-[var(--neon)]" style={{ width: `${pctConf}%` }} />
                 ) : null}

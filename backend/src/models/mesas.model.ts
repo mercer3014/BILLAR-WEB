@@ -78,9 +78,10 @@ export class MesasModel {
     return this.db.tarifa.count({ where: { id: tarifaId, sucursal_id: sucursalId } }).then((n) => n > 0);
   }
 
+  /** Solo tipos activos: uno desactivado ya no se asigna a mesas (las que lo tienen siguen igual). */
   existeTipoMesa(organizacionId: string, tipoMesaId: string): Promise<boolean> {
     return this.db.tipoMesa
-      .count({ where: { id: tipoMesaId, organizacion_id: organizacionId } })
+      .count({ where: { id: tipoMesaId, organizacion_id: organizacionId, estado: 'ACTIVO' } })
       .then((n) => n > 0);
   }
 

@@ -181,7 +181,7 @@ export function DialogoProducto({ ficha, categorias, unidades, productos, onCerr
       <form
         id={ID_FORMULARIO}
         noValidate
-        className="grid min-w-0 grid-cols-1 gap-3.5 md:grid-cols-[minmax(0,185px)_minmax(0,1fr)] md:gap-4 [&>*]:min-w-0"
+        className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-[minmax(0,185px)_minmax(0,1fr)] [&>*]:min-w-0"
         onSubmit={(e) => void enviar(e)}
       >
         <SelectorImagen
@@ -212,7 +212,7 @@ export function DialogoProducto({ ficha, categorias, unidades, productos, onCerr
           </div>
 
           <label htmlFor={idCategoria} className="flex flex-col gap-0.5 sm:col-span-4">
-            <span className="etiqueta texto-secundario text-[10px] leading-tight">Categoría</span>
+            <span className="etiqueta-campo">Categoría</span>
             <select
               id={idCategoria}
               className={CLASE_CONTROL_COMPACTO}
@@ -230,7 +230,7 @@ export function DialogoProducto({ ficha, categorias, unidades, productos, onCerr
             {errores.categoriaId ? <span className="text-xs text-[var(--ocupada)]">{errores.categoriaId}</span> : null}
           </label>
           <label htmlFor={idUnidad} className="flex flex-col gap-0.5 sm:col-span-4">
-            <span className="etiqueta texto-secundario text-[10px] leading-tight">Unidad</span>
+            <span className="etiqueta-campo">Unidad</span>
             <select
               id={idUnidad}
               className={CLASE_CONTROL_COMPACTO}
@@ -246,7 +246,7 @@ export function DialogoProducto({ ficha, categorias, unidades, productos, onCerr
             </select>
           </label>
           <label htmlFor={idTipo} className="flex flex-col gap-0.5 sm:col-span-4">
-            <span className="etiqueta texto-secundario text-[10px] leading-tight">Tipo</span>
+            <span className="etiqueta-campo">Tipo</span>
             <select
               id={idTipo}
               className={CLASE_CONTROL_COMPACTO}
@@ -270,8 +270,8 @@ export function DialogoProducto({ ficha, categorias, unidades, productos, onCerr
               className={`flex flex-col gap-0.5 ${ficha ? 'sm:col-span-3' : 'sm:col-span-4'}`}
               title="Con stock, el costo promedio solo cambia al registrar una compra."
             >
-              <span className="etiqueta texto-secundario text-[10px] leading-tight">Costo prom.</span>
-              <p className="cifras-sm flex min-h-[40px] items-center border border-[var(--lin)] bg-[var(--ele)] px-2.5 text-[var(--sec)] [@media(pointer:coarse)]:min-h-[44px]">
+              <span className="etiqueta-campo">Costo prom.</span>
+              <p className="cifras-sm flex min-h-[var(--control-h)] items-center rounded-sm border border-[var(--lin)] bg-[var(--ele)] px-2.5 text-[var(--sec)] ">
                 {formatoBs(ficha.costo)}
               </p>
             </div>
@@ -290,7 +290,7 @@ export function DialogoProducto({ ficha, categorias, unidades, productos, onCerr
           </div>
           {ficha ? (
             <label className="flex flex-col gap-0.5 sm:col-span-3">
-              <span className="etiqueta texto-secundario text-[10px] leading-tight">Estado</span>
+              <span className="etiqueta-campo">Estado</span>
               <select
                 className={CLASE_CONTROL_COMPACTO}
                 value={estado}
@@ -313,7 +313,7 @@ export function DialogoProducto({ ficha, categorias, unidades, productos, onCerr
           </div>
           <label
             htmlFor={idControlStock}
-            className="flex min-h-[40px] items-center gap-2 self-end border border-[var(--lin)] bg-[var(--bg)] px-2.5 text-xs font-medium sm:col-span-4 [@media(pointer:coarse)]:min-h-[44px]"
+            className="flex min-h-[var(--control-h)] items-center gap-2 self-end rounded-sm border border-[var(--lin)] bg-[var(--bg)] px-2.5 text-xs font-medium sm:col-span-4 "
             title={compuesto ? 'El stock se descuenta de cada componente' : undefined}
           >
             <input
@@ -328,12 +328,12 @@ export function DialogoProducto({ ficha, categorias, unidades, productos, onCerr
           </label>
 
           {compuesto ? (
-            <fieldset className="flex flex-col gap-2 border border-[var(--lin)] p-2.5 sm:col-span-12">
+            <fieldset className="flex flex-col gap-2 rounded-md border border-[var(--lin)] p-2.5 sm:col-span-12">
               <div className="flex items-center justify-between gap-2">
-                <legend className="etiqueta text-[10px] text-[var(--sec)]">Componentes ({componentes.length})</legend>
+                <legend className="etiqueta text-xs text-[var(--sec)]">Componentes ({componentes.length})</legend>
                 <Boton
                   variante="secundario"
-                  className="!min-h-[34px] !px-2.5 text-xs [@media(pointer:coarse)]:!min-h-[44px]"
+                  className="!min-h-[34px] !px-2.5 text-xs [@media(pointer:coarse)]:!min-h-[var(--control-h)]"
                   onClick={() => setComponentes((prev) => [...prev, { productoId: '', cantidad: '1' }])}
                 >
                   + Agregar
@@ -365,7 +365,7 @@ export function DialogoProducto({ ficha, categorias, unidades, productos, onCerr
                       />
                       <Boton
                         variante="fantasma"
-                        className="!min-h-[40px] !px-2 [@media(pointer:coarse)]:!min-h-[44px]"
+                        className="!min-h-[var(--control-h)] !px-2 [@media(pointer:coarse)]:!min-h-[var(--control-h)]"
                         onClick={() => setComponentes((prev) => prev.filter((_, i) => i !== indice))}
                       >
                         Quitar
@@ -381,9 +381,9 @@ export function DialogoProducto({ ficha, categorias, unidades, productos, onCerr
           {/* Presentaciones plegadas por defecto para no alargar el diálogo */}
           <details
             open={presentaciones.length > 0 || Boolean(errores.presentaciones)}
-            className="group border border-[var(--lin)] sm:col-span-12"
+            className="group overflow-hidden rounded-md border border-[var(--lin)] sm:col-span-12"
           >
-            <summary className="flex min-h-[38px] cursor-pointer list-none items-center justify-between px-3 text-xs font-semibold [@media(pointer:coarse)]:min-h-[44px]">
+            <summary className="flex min-h-[38px] cursor-pointer list-none items-center justify-between px-3 text-xs font-semibold ">
               <span>
                 Se compra por (presentaciones opcionales{presentaciones.length > 0 ? ` · ${presentaciones.length}` : ''})
               </span>
@@ -404,7 +404,7 @@ export function DialogoProducto({ ficha, categorias, unidades, productos, onCerr
                   />
                   <Boton
                     variante="fantasma"
-                    className="!min-h-[40px] !px-2 [@media(pointer:coarse)]:!min-h-[44px]"
+                    className="!min-h-[var(--control-h)] !px-2 [@media(pointer:coarse)]:!min-h-[var(--control-h)]"
                     onClick={() => setPresentaciones((prev) => prev.filter((_, i) => i !== indice))}
                   >
                     Quitar
@@ -413,7 +413,7 @@ export function DialogoProducto({ ficha, categorias, unidades, productos, onCerr
               ))}
               <Boton
                 variante="secundario"
-                className="self-start !min-h-[36px] !px-3 text-xs [@media(pointer:coarse)]:!min-h-[44px]"
+                className="self-start !min-h-[36px] !px-3 text-xs [@media(pointer:coarse)]:!min-h-[var(--control-h)]"
                 onClick={() => setPresentaciones((prev) => [...prev, { nombre: '', factor: '1' }])}
               >
                 Agregar presentación

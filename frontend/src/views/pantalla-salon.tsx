@@ -46,6 +46,7 @@ export function PantallaSalon() {
   const [dialogo, setDialogo] = useState<DialogoSalon | null>(null);
   const [pausando, setPausando] = useState<ReadonlySet<string>>(() => new Set());
   const [tipoFiltro, setTipoFiltro] = useState<TipoMesaFiltro>('todas');
+  const [estadoFiltro, setEstadoFiltro] = useState<MesaSalon['estado'] | 'todas'>('todas');
   const [zonaFiltro, setZonaFiltro] = useState<string>('todas');
   const [sinConexionVivo, setSinConexionVivo] = useState(false);
 
@@ -170,20 +171,24 @@ export function PantallaSalon() {
       if (!esMesaGrillaApi(m)) return false;
       const tipo = tipoFiltroDesdeMesa(m);
       const tipoOk = tipoFiltro === 'todas' || tipo === tipoFiltro;
+      const estadoOk = estadoFiltro === 'todas' || m.estado === estadoFiltro;
       const zonaOk = zonaFiltro === 'todas' || m.zona?.nombre === zonaFiltro;
-      return tipoOk && zonaOk;
+      return tipoOk && estadoOk && zonaOk;
     });
-  }, [mesas, tipoFiltro, zonaFiltro]);
+  }, [mesas, tipoFiltro, estadoFiltro, zonaFiltro]);
 
   const mesasCompactasFiltradas = useMemo(() => {
     return mesas.filter((m) => {
       if (!esMesaCompactaApi(m)) return false;
       const tipo = tipoFiltroDesdeMesa(m);
       const tipoOk = tipoFiltro === 'todas' || tipo === tipoFiltro;
+      const estadoOk = estadoFiltro === 'todas' || m.estado === estadoFiltro;
       const zonaOk = zonaFiltro === 'todas' || m.zona?.nombre === zonaFiltro;
-      return tipoOk && zonaOk;
+      return tipoOk && estadoOk && zonaOk;
     });
-  }, [mesas, tipoFiltro, zonaFiltro]);
+  }, [mesas, tipoFiltro, estadoFiltro, zonaFiltro]);
+
+  const cantidadMesasFiltradas = mesasGrillaFiltradas.length + mesasCompactasFiltradas.length;
 
   const mostrarGrilla = tipoFiltro === 'todas' || tipoFiltro === 'pool' || tipoFiltro === 'cartas';
   const mostrarCompactas = tipoFiltro === 'todas' || tipoFiltro === 'salas' || tipoFiltro === 'consumo';
@@ -194,10 +199,23 @@ export function PantallaSalon() {
     icono?: ReturnType<typeof iconoPorTipoFiltro>;
   }[] = [
     { id: 'todas', etiqueta: 'Todas' },
-    { id: 'pool', etiqueta: 'Pool', icono: iconoPorTipoFiltro('pool') },
+    { id: 'pool', etiqueta: 'Billar', icono: iconoPorTipoFiltro('pool') },
     { id: 'cartas', etiqueta: 'Cartas', icono: iconoPorTipoFiltro('cartas') },
     { id: 'salas', etiqueta: 'Salas', icono: iconoPorTipoFiltro('salas') },
     { id: 'consumo', etiqueta: 'Consumo', icono: iconoPorTipoFiltro('consumo') },
+  ];
+
+  const filtrosEstado: {
+    id: Exclude<MesaSalon['estado'], 'INACTIVA' | 'MANTENIMIENTO'>;
+    clave: keyof typeof conteosEstado;
+    etiqueta: string;
+    color: string;
+  }[] = [
+    { id: 'LIBRE', clave: 'libre', etiqueta: 'Libres', color: 'var(--libre)' },
+    { id: 'OCUPADA', clave: 'ocupada', etiqueta: 'Ocupadas', color: 'var(--ocupada)' },
+    { id: 'EXCEDIDA', clave: 'excedida', etiqueta: 'Excedidas', color: 'var(--excedida)' },
+    { id: 'PAUSADA', clave: 'pausada', etiqueta: 'Pausadas', color: 'var(--pausada)' },
+    { id: 'RESERVADA', clave: 'reservada', etiqueta: 'Reservadas', color: 'var(--reservada)' },
   ];
 
   if (consulta.isPending) {
@@ -258,7 +276,7 @@ export function PantallaSalon() {
   }
 
   return conDialogos(
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-x-clip px-4 py-4 lg:h-[calc(100dvh-64px)] lg:max-h-[calc(100dvh-64px)] lg:overflow-hidden lg:px-6 lg:py-[18px]">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-x-clip p-3 sm:p-4 lg:h-[calc(100dvh-var(--alto-barra))] lg:max-h-[calc(100dvh-var(--alto-barra))] lg:overflow-hidden">
       {sinConexionVivo ? (
         <p className="text-center text-xs text-[var(--sec)]" role="status">
           Sin conexión en vivo
@@ -272,11 +290,11 @@ export function PantallaSalon() {
           aria-label="Filtros por tipo"
         >
           <div
-            className="flex w-max min-w-full flex-nowrap border border-[var(--linf)] bg-[var(--sup)] sm:w-auto sm:min-w-0 sm:flex-wrap"
+            className="flex w-max min-w-full flex-nowrap overflow-hidden rounded-sm border border-[var(--linf)] bg-[var(--sup)] sm:w-auto sm:min-w-0 sm:flex-wrap"
             role="group"
             aria-label="Filtrar por tipo"
           >
-            {filtrosTipo.map((f) => {
+            {filtrosTipo.filter((f) => f.id === 'todas' || conteosTipo[f.id] > 0).map((f) => {
               const activo = tipoFiltro === f.id;
               const count = conteosTipo[f.id];
               return (
@@ -284,7 +302,7 @@ export function PantallaSalon() {
                   key={f.id}
                   type="button"
                   className={[
-                    'flex min-h-[44px] items-center gap-2 border-l border-[var(--linf)] px-2.5 text-sm font-semibold first:border-l-0',
+                    'flex min-h-[var(--control-h)] items-center gap-2 border-l border-[var(--linf)] px-2.5 text-sm font-semibold first:border-l-0',
                     activo ? 'bg-[var(--txt)] text-[var(--bg)]' : '',
                   ].join(' ')}
                   onClick={() => setTipoFiltro(f.id)}
@@ -303,7 +321,7 @@ export function PantallaSalon() {
 
         <button
           type="button"
-          className="flex min-h-[44px] items-center gap-2 border border-[var(--linf)] px-3 text-sm font-semibold"
+          className="flex min-h-[var(--control-h)] items-center gap-2 rounded-sm border border-[var(--linf)] px-3 text-sm font-semibold"
           aria-label={`Zona: ${zonaFiltro === 'todas' ? 'todas' : zonaFiltro}`}
           onClick={() => {
             const idx = zonas.indexOf(zonaFiltro);
@@ -315,19 +333,37 @@ export function PantallaSalon() {
           <Icono nombre="chevron-abajo" tamano={16} />
         </button>
 
-        <div className="flex flex-1 flex-wrap items-center gap-2 pl-0 text-xs lg:pl-1">
-          <Leyenda color="var(--libre)" cantidad={conteosEstado.libre} texto="libres" />
-          <Leyenda color="var(--ocupada)" cantidad={conteosEstado.ocupada} texto="ocupadas" />
-          <Leyenda color="var(--excedida)" cantidad={conteosEstado.excedida} texto="exced." />
-          <Leyenda color="var(--pausada)" cantidad={conteosEstado.pausada} texto="pausada" />
-          <Leyenda color="var(--reservada)" cantidad={conteosEstado.reservada} texto="reserv." />
+        <div className="flex flex-1 flex-wrap items-center gap-1 text-xs lg:pl-1" role="group" aria-label="Filtrar por estado">
+          {filtrosEstado.map((filtro) => (
+            <Leyenda
+              key={filtro.id}
+              color={filtro.color}
+              cantidad={conteosEstado[filtro.clave]}
+              texto={filtro.etiqueta}
+              activo={estadoFiltro === filtro.id}
+              onClick={() => setEstadoFiltro((actual) => (actual === filtro.id ? 'todas' : filtro.id))}
+            />
+          ))}
         </div>
 
-        <div className="flex h-11 w-full min-w-0 items-center gap-2 border border-[var(--linf)] bg-[var(--bg)] px-3 sm:w-full sm:max-w-[360px] lg:w-[min(360px,100%)]">
-          <Icono nombre="buscar" tamano={18} className="text-[var(--sec)]" />
-          <span className="flex-1 text-[var(--sec)]">Buscar</span>
-        </div>
       </div>
+
+      {mesas.length > 0 && cantidadMesasFiltradas === 0 ? (
+        <div className="flex flex-1 flex-col items-center justify-center gap-2 py-12 text-center text-[var(--sec)]">
+          <p>No hay mesas que coincidan con estos filtros.</p>
+          <button
+            type="button"
+            className="min-h-[var(--control-h)] rounded-sm px-3 text-sm font-semibold text-[var(--txt)] underline underline-offset-2"
+            onClick={() => {
+              setTipoFiltro('todas');
+              setEstadoFiltro('todas');
+              setZonaFiltro('todas');
+            }}
+          >
+            Limpiar filtros
+          </button>
+        </div>
+      ) : null}
 
       {mesas.length === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 py-16 text-center text-[var(--sec)]">
@@ -336,7 +372,7 @@ export function PantallaSalon() {
       ) : null}
 
       {mostrarGrilla ? (
-        <div className="salon-grilla grid min-h-0 min-w-0 flex-1 gap-4 overflow-y-auto min-[1920px]:gap-5">
+        <div className="salon-grilla grid min-h-0 min-w-0 flex-1 gap-3 overflow-y-auto min-[1920px]:gap-4">
           {mesasGrillaFiltradas.map((mesa) => (
             <div key={mesa.id} className="flex min-w-0 flex-col">
               {/* Sin partida no hay reloj: así un nuevo desfase no redibuja las mesas libres */}
@@ -355,11 +391,13 @@ export function PantallaSalon() {
       {mostrarCompactas && mesasCompactasFiltradas.length > 0 ? (
         <section className="flex min-w-0 flex-col gap-3">
           <div className="flex min-w-0 items-center gap-3">
-            <h2 className="etiqueta shrink-0 text-[var(--sec)]">Salas y mesas de consumo</h2>
+            <h2 className="etiqueta shrink-0 text-[var(--sec)]">
+              {conteosTipo.salas > 0 ? 'Salas y mesas de consumo' : 'Mesas de consumo'}
+            </h2>
             <div className="h-px min-w-0 flex-1 bg-[var(--lin)]" aria-hidden />
           </div>
           <div
-            className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4"
+            className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
             role="list"
             aria-label="Salas y consumo"
           >
@@ -381,23 +419,45 @@ export function PantallaSalon() {
   );
 }
 
-function Leyenda({ color, cantidad, texto }: { color: string; cantidad: number; texto: string }) {
+function Leyenda({
+  color,
+  cantidad,
+  texto,
+  activo,
+  onClick,
+}: {
+  color: string;
+  cantidad: number;
+  texto: string;
+  activo: boolean;
+  onClick: () => void;
+}) {
   return (
-    <span className="flex items-center gap-1.5">
+    <button
+      type="button"
+      className={[
+        'flex min-h-[var(--control-h)] items-center gap-1.5 rounded-sm px-1.5 text-left hover:bg-[var(--ele)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--pano)]',
+        activo ? 'bg-[var(--ele)] outline outline-1 outline-[var(--linf)]' : '',
+      ].join(' ')}
+      aria-label={`Filtrar mesas ${texto.toLowerCase()}: ${cantidad}`}
+      aria-pressed={activo}
+      disabled={cantidad === 0 && !activo}
+      onClick={onClick}
+    >
       <i className="inline-block h-2.5 w-2.5 not-italic" style={{ background: color }} aria-hidden />
       <b className="cifras-sm">{cantidad}</b>
       <span className="text-[var(--sec)]">{texto}</span>
-    </span>
+    </button>
   );
 }
 
 function EsqueletoSalon() {
   return (
-    <div className="flex flex-1 flex-col gap-4 px-4 py-4 lg:px-6 lg:py-[18px]" aria-busy="true" aria-label="Cargando salón">
-      <div className="h-11 max-w-xl animate-pulse bg-[var(--ele)]" />
-      <div className="salon-grilla grid flex-1 gap-4">
+    <div className="flex flex-1 flex-col gap-3 p-3 sm:p-4" aria-busy="true" aria-label="Cargando salón">
+      <div className="h-11 max-w-xl animate-pulse rounded-sm bg-[var(--ele)]" />
+      <div className="salon-grilla grid flex-1 gap-3">
         {Array.from({ length: 8 }, (_, i) => (
-          <div key={i} className="h-64 animate-pulse bg-[var(--ele)]" />
+          <div key={i} className="h-64 animate-pulse rounded-md bg-[var(--ele)]" />
         ))}
       </div>
     </div>
@@ -406,7 +466,7 @@ function EsqueletoSalon() {
 
 function EstadoErrorSalon({ mensaje, onReintentar }: { mensaje: string; onReintentar: () => void }) {
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 py-16 text-center">
+    <div className="flex flex-1 flex-col items-center justify-center gap-3 px-4 py-12 text-center">
       <p className="text-[var(--sec)]">{mensaje}</p>
       <Boton variante="primario" onClick={onReintentar}>
         Reintentar
