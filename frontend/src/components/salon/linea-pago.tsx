@@ -80,10 +80,10 @@ type PropsBotonesMetodo = {
   onElegir: (m: MetodoPagoDisponible) => void;
 };
 
-/** Botones para elegir la forma de pago: uno por método que devuelve la API. */
+/** Botones para elegir la forma de pago: uno por cada método habilitado para el cobro. */
 export function BotonesMetodo({ metodos, elegidoId, bloqueado, disabled, grandes = false, onElegir }: PropsBotonesMetodo) {
   return (
-    <div className={grandes ? 'grid grid-cols-2 gap-2 sm:grid-cols-3' : 'grid grid-cols-2 gap-2'}>
+    <div className="grid grid-cols-2 gap-2">
       {metodos.map((m) => {
         const activo = m.id === elegidoId;
         return (

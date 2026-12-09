@@ -6,6 +6,7 @@ import { memo } from 'react';
 import { calcularCobroTiempo, type MesaSalon, type PartidaEnCurso } from '@taco/shared';
 import {
   cuentaDeMesa,
+  mostrarControlPausa,
   puedeAbrirse,
   type AccionMesa,
   type AlAccionarMesa,
@@ -62,6 +63,7 @@ export const TarjetaCompacta = memo(function TarjetaCompacta({
   const abrible = puedeAbrirse(mesa, permisos);
   const conCuenta = cuentaDeMesa(mesa) !== null;
   const pausada = mesa.estado === 'PAUSADA';
+  const mostrarPausa = mostrarControlPausa(mesa);
   let monto = '—';
   let secundario = mesa.descripcion ?? descripcionMesa(mesa);
   const textoChip = mesa.estado === 'INACTIVA' ? 'INACTIVA' : mesa.estado === 'MANTENIMIENTO' ? 'MANT.' : undefined;
@@ -79,8 +81,10 @@ export const TarjetaCompacta = memo(function TarjetaCompacta({
 
   const acciones: { accion: AccionMesa; texto: string; etiqueta: string }[] = [];
   if (mesa.partida && permisos.abrir) {
-    const texto = pausada ? 'Reanudar' : 'Pausar';
-    acciones.push({ accion: pausada ? 'reanudar' : 'pausar', texto, etiqueta: `${texto} ${mesa.nombre}` });
+    if (mostrarPausa) {
+      const texto = pausada ? 'Reanudar' : 'Pausar';
+      acciones.push({ accion: pausada ? 'reanudar' : 'pausar', texto, etiqueta: `${texto} ${mesa.nombre}` });
+    }
     acciones.push({ accion: 'traspasar', texto: 'Mover', etiqueta: `Mover ${mesa.nombre} a otra mesa` });
   }
   if (conCuenta && permisos.agregar) {

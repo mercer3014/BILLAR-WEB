@@ -46,7 +46,7 @@ export function SelectorSucursal() {
       className="flex h-8 min-w-0 max-w-full items-center gap-1.5 rounded-sm px-2 text-[0.8125rem] font-semibold transition-colors hover:bg-[var(--ele)] [@media(pointer:coarse)]:h-11"
     >
       <Icono nombre="tienda" tamano={16} className="shrink-0 text-[var(--sec)]" />
-      <span className="min-w-0 max-w-[12rem] truncate">{nombre}</span>
+      <span className="min-w-0 max-w-[16rem] truncate">{nombre}</span>
       <Icono nombre="chevron-abajo" tamano={14} className="shrink-0 text-[var(--sec)]" />
     </Link>
   );

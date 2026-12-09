@@ -46,6 +46,7 @@ export function PantallaSalon() {
   const [dialogo, setDialogo] = useState<DialogoSalon | null>(null);
   const [pausando, setPausando] = useState<ReadonlySet<string>>(() => new Set());
   const [tipoFiltro, setTipoFiltro] = useState<TipoMesaFiltro>('todas');
+  const [estadoFiltro, setEstadoFiltro] = useState<MesaSalon['estado'] | 'todas'>('todas');
   const [zonaFiltro, setZonaFiltro] = useState<string>('todas');
   const [sinConexionVivo, setSinConexionVivo] = useState(false);
 
@@ -170,20 +171,24 @@ export function PantallaSalon() {
       if (!esMesaGrillaApi(m)) return false;
       const tipo = tipoFiltroDesdeMesa(m);
       const tipoOk = tipoFiltro === 'todas' || tipo === tipoFiltro;
+      const estadoOk = estadoFiltro === 'todas' || m.estado === estadoFiltro;
       const zonaOk = zonaFiltro === 'todas' || m.zona?.nombre === zonaFiltro;
-      return tipoOk && zonaOk;
+      return tipoOk && estadoOk && zonaOk;
     });
-  }, [mesas, tipoFiltro, zonaFiltro]);
+  }, [mesas, tipoFiltro, estadoFiltro, zonaFiltro]);
 
   const mesasCompactasFiltradas = useMemo(() => {
     return mesas.filter((m) => {
       if (!esMesaCompactaApi(m)) return false;
       const tipo = tipoFiltroDesdeMesa(m);
       const tipoOk = tipoFiltro === 'todas' || tipo === tipoFiltro;
+      const estadoOk = estadoFiltro === 'todas' || m.estado === estadoFiltro;
       const zonaOk = zonaFiltro === 'todas' || m.zona?.nombre === zonaFiltro;
-      return tipoOk && zonaOk;
+      return tipoOk && estadoOk && zonaOk;
     });
-  }, [mesas, tipoFiltro, zonaFiltro]);
+  }, [mesas, tipoFiltro, estadoFiltro, zonaFiltro]);
+
+  const cantidadMesasFiltradas = mesasGrillaFiltradas.length + mesasCompactasFiltradas.length;
 
   const mostrarGrilla = tipoFiltro === 'todas' || tipoFiltro === 'pool' || tipoFiltro === 'cartas';
   const mostrarCompactas = tipoFiltro === 'todas' || tipoFiltro === 'salas' || tipoFiltro === 'consumo';
@@ -198,6 +203,19 @@ export function PantallaSalon() {
     { id: 'cartas', etiqueta: 'Cartas', icono: iconoPorTipoFiltro('cartas') },
     { id: 'salas', etiqueta: 'Salas', icono: iconoPorTipoFiltro('salas') },
     { id: 'consumo', etiqueta: 'Consumo', icono: iconoPorTipoFiltro('consumo') },
+  ];
+
+  const filtrosEstado: {
+    id: Exclude<MesaSalon['estado'], 'INACTIVA' | 'MANTENIMIENTO'>;
+    clave: keyof typeof conteosEstado;
+    etiqueta: string;
+    color: string;
+  }[] = [
+    { id: 'LIBRE', clave: 'libre', etiqueta: 'Libres', color: 'var(--libre)' },
+    { id: 'OCUPADA', clave: 'ocupada', etiqueta: 'Ocupadas', color: 'var(--ocupada)' },
+    { id: 'EXCEDIDA', clave: 'excedida', etiqueta: 'Excedidas', color: 'var(--excedida)' },
+    { id: 'PAUSADA', clave: 'pausada', etiqueta: 'Pausadas', color: 'var(--pausada)' },
+    { id: 'RESERVADA', clave: 'reservada', etiqueta: 'Reservadas', color: 'var(--reservada)' },
   ];
 
   if (consulta.isPending) {
@@ -315,15 +333,37 @@ export function PantallaSalon() {
           <Icono nombre="chevron-abajo" tamano={16} />
         </button>
 
-        <div className="flex flex-1 flex-wrap items-center gap-2 pl-0 text-xs lg:pl-1">
-          <Leyenda color="var(--libre)" cantidad={conteosEstado.libre} texto="libres" />
-          <Leyenda color="var(--ocupada)" cantidad={conteosEstado.ocupada} texto="ocupadas" />
-          <Leyenda color="var(--excedida)" cantidad={conteosEstado.excedida} texto="exced." />
-          <Leyenda color="var(--pausada)" cantidad={conteosEstado.pausada} texto="pausada" />
-          <Leyenda color="var(--reservada)" cantidad={conteosEstado.reservada} texto="reserv." />
+        <div className="flex flex-1 flex-wrap items-center gap-1 text-xs lg:pl-1" role="group" aria-label="Filtrar por estado">
+          {filtrosEstado.map((filtro) => (
+            <Leyenda
+              key={filtro.id}
+              color={filtro.color}
+              cantidad={conteosEstado[filtro.clave]}
+              texto={filtro.etiqueta}
+              activo={estadoFiltro === filtro.id}
+              onClick={() => setEstadoFiltro((actual) => (actual === filtro.id ? 'todas' : filtro.id))}
+            />
+          ))}
         </div>
 
       </div>
+
+      {mesas.length > 0 && cantidadMesasFiltradas === 0 ? (
+        <div className="flex flex-1 flex-col items-center justify-center gap-2 py-12 text-center text-[var(--sec)]">
+          <p>No hay mesas que coincidan con estos filtros.</p>
+          <button
+            type="button"
+            className="min-h-[var(--control-h)] rounded-sm px-3 text-sm font-semibold text-[var(--txt)] underline underline-offset-2"
+            onClick={() => {
+              setTipoFiltro('todas');
+              setEstadoFiltro('todas');
+              setZonaFiltro('todas');
+            }}
+          >
+            Limpiar filtros
+          </button>
+        </div>
+      ) : null}
 
       {mesas.length === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 py-16 text-center text-[var(--sec)]">
@@ -379,13 +419,35 @@ export function PantallaSalon() {
   );
 }
 
-function Leyenda({ color, cantidad, texto }: { color: string; cantidad: number; texto: string }) {
+function Leyenda({
+  color,
+  cantidad,
+  texto,
+  activo,
+  onClick,
+}: {
+  color: string;
+  cantidad: number;
+  texto: string;
+  activo: boolean;
+  onClick: () => void;
+}) {
   return (
-    <span className="flex items-center gap-1.5">
+    <button
+      type="button"
+      className={[
+        'flex min-h-[var(--control-h)] items-center gap-1.5 rounded-sm px-1.5 text-left hover:bg-[var(--ele)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--pano)]',
+        activo ? 'bg-[var(--ele)] outline outline-1 outline-[var(--linf)]' : '',
+      ].join(' ')}
+      aria-label={`Filtrar mesas ${texto.toLowerCase()}: ${cantidad}`}
+      aria-pressed={activo}
+      disabled={cantidad === 0 && !activo}
+      onClick={onClick}
+    >
       <i className="inline-block h-2.5 w-2.5 not-italic" style={{ background: color }} aria-hidden />
       <b className="cifras-sm">{cantidad}</b>
       <span className="text-[var(--sec)]">{texto}</span>
-    </span>
+    </button>
   );
 }
 

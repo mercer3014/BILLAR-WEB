@@ -4,7 +4,13 @@ import { formatoHora } from '@/utils/fecha';
 import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 import { calcularCobroTiempo, type MesaSalon } from '@taco/shared';
-import { cuentaDeMesa, puedeAbrirse, type AlAccionarMesa, type PermisosMesa } from '@/components/salon/acciones-mesa';
+import {
+  cuentaDeMesa,
+  mostrarControlPausa,
+  puedeAbrirse,
+  type AlAccionarMesa,
+  type PermisosMesa,
+} from '@/components/salon/acciones-mesa';
 import { Insignia } from '@/components/ui/insignia';
 import { Icono } from '@/components/ui/icono';
 import { formatoBs, formatoCronometro } from '@/utils/formato';
@@ -71,7 +77,11 @@ export function TarjetaMesa({ mesa, ahora, ahoraMsVivo, destacada, permisos, ocu
   let pie = '';
   let textoChip: string | undefined;
 
-  if (mesa.estado === 'LIBRE') {
+  if (mesa.estado === 'INACTIVA' || mesa.estado === 'MANTENIMIENTO') {
+    cronometro = mesa.estado === 'INACTIVA' ? 'Inactiva' : 'Mantenimiento';
+    montoTexto = '—';
+    etiquetaMonto = 'Tarifa';
+  } else if (mesa.estado === 'LIBRE') {
     cronometro = 'Libre';
     const ph = mesa.precioHoraActual;
     montoTexto = ph != null ? `${formatoBs(ph)}/h` : '—';
@@ -142,6 +152,7 @@ export function TarjetaMesa({ mesa, ahora, ahoraMsVivo, destacada, permisos, ocu
 
   const colorBola = mesa.colorInsignia || '#2a3a4a';
   const pausada = mesa.estado === 'PAUSADA';
+  const mostrarPausa = mostrarControlPausa(mesa);
   const tituloTarjeta = abrible
     ? mesa.partida
       ? `Ver consumo de ${mesa.nombre}`
@@ -184,19 +195,21 @@ export function TarjetaMesa({ mesa, ahora, ahoraMsVivo, destacada, permisos, ocu
         </div>
         {mesa.partida && permisos.abrir ? (
           <div className="absolute left-2 top-2 z-[1] flex gap-1.5">
-            <button
-              type="button"
-              className={CLASES_BOTON_FOTO}
-              aria-label={`${pausada ? 'Reanudar' : 'Pausar'} ${mesa.nombre}`}
-              disabled={ocupado}
-              onClick={(e) => {
-                e.stopPropagation();
-                onAccion(pausada ? 'reanudar' : 'pausar', mesa);
-              }}
-            >
-              <Icono nombre={pausada ? 'reanudar' : 'pausa'} tamano={14} />
-              <span className="sr-only">{pausada ? 'Reanudar' : 'Pausar'}</span>
-            </button>
+            {mostrarPausa ? (
+              <button
+                type="button"
+                className={CLASES_BOTON_FOTO}
+                aria-label={`${pausada ? 'Reanudar' : 'Pausar'} ${mesa.nombre}`}
+                disabled={ocupado}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onAccion(pausada ? 'reanudar' : 'pausar', mesa);
+                }}
+              >
+                <Icono nombre={pausada ? 'reanudar' : 'pausa'} tamano={14} />
+                <span className="sr-only">{pausada ? 'Reanudar' : 'Pausar'}</span>
+              </button>
+            ) : null}
             <button
               type="button"
               className={CLASES_BOTON_FOTO}
@@ -247,7 +260,7 @@ export function TarjetaMesa({ mesa, ahora, ahoraMsVivo, destacada, permisos, ocu
       </div>
       <div
         className={[
-          'flex min-w-0 flex-1 flex-col gap-2 px-3 py-2.5',
+          'flex min-w-0 flex-1 flex-col gap-1 px-3 py-1.5',
           conCuenta ? 'cursor-pointer' : '',
         ].join(' ')}
         onClick={() => {
@@ -269,7 +282,7 @@ export function TarjetaMesa({ mesa, ahora, ahoraMsVivo, destacada, permisos, ocu
             {mesa.nombre}
           </h2>
         </div>
-        <dl className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-3 border-t border-[var(--lin)] pt-2">
+        <dl className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-3 border-t border-[var(--lin)] pt-1">
           <div className="min-w-0">
             <dt className="text-xs text-[var(--sec)]">{etiquetaTiempo}</dt>
             <dd
@@ -292,16 +305,17 @@ export function TarjetaMesa({ mesa, ahora, ahoraMsVivo, destacada, permisos, ocu
             </dd>
           </div>
         </dl>
-        <p
-          title={pie || undefined}
-          className={[
-            'min-h-[1.25rem] truncate text-sm',
-            !pie ? 'invisible' : '',
-            mesa.estado === 'EXCEDIDA' ? 'texto-acento' : mesa.estado === 'PAUSADA' ? 'text-[var(--pausada)]' : 'text-[var(--sec)]',
-          ].join(' ')}
-        >
-          {pie || ' '}
-        </p>
+        {pie ? (
+          <p
+            title={pie}
+            className={[
+              'truncate text-sm',
+              mesa.estado === 'EXCEDIDA' ? 'texto-acento' : mesa.estado === 'PAUSADA' ? 'text-[var(--pausada)]' : 'text-[var(--sec)]',
+            ].join(' ')}
+          >
+            {pie}
+          </p>
+        ) : null}
       </div>
       {abrible ? (
         <button

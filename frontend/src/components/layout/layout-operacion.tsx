@@ -24,7 +24,7 @@ export function LayoutOperacion({ titulo, claveContenido, children }: PropsLayou
       <BarraLateral />
       <ProveedorPanelPorCobrar>
         <ProveedorAlertas>
-          <div className="flex min-h-dvh min-w-0 flex-1 flex-col pb-[56px] lg:pb-0">
+          <div className="flex min-h-dvh min-w-0 flex-1 flex-col pb-[56px] md:pb-0">
             <BarraSuperior titulo={titulo} />
             <main key={claveContenido} id="contenido-principal" className="flex min-h-0 flex-1 flex-col">
               {children}

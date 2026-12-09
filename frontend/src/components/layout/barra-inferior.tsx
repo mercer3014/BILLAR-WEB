@@ -11,7 +11,7 @@ import { useResumenBarras } from '@/hooks/use-resumen-barras';
 
 const UMBRAL_CIERRE_PX = 80;
 
-/** Navegación inferior en teléfonos y tablets (< 1024 px): 4 accesos + hoja "Más". */
+/** Navegación inferior en teléfonos (< 768 px): 4 accesos + hoja "Más". */
 export function BarraInferior() {
   const ruta = usePathname();
   const { usuario } = useSesion();
@@ -66,7 +66,7 @@ export function BarraInferior() {
   return (
     <>
       <nav
-        className="fixed bottom-0 left-0 right-0 z-40 flex border-t border-[var(--lin)] bg-[var(--sup)] lg:hidden"
+        className="fixed bottom-0 left-0 right-0 z-40 flex border-t border-[var(--lin)] bg-[var(--sup)] md:hidden"
         aria-label="Navegación principal"
       >
         {accesosDirectos.map((enlace) => {
@@ -105,9 +105,9 @@ export function BarraInferior() {
 
       <Dialog.Root open={abierto} onOpenChange={manejarCambioAbierto}>
         <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-50 bg-[rgba(0,0,0,0.72)] lg:hidden" />
+          <Dialog.Overlay className="fixed inset-0 z-50 bg-[rgba(0,0,0,0.72)] md:hidden" />
           <Dialog.Content
-            className="fixed inset-x-0 bottom-0 z-50 flex max-h-[82dvh] flex-col overflow-hidden rounded-t-lg border-t border-[var(--lin)] bg-[var(--sup)] text-[var(--txt)] shadow-[var(--sombra-dialogo)] outline-none lg:hidden"
+            className="fixed inset-x-0 bottom-0 z-50 flex max-h-[82dvh] flex-col overflow-hidden rounded-t-lg border-t border-[var(--lin)] bg-[var(--sup)] text-[var(--txt)] shadow-[var(--sombra-dialogo)] outline-none md:hidden"
             style={
               desplazamientoY > 0
                 ? { transform: `translateY(${desplazamientoY}px)` }

@@ -364,7 +364,7 @@ export function DialogoCobrar({
                       <p className="-mt-2 text-xs text-[var(--sec)]">
                         {fiar
                           ? 'Elige al cliente. Lo que no pague ahora queda en su saldo para cobrárselo después.'
-                          : 'Reparte el total entre efectivo y otros métodos (QR, tarjeta…). Solo el efectivo da cambio.'}
+                          : 'Reparte el total entre efectivo y QR. Solo el efectivo da cambio.'}
                       </p>
                       {fiar ? <BuscadorCliente elegido={cliente} onElegir={setCliente} disabled={bloqueado} /> : null}
 

@@ -30,14 +30,14 @@ export function BarraSuperior({ titulo }: PropsBarraSuperior) {
   const sinCajaAbierta = resumen !== undefined && resumen.turno === null;
 
   return (
-    // Una fila de 44 px como YoContador; en teléfono las cifras bajan a una segunda fila corta
+    // En tablet las métricas bajan a otra fila para no recortar el título ni la sucursal.
     <header className="relative z-30 flex shrink-0 flex-wrap items-center gap-x-2 border-b border-[var(--lin)] bg-[var(--bg)] px-3 lg:sticky lg:top-0">
       <div className="flex h-[var(--alto-barra)] min-w-0 flex-1 items-center gap-1.5 sm:gap-2">
-        <h1 className="truncate text-base font-bold max-sm:sr-only">{titulo}</h1>
+        <h1 className="shrink-0 whitespace-nowrap text-base font-bold max-sm:sr-only">{titulo}</h1>
         <SelectorSucursal />
       </div>
 
-      <div className="order-3 flex w-full min-w-0 items-center gap-1 border-t border-[var(--lin)] py-1 sm:order-none sm:w-auto sm:border-0 sm:py-0">
+      <div className="order-3 flex w-full min-w-0 items-center gap-1 border-t border-[var(--lin)] py-1 lg:order-none lg:w-auto lg:border-0 lg:py-0">
         <Metrica
           etiqueta="Por cobrar"
           valor={porCobrar}

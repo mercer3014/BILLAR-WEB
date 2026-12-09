@@ -4,14 +4,13 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { Tooltip } from 'radix-ui';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { confirmarCerrarSesion } from '@/components/ui/dialogo';
 import { Icono } from '@/components/ui/icono';
 import { esRutaActiva, gruposVisiblesPara } from '@/constants/enlaces-nav';
 import { useSesion } from '@/components/providers/contexto-sesion';
 import { useResumenBarras } from '@/hooks/use-resumen-barras';
 import { salir } from '@/services/auth.service';
-import { inicialesUsuario } from '@/utils/iniciales';
 import { MarcaElJunte } from '@/components/ui/marca-el-junte';
 
 function TooltipLateral({
@@ -46,26 +45,10 @@ export function BarraLateral() {
   const mesasEnUso = useResumenBarras()?.metricas.mesasEnUso ?? 0;
   const router = useRouter();
   const queryClient = useQueryClient();
-  // Como YoContador: cerrado ocupa su franja; abierto se superpone al contenido sin empujarlo
-  const [expandido, setExpandido] = useState(false);
+  const [expandido, setExpandido] = useState(true);
   const alternarModo = () => setExpandido((e) => !e);
-  // Al navegar o con Escape se vuelve a cerrar
-  const [rutaAnterior, setRutaAnterior] = useState(ruta);
-  if (ruta !== rutaAnterior) {
-    setRutaAnterior(ruta);
-    setExpandido(false);
-  }
-  useEffect(() => {
-    if (!expandido) return;
-    const alTeclear = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setExpandido(false);
-    };
-    window.addEventListener('keydown', alTeclear);
-    return () => window.removeEventListener('keydown', alTeclear);
-  }, [expandido]);
 
   const grupos = useMemo(() => gruposVisiblesPara(usuario), [usuario]);
-  const iniciales = inicialesUsuario(usuario.usuario.nombre);
   const nombreSucursal = usuario.sucursal?.nombre ?? 'Sin sucursal';
   const puedeCambiarSucursal =
     usuario.usuario.esPropietario || usuario.sucursalesDisponibles.some((s) => s.id !== usuario.sucursal?.id);
@@ -83,16 +66,16 @@ export function BarraLateral() {
 
   return (
     <Tooltip.Provider delayDuration={200} skipDelayDuration={100}>
-      {/* Franja fija del ancho cerrado: el contenido nunca se mueve al abrir el menú */}
-      <div className="hidden w-[88px] shrink-0 lg:block" aria-hidden />
-      {expandido ? (
-        <div className="fixed inset-0 z-40 hidden bg-black/30 lg:block" onClick={() => setExpandido(false)} aria-hidden />
-      ) : null}
+      {/* Reserva el ancho de la barra fija para que no cubra el contenido */}
+      <div
+        className={['hidden shrink-0 md:block', expandido ? 'w-[240px]' : 'w-[88px]'].join(' ')}
+        aria-hidden
+      />
       <nav
         className={[
-          'hidden flex-col border-r border-[var(--lin)] bg-[var(--sup)] lg:fixed lg:left-0 lg:top-0 lg:z-50 lg:flex lg:h-dvh',
+          'hidden flex-col border-r border-[var(--lin)] bg-[var(--sup)] md:fixed md:left-0 md:top-0 md:z-50 md:flex md:h-dvh',
           'motion-safe:transition-[width] motion-safe:duration-150',
-          expandido ? 'w-[240px] shadow-[var(--sombra-dialogo)]' : 'w-[88px]',
+          expandido ? 'w-[240px]' : 'w-[88px]',
         ].join(' ')}
         aria-label="Navegación principal"
       >
@@ -227,22 +210,12 @@ export function BarraLateral() {
               : 'flex-col items-center gap-2 py-2.5',
           ].join(' ')}
         >
-          <TooltipLateral texto={usuario.usuario.nombre} activo={!expandido}>
-            <div className="flex min-w-0 items-center gap-2.5">
-              <div
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--txt)] text-sm font-bold text-[var(--bg)]"
-                aria-hidden
-              >
-                {iniciales}
-              </div>
-              {expandido ? (
-                <div className="min-w-0">
-                  <p className="truncate text-xs font-semibold text-[var(--txt)]">{usuario.usuario.nombre}</p>
-                  <p className="truncate text-xs text-[var(--sec)]">{usuario.rol?.nombre ?? 'Usuario'}</p>
-                </div>
-              ) : null}
+          {expandido ? (
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs font-semibold text-[var(--txt)]">{usuario.usuario.nombre}</p>
+              <p className="truncate text-xs text-[var(--sec)]">{usuario.rol?.nombre ?? 'Usuario'}</p>
             </div>
-          </TooltipLateral>
+          ) : null}
 
           <TooltipLateral texto="Salir" activo={!expandido}>
             <button

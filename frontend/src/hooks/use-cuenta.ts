@@ -9,6 +9,7 @@ import { CLAVE_VENTAS } from '@/views/pantalla-ventas';
 export const CLAVE_CUENTA = ['cuenta'] as const;
 export const CLAVE_PRODUCTOS = ['productos'] as const;
 export const CLAVE_METODOS_PAGO = ['metodos-pago'] as const;
+const CODIGOS_METODO_PAGO_PERMITIDOS = new Set(['EFECTIVO', 'QR']);
 /** Pagos por verificar, cuentas por cobrar y tickets recientes (pantalla de caja) */
 export const CLAVE_COBROS = ['caja', 'cobros'] as const;
 
@@ -32,7 +33,11 @@ export function useProductos() {
 }
 
 export function useMetodosPago() {
-  return useQuery({ queryKey: CLAVE_METODOS_PAGO, queryFn: obtenerMetodosPago });
+  return useQuery({
+    queryKey: CLAVE_METODOS_PAGO,
+    queryFn: obtenerMetodosPago,
+    select: (metodos) => metodos.filter((metodo) => CODIGOS_METODO_PAGO_PERMITIDOS.has(metodo.codigo.toUpperCase())),
+  });
 }
 
 /** Lo que cambia con cualquier operación de mesa: salón, cuentas y stock. */

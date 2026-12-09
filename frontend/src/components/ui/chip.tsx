@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Icono, type NombreIcono } from '@/components/ui/icono';
 
-export type EstadoMesa = 'libre' | 'ocupada' | 'excedida' | 'pausada' | 'reservada';
+export type EstadoMesa = 'libre' | 'ocupada' | 'excedida' | 'pausada' | 'reservada' | 'inactiva' | 'mantenimiento';
 
 const colores: Record<EstadoMesa, string> = {
   libre: 'var(--libre)',
@@ -9,6 +9,8 @@ const colores: Record<EstadoMesa, string> = {
   excedida: 'var(--excedida)',
   pausada: 'var(--pausada)',
   reservada: 'var(--reservada)',
+  inactiva: 'var(--sec)',
+  mantenimiento: 'var(--sec)',
 };
 
 const etiquetas: Record<EstadoMesa, string> = {
@@ -17,6 +19,8 @@ const etiquetas: Record<EstadoMesa, string> = {
   excedida: '+MIN',
   pausada: 'PAUSADA',
   reservada: 'RESERVADA',
+  inactiva: 'INACTIVA',
+  mantenimiento: 'MANTENIMIENTO',
 };
 
 type PropsChip = {

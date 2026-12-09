@@ -4,6 +4,7 @@ import Image from 'next/image';
 import { calcularCobroTiempo, type MesaSalon } from '@taco/shared';
 import { Icono } from '@/components/ui/icono';
 import { Insignia } from '@/components/ui/insignia';
+import { mostrarControlPausa } from '@/components/salon/acciones-mesa';
 import { BloqueDetalleTiempo } from '@/components/salon/bloque-detalle-tiempo';
 import { useAhoraServidor } from '@/hooks/use-ahora-servidor';
 import { useRelojVivo } from '@/hooks/use-reloj-vivo';
@@ -45,6 +46,7 @@ export function PanelEstadoMesa({
   const ahora = useAhoraServidor(partida, desfaseMs);
   const msVivo = useRelojVivo(desfaseMs, Boolean(partida));
   const pausada = mesa.estado === 'PAUSADA';
+  const mostrarPausa = mostrarControlPausa(mesa);
 
   let cronometro = '—';
   let cronometroAcento = false;
@@ -129,12 +131,14 @@ export function PanelEstadoMesa({
             disabled={!puedeAbrir || !partida}
             onClick={onTraspasar}
           />
-          <BotonAccion
-            etiqueta={pausada ? 'Reanudar' : 'Pausar'}
-            icono={pausada ? 'reanudar' : 'pausa'}
-            disabled={!puedeAbrir || !partida || ocupado}
-            onClick={onPausar}
-          />
+          {mostrarPausa ? (
+            <BotonAccion
+              etiqueta={pausada ? 'Reanudar' : 'Pausar'}
+              icono={pausada ? 'reanudar' : 'pausa'}
+              disabled={!puedeAbrir || !partida || ocupado}
+              onClick={onPausar}
+            />
+          ) : null}
           <BotonAccion
             etiqueta="Dividir cuenta"
             icono="clientes"

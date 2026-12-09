@@ -382,6 +382,7 @@ export function SeccionMesasZonas() {
                     setBorradorMesa({
                       nombre: m.nombre,
                       imagenId: m.imagen_id,
+                      estadoFisico: m.estado_fisico,
                       version: m.version,
                     });
                     setVistaImagenMesa(null);
@@ -597,6 +598,19 @@ export function SeccionMesasZonas() {
                   setErroresMesa(mapa);
                   return;
                 }
+                const estadoFisico = parsed.data.estadoFisico;
+                if (
+                  estadoFisico &&
+                  estadoFisico !== 'ACTIVA' &&
+                  estadoFisico !== mesaEditar.estado_fisico
+                ) {
+                  const ok = await confirmar({
+                    titulo: `Cambiar estado de ${mesaEditar.nombre}`,
+                    mensaje: `Al dejarla ${ESTADO_MESA[estadoFisico].toLowerCase()}, no se podrá abrir hasta volver a activarla. La mesa debe estar libre y su historial se conserva.`,
+                    confirmarTexto: 'Cambiar estado',
+                  });
+                  if (!ok) return;
+                }
                 setEnviandoEdicion(true);
                 try {
                   await actualizarMesa(mesaEditar.id, parsed.data);
@@ -632,6 +646,25 @@ export function SeccionMesasZonas() {
                 mensajeError={erroresMesa.nombre}
                 disabled={enviandoEdicion}
               />
+              <label htmlFor="estado-fisico-mesa" className="flex flex-col gap-1">
+                <span className="etiqueta-campo">Estado físico</span>
+                <select
+                  id="estado-fisico-mesa"
+                  className={CLASE_CONTROL_COMPACTO}
+                  value={borradorMesa.estadoFisico ?? mesaEditar.estado_fisico}
+                  disabled={enviandoEdicion}
+                  onChange={(e) =>
+                    setBorradorMesa((p) => ({
+                      ...p,
+                      estadoFisico: e.target.value as MesaAdministrada['estado_fisico'],
+                    }))
+                  }
+                >
+                  <option value="ACTIVA">Activa</option>
+                  <option value="MANTENIMIENTO">En mantenimiento</option>
+                  <option value="INACTIVA">Inactiva</option>
+                </select>
+              </label>
             </div>
           </form>
         ) : null}
