@@ -130,7 +130,7 @@ export function PanelCuentaMesa({
                 <div className="ml-auto flex w-full shrink-0 items-center justify-end gap-1 sm:w-auto">
                   <button
                     type="button"
-                    className="flex min-h-[var(--control-h)] min-w-[var(--control-h)] items-center justify-center rounded-sm border border-[var(--linf)] disabled:opacity-40"
+                    className="flex min-h-[var(--control-h)] min-w-[var(--control-h)] items-center justify-center rounded-sm border border-[var(--linf)] bg-[var(--ele)] text-[var(--txt)] motion-safe:transition-colors motion-safe:duration-100 hover:border-[var(--txt)] hover:bg-[var(--txt)] hover:text-[var(--bg)] active:scale-95 disabled:opacity-40"
                     disabled={enviando}
                     aria-label={`Quitar una unidad de ${grupo.descripcion}`}
                     onClick={() => onRestar(ultimo, grupo.cantidad)}
@@ -140,7 +140,7 @@ export function PanelCuentaMesa({
                   <span className="cifras-sm min-w-6 text-center font-semibold tabular-nums">{grupo.cantidad}</span>
                   <button
                     type="button"
-                    className="flex min-h-[var(--control-h)] min-w-[var(--control-h)] items-center justify-center rounded-sm border border-[var(--linf)] disabled:opacity-40"
+                    className="flex min-h-[var(--control-h)] min-w-[var(--control-h)] items-center justify-center rounded-sm border border-[var(--linf)] bg-[var(--ele)] text-[var(--txt)] motion-safe:transition-colors motion-safe:duration-100 hover:border-[var(--txt)] hover:bg-[var(--txt)] hover:text-[var(--bg)] active:scale-95 disabled:opacity-40"
                     disabled={enviando}
                     aria-label={`Sumar una unidad de ${grupo.descripcion}`}
                     onClick={() => onSumar(ultimo)}
@@ -151,7 +151,7 @@ export function PanelCuentaMesa({
                   {puedeAnular ? (
                     <button
                       type="button"
-                      className="flex min-h-[var(--control-h)] min-w-[var(--control-h)] shrink-0 items-center justify-center text-[var(--sec)]"
+                      className="flex min-h-[var(--control-h)] min-w-[var(--control-h)] shrink-0 items-center justify-center rounded-sm text-[var(--sec)] motion-safe:transition-colors motion-safe:duration-100 hover:bg-[var(--peligro-suave)] hover:text-[var(--peligro)]"
                       disabled={enviando}
                       aria-label={`Quitar ${grupo.descripcion}`}
                       onClick={() => onAnular(grupo.items)}
