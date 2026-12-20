@@ -40,7 +40,7 @@ export function PantallaAjustes() {
       {
         id: 'mesas',
         titulo: 'Mesas y zonas',
-        descripcion: 'Salón y distribución',
+        descripcion: 'Mesas, zonas y tipos de mesa',
         visible: puede('mesas.editar'),
         contenido: <SeccionMesasZonas />,
       },
@@ -79,7 +79,7 @@ export function PantallaAjustes() {
   if (visibles.length === 0) {
     return (
       <MarcoPantalla>
-        <p className="py-16 text-center text-[var(--sec)]">No tienes permisos para ninguna sección de ajustes.</p>
+        <p className="py-12 text-center text-[var(--sec)]">No tienes permisos para ninguna sección de ajustes.</p>
       </MarcoPantalla>
     );
   }
@@ -91,11 +91,11 @@ export function PantallaAjustes() {
         <p className="text-sm text-[var(--sec)]">Configuración de la sucursal.</p>
       </header>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-4 lg:flex-row lg:gap-6">
+      <div className="flex min-h-0 flex-1 flex-col gap-3 lg:flex-row lg:gap-4">
         {/* Menú horizontal desplazable en teléfono y tablet; en escritorio se muestra el menú lateral */}
         <FilaDesplazable etiqueta="Secciones de ajustes" className="lg:hidden">
           <nav
-            className="inline-flex flex-nowrap border border-[var(--linf)] bg-[var(--sup)]"
+            className="inline-flex flex-nowrap overflow-hidden rounded-sm border border-[var(--linf)] bg-[var(--sup)]"
             aria-label="Secciones de ajustes"
           >
             {visibles.map((s) => {
@@ -105,7 +105,7 @@ export function PantallaAjustes() {
                   key={s.id}
                   type="button"
                   className={[
-                    'min-h-[44px] shrink-0 whitespace-nowrap border-l border-[var(--linf)] px-3.5 text-sm font-semibold first:border-l-0',
+                    'min-h-[var(--control-h)] shrink-0 whitespace-nowrap border-l border-[var(--linf)] px-3.5 text-sm font-semibold first:border-l-0',
                     seleccionada ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
                   ].join(' ')}
                   aria-current={seleccionada ? 'page' : undefined}
@@ -120,7 +120,7 @@ export function PantallaAjustes() {
         </FilaDesplazable>
 
         <nav
-          className="hidden flex-col gap-1 border border-[var(--linf)] bg-[var(--sup)] p-2 lg:flex lg:w-56 lg:shrink-0"
+          className="hidden flex-col gap-1 rounded-md border border-[var(--linf)] bg-[var(--sup)] p-2 lg:flex lg:w-56 lg:shrink-0"
           aria-label="Secciones de ajustes"
         >
           {visibles.map((s) => (
@@ -155,7 +155,7 @@ function BotonNav({
     <button
       type="button"
       className={[
-        'min-h-[44px] rounded-[var(--radio-chico)] px-3 py-2 text-left text-sm transition-colors',
+        'min-h-[var(--control-h)] rounded-sm px-3 py-2 text-left text-sm transition-colors',
         seleccionado
           ? 'bg-[var(--ele)] font-semibold text-[var(--txt)]'
           : 'text-[var(--sec)] hover:bg-[var(--ele)] hover:text-[var(--txt)]',
@@ -170,5 +170,5 @@ function BotonNav({
 }
 
 function MarcoPantalla({ children }: { children: ReactNode }) {
-  return <div className="flex min-w-0 flex-1 flex-col gap-4 px-4 py-4 lg:px-6 lg:py-[18px]">{children}</div>;
+  return <div className="flex min-w-0 flex-1 flex-col gap-3 p-3 sm:p-4">{children}</div>;
 }

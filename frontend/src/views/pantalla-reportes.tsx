@@ -98,7 +98,7 @@ export function PantallaReportes() {
   if (!puedeVer) {
     return (
       <Marco>
-        <p className="py-16 text-center text-[var(--sec)]">No tienes permiso para ver reportes.</p>
+        <p className="py-12 text-center text-[var(--sec)]">No tienes permiso para ver reportes.</p>
       </Marco>
     );
   }
@@ -110,7 +110,7 @@ export function PantallaReportes() {
           <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2.5">
             <FilaDesplazable etiqueta="Rango de fechas">
               <div
-                className="inline-flex flex-nowrap border border-[var(--linf)] bg-[var(--sup)]"
+                className="inline-flex flex-nowrap overflow-hidden rounded-sm border border-[var(--linf)] bg-[var(--sup)]"
                 role="group"
                 aria-label="Rango de fechas"
               >
@@ -121,7 +121,7 @@ export function PantallaReportes() {
                     aria-pressed={preset === p}
                     onClick={() => cambiarPreset(p)}
                     className={[
-                      'min-h-[44px] shrink-0 whitespace-nowrap border-l border-[var(--linf)] px-3 text-sm font-semibold first:border-l-0',
+                      'min-h-[var(--control-h)] shrink-0 whitespace-nowrap border-l border-[var(--linf)] px-3 text-sm font-semibold first:border-l-0',
                       preset === p ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
                     ].join(' ')}
                   >
@@ -151,7 +151,7 @@ export function PantallaReportes() {
               {puedeConsolidar ? (
                 <select
                   aria-label="Sucursal"
-                  className="min-h-[44px] shrink-0 border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)]"
+                  className="min-h-[var(--control-h)] shrink-0 rounded-sm border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)]"
                   value={sucursalId ?? 'todas'}
                   onChange={(e) => setSucursalId(e.target.value as 'todas' | string)}
                 >
@@ -215,11 +215,11 @@ function CuerpoReporte({ datos, filtro }: { datos: ReporteResumen; filtro: Filtr
           Ventas
         </h2>
         {vacioVentas ? (
-          <p className="border border-[var(--lin)] bg-[var(--sup)] px-3 py-3 text-sm text-[var(--sec)]">
+          <p className="rounded-md border border-[var(--lin)] bg-[var(--sup)] px-3 py-2.5 text-sm text-[var(--sec)]">
             No hubo cobros confirmados ni pendientes en este rango.
           </p>
         ) : (
-          <dl className="grid grid-cols-2 gap-px border border-[var(--lin)] bg-[var(--lin)] sm:grid-cols-4 [&>*]:min-w-0">
+          <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-md border border-[var(--lin)] bg-[var(--lin)] sm:grid-cols-4 [&>*]:min-w-0">
             <Tarjeta titulo="Total cobrado" valor={formatoBs(datos.ventas.totalConfirmado)} />
             <Tarjeta titulo="Tiempo" valor={formatoBs(datos.ventas.tiempoConsumo.tiempo)} />
             <Tarjeta titulo="Consumo" valor={formatoBs(datos.ventas.tiempoConsumo.consumo)} />
@@ -242,7 +242,7 @@ function CuerpoReporte({ datos, filtro }: { datos: ReporteResumen; filtro: Filtr
       {/* Gráficos lado a lado */}
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
         <section
-          className="flex min-w-0 flex-col gap-2.5 border border-[var(--lin)] bg-[var(--sup)] p-3.5 lg:col-span-5"
+          className="flex min-w-0 flex-col gap-2 rounded-md border border-[var(--lin)] bg-[var(--sup)] p-3 lg:col-span-5"
           aria-labelledby="tit-metodos"
         >
           <h2 id="tit-metodos" className="etiqueta text-[var(--sec)]">
@@ -252,7 +252,7 @@ function CuerpoReporte({ datos, filtro }: { datos: ReporteResumen; filtro: Filtr
         </section>
 
         <section
-          className="flex min-w-0 flex-col gap-2.5 border border-[var(--lin)] bg-[var(--sup)] p-3.5 lg:col-span-7"
+          className="flex min-w-0 flex-col gap-2 rounded-md border border-[var(--lin)] bg-[var(--sup)] p-3 lg:col-span-7"
           aria-labelledby="tit-ocupacion"
         >
           <h2 id="tit-ocupacion" className="etiqueta text-[var(--sec)]">
@@ -265,7 +265,7 @@ function CuerpoReporte({ datos, filtro }: { datos: ReporteResumen; filtro: Filtr
       {/* Tablas de Mesas y Productos lado a lado */}
       <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2">
         <section
-          className="flex min-w-0 flex-col gap-2 border border-[var(--lin)] bg-[var(--sup)] p-3.5"
+          className="flex min-w-0 flex-col gap-2 rounded-md border border-[var(--lin)] bg-[var(--sup)] p-3"
           aria-labelledby="tit-mesas"
         >
           <h2 id="tit-mesas" className="etiqueta text-[var(--sec)]">
@@ -296,7 +296,7 @@ function CuerpoReporte({ datos, filtro }: { datos: ReporteResumen; filtro: Filtr
         </section>
 
         <section
-          className="flex min-w-0 flex-col gap-2 border border-[var(--lin)] bg-[var(--sup)] p-3.5"
+          className="flex min-w-0 flex-col gap-2 rounded-md border border-[var(--lin)] bg-[var(--sup)] p-3"
           aria-labelledby="tit-prod"
         >
           <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -340,7 +340,7 @@ function CuerpoReporte({ datos, filtro }: { datos: ReporteResumen; filtro: Filtr
 
       {/* Cierres de turno */}
       <section
-        className="flex min-w-0 flex-col gap-2 border border-[var(--lin)] bg-[var(--sup)] p-3.5"
+        className="flex min-w-0 flex-col gap-2 rounded-md border border-[var(--lin)] bg-[var(--sup)] p-3"
         aria-labelledby="tit-turnos"
       >
         <h2 id="tit-turnos" className="etiqueta text-[var(--sec)]">
@@ -368,7 +368,7 @@ function CuerpoReporte({ datos, filtro }: { datos: ReporteResumen; filtro: Filtr
             },
             {
               id: 'san',
-              titulo: 'Sangrías',
+              titulo: 'A caja fuerte',
               alinear: 'derecha',
               valor: (t) => formatoBs(t.sangrias),
               orden: (a, b) => a.sangrias - b.sangrias,
@@ -411,7 +411,7 @@ function CampoFecha({
     <input
       type="date"
       aria-label={etiqueta}
-      className="min-h-[44px] w-[min(100%,11rem)] max-w-full min-w-0 border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)]"
+      className="min-h-[var(--control-h)] w-[min(100%,11rem)] max-w-full min-w-0 rounded-sm border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)]"
       value={valor}
       onChange={(e) => onChange(e.target.value)}
     />
@@ -420,7 +420,7 @@ function CampoFecha({
 
 function Marco({ children }: { children: React.ReactNode }) {
   return (
-    <div className="reportes-pantalla flex min-w-0 flex-1 flex-col gap-3 px-4 py-3 lg:px-5 lg:py-4 print:px-0">
+    <div className="reportes-pantalla flex min-w-0 flex-1 flex-col gap-3 p-3 sm:p-4 print:px-0">
       {children}
     </div>
   );

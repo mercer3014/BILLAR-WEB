@@ -43,7 +43,7 @@ export function PantallaCatalogo() {
 
   if (!puedeCatalogo) {
     return (
-      <div className="flex min-w-0 flex-1 flex-col px-4 py-16 text-center lg:px-6">
+      <div className="flex min-w-0 flex-1 flex-col px-3 py-12 text-center sm:px-4">
         <p className="text-[var(--sec)]">No tienes permiso para gestionar el catálogo en esta sucursal.</p>
       </div>
     );
@@ -52,8 +52,8 @@ export function PantallaCatalogo() {
   const error = fichas.error ?? categorias.error ?? unidades.error;
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-4 px-4 py-4 lg:px-6 lg:py-[18px]">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="flex min-w-0 flex-1 flex-col gap-3 p-3 sm:p-4">
+      <div className="flex flex-wrap items-end justify-between gap-2">
         <p className="text-sm text-[var(--sec)]">Productos, precios y categorías de esta sucursal.</p>
         {alertas.data && alertas.data.length > 0 ? (
           <p className="text-sm font-semibold text-[var(--ocupada)]" role="status">
@@ -63,7 +63,7 @@ export function PantallaCatalogo() {
       </div>
 
       {error ? (
-        <div className="flex flex-col items-center gap-4 py-16 text-center" role="alert">
+        <div className="flex flex-col items-center gap-3 py-12 text-center" role="alert">
           <p className="text-[var(--sec)]">{error.message}</p>
           <Boton
             variante="primario"
@@ -77,7 +77,7 @@ export function PantallaCatalogo() {
           </Boton>
         </div>
       ) : !fichas.data || !categorias.data || !unidades.data ? (
-        <div className="h-64 bg-[var(--ele)]" aria-busy="true" aria-label="Cargando catálogo" />
+        <div className="h-64 rounded-md bg-[var(--ele)]" aria-busy="true" aria-label="Cargando catálogo" />
       ) : (
         <>
           <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
@@ -117,7 +117,7 @@ export function PantallaCatalogo() {
           </div>
 
           {filtrados.length === 0 ? (
-            <p className="py-12 text-center text-sm text-[var(--sec)]">No hay productos con ese filtro.</p>
+            <p className="py-10 text-center text-sm text-[var(--sec)]">No hay productos con ese filtro.</p>
           ) : (
             <VistaCatalogoProductos
               productos={filtrados}

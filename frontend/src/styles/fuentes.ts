@@ -1,13 +1,6 @@
 import { IBM_Plex_Mono, IBM_Plex_Sans } from 'next/font/google';
 
-/* Paleta «Tinta de caja»: IBM Plex Sans para la interfaz y títulos, IBM Plex Mono para montos, códigos y mesas. */
-export const fuenteTitulo = IBM_Plex_Sans({
-  subsets: ['latin'],
-  display: 'swap',
-  variable: '--fuente-titulo',
-  weight: ['400', '600', '700'],
-});
-
+/* Paleta «Tinta de caja»: IBM Plex Sans para la interfaz y títulos (una sola descarga), IBM Plex Mono para montos y códigos. */
 export const fuenteTexto = IBM_Plex_Sans({
   subsets: ['latin'],
   display: 'swap',
@@ -22,4 +15,4 @@ export const fuenteCifras = IBM_Plex_Mono({
   weight: ['400', '500', '700'],
 });
 
-export const clasesFuentes = `${fuenteTitulo.variable} ${fuenteTexto.variable} ${fuenteCifras.variable}`;
+export const clasesFuentes = `${fuenteTexto.variable} ${fuenteCifras.variable}`;

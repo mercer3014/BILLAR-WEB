@@ -19,6 +19,17 @@ export interface TipoMesaFila {
   cobra_tiempo: boolean;
 }
 
+const seleccionTipoGestion = {
+  id: true,
+  codigo: true,
+  nombre: true,
+  cobra_tiempo: true,
+  estado: true,
+  _count: { select: { mesas: { where: { eliminado_en: null } } } },
+} satisfies Prisma.TipoMesaSelect;
+
+export type TipoMesaGestionFila = Prisma.TipoMesaGetPayload<{ select: typeof seleccionTipoGestion }>;
+
 /** Zonas de la sucursal y tipos de mesa de la organización. */
 @Injectable()
 export class ZonasModel {
@@ -74,5 +85,46 @@ export class ZonasModel {
       select: { id: true, codigo: true, nombre: true, cobra_tiempo: true },
       orderBy: { nombre: 'asc' },
     });
+  }
+
+  /** Todos los tipos de la organización (activos e inactivos) con cuántas mesas los usan. */
+  listarTiposGestion(organizacionId: string): Promise<TipoMesaGestionFila[]> {
+    return this.db.tipoMesa.findMany({
+      where: { organizacion_id: organizacionId },
+      select: seleccionTipoGestion,
+      orderBy: [{ estado: 'asc' }, { nombre: 'asc' }],
+    });
+  }
+
+  buscarTipo(organizacionId: string, id: string): Promise<TipoMesaGestionFila | null> {
+    return this.db.tipoMesa.findFirst({ where: { id, organizacion_id: organizacionId }, select: seleccionTipoGestion });
+  }
+
+  crearTipo(organizacionId: string, codigo: string, nombre: string, cobraTiempo: boolean): Promise<TipoMesaGestionFila> {
+    return this.db.tipoMesa.create({
+      data: { organizacion_id: organizacionId, codigo, nombre, cobra_tiempo: cobraTiempo },
+      select: seleccionTipoGestion,
+    });
+  }
+
+  async actualizarTipo(
+    organizacionId: string,
+    id: string,
+    datos: { nombre?: string; cobra_tiempo?: boolean; estado?: 'ACTIVO' | 'INACTIVO' },
+  ): Promise<void> {
+    await this.db.tipoMesa.updateMany({ where: { id, organizacion_id: organizacionId }, data: datos });
+  }
+
+  /**
+   * Mesas de este tipo ocupadas ahora (partida en curso o en pausa, o cuenta abierta),
+   * en cualquier sucursal de la organización.
+   */
+  async contarMesasEnUso(organizacionId: string, tipoMesaId: string): Promise<number> {
+    const delTipo = { tipo_mesa_id: tipoMesaId, tipo_mesa: { organizacion_id: organizacionId } };
+    const [partidas, cuentas] = await Promise.all([
+      this.db.sesionMesa.count({ where: { estado: { in: ['EN_JUEGO', 'PAUSADA'] }, mesa: delTipo } }),
+      this.db.cuenta.count({ where: { estado: 'ABIERTA', mesa: delTipo } }),
+    ]);
+    return partidas + cuentas;
   }
 }

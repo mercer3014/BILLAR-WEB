@@ -34,7 +34,7 @@ export function BloqueDetalleTiempo({ partida, desfaseMs, totalTiempo, className
   return (
     <div
       className={[
-        'flex flex-col gap-2 border border-[var(--lin)] bg-[var(--sup)] px-3 py-2.5 text-sm',
+        'flex flex-col gap-2 rounded-md border border-[var(--lin)] bg-[var(--sup)] px-3 py-2.5 text-sm',
         className,
       ]
         .filter(Boolean)

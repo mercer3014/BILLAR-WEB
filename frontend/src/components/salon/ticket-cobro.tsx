@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import type { TicketCobro } from '@taco/shared';
+import { OPCIONES_IMPRESION_POR_DEFECTO, type TicketCobro } from '@taco/shared';
 import { formatoFechaHora, formatoHora } from '@/utils/fecha';
 import { formatoBs, formatoDuracion } from '@/utils/formato';
 
@@ -12,11 +12,23 @@ import { formatoBs, formatoDuracion } from '@/utils/formato';
  */
 export function PapelTicket({ ticket }: { ticket: TicketCobro }) {
   const { contenido: c, vecesImpreso } = ticket;
+  // Opciones vigentes de la sucursal; la fecha y el número del ticket salen siempre
+  const o = ticket.opciones ?? { ...OPCIONES_IMPRESION_POR_DEFECTO, logoUrl: null };
   const hora = (fecha: string) => formatoHora(fecha, c.zonaHoraria);
 
   return (
     <article className={ticket.anchoPapel === 58 ? 'ticket ticket-58' : 'ticket'}>
       <header className="ticket-centro">
+        {o.logoUrl ? (
+          // Logo en blanco y negro, como sale en la impresora térmica
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={o.logoUrl}
+            alt=""
+            className="mx-auto mb-1 block max-h-16 w-auto max-w-[60%] object-contain"
+            style={{ filter: 'grayscale(1) contrast(1.4)' }}
+          />
+        ) : null}
         <b>{c.negocio}</b>
         <span>{c.sucursal}</span>
         {c.direccion ? <span>{c.direccion}</span> : null}
@@ -29,12 +41,13 @@ export function PapelTicket({ ticket }: { ticket: TicketCobro }) {
 
       <Bloque>
         <Linea titulo="Cuenta N.º" valor={String(c.numeroCuenta)} />
-        {c.mesa ? <Linea titulo="Mesa" valor={c.mesa} /> : null}
+        {o.mostrarMesa && c.mesa ? <Linea titulo="Mesa" valor={c.mesa} /> : null}
         <Linea titulo="Fecha" valor={formatoFechaHora(c.fecha, c.zonaHoraria)} />
-        <Linea titulo="Atendió" valor={c.cajero} />
+        {o.mostrarCliente && c.cliente ? <Linea titulo="Cliente" valor={c.cliente} /> : null}
+        {o.mostrarCajero && c.cajero ? <Linea titulo="Atendió" valor={c.cajero} /> : null}
       </Bloque>
 
-      {c.partidas.length > 0 ? (
+      {o.mostrarTiempo && c.partidas.length > 0 ? (
         <Bloque titulo="Tiempo">
           {c.partidas.map((p) => (
             <Linea
@@ -110,14 +123,28 @@ export function PapelTicket({ ticket }: { ticket: TicketCobro }) {
  * Cada `ticket` nuevo (cada copia pedida al servidor) se imprime una vez.
  */
 export function ImpresionTicket({ ticket }: { ticket: TicketCobro }) {
+  const contenedor = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
-    // Un cuadro de espera: el ticket ya está pintado cuando se abre el diálogo de impresión
-    const cuadro = requestAnimationFrame(() => window.print());
-    return () => cancelAnimationFrame(cuadro);
+    let cancelado = false;
+    // Un cuadro de espera: el ticket ya está pintado cuando se abre el diálogo de impresión.
+    // Si lleva logo, se espera a que cargue (como mucho 1,5 s) para que no salga en blanco.
+    const cuadro = requestAnimationFrame(() => {
+      const imagenes = Array.from(contenedor.current?.querySelectorAll('img') ?? []);
+      const cargas = imagenes.map((img) => (img.complete ? Promise.resolve() : img.decode().catch(() => undefined)));
+      const limite = new Promise<void>((listo) => setTimeout(listo, 1500));
+      void Promise.race([Promise.all(cargas), limite]).then(() => {
+        if (!cancelado) window.print();
+      });
+    });
+    return () => {
+      cancelado = true;
+      cancelAnimationFrame(cuadro);
+    };
   }, [ticket]);
 
   return createPortal(
-    <div className="impresion-ticket">
+    <div ref={contenedor} className="impresion-ticket">
       <style>{'@page { margin: 0; }'}</style>
       <PapelTicket ticket={ticket} />
     </div>,

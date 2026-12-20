@@ -40,7 +40,7 @@ export function MenuUsuario() {
             ref={disparador}
             type="button"
             aria-label={`Cuenta de ${nombre}`}
-            className="flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-[var(--txt)] text-sm font-bold text-[var(--bg)]"
+            className="flex h-9 w-9 items-center justify-center rounded-full [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11 bg-[var(--txt)] text-xs font-bold text-[var(--bg)]"
           >
             {inicialesUsuario(nombre)}
           </button>

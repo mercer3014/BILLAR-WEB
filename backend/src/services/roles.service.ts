@@ -45,7 +45,7 @@ export class RolesService {
   async eliminar(ctx: ContextoSolicitud, id: string): Promise<void> {
     const rol = await this.leer(ctx, id);
     exigirPuedeGestionarRol(ctx, rol);
-    if (esRolDueno(rol)) {
+    if (rol.es_sistema || esRolDueno(rol)) {
       throw new ErrorNegocio('ROL_SISTEMA', 'Los roles del sistema no se pueden eliminar.', HttpStatus.CONFLICT);
     }
     if (!(await this.roles.eliminar(ctx.organizacionId, id))) {

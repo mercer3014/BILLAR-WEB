@@ -40,6 +40,35 @@ export interface TipoMesaOpcion {
   cobraTiempo: boolean;
 }
 
+/**
+ * Tipos de mesa (Pool, Snooker, Carambola, Consumo…). Son de la organización:
+ * se comparten entre sucursales. `cobraTiempo` en falso = mesa de solo consumo, sin reloj.
+ */
+const nombreTipoMesa = nombreCosaSchema.pipe(z.string().min(2, 'Mínimo 2 caracteres').max(60, 'Máximo 60 caracteres'));
+
+export const crearTipoMesaSchema = z.strictObject({
+  nombre: nombreTipoMesa,
+  cobraTiempo: z.boolean(),
+});
+
+export const actualizarTipoMesaSchema = z
+  .strictObject({
+    nombre: nombreTipoMesa.optional(),
+    cobraTiempo: z.boolean().optional(),
+    estado: z.enum(['ACTIVO', 'INACTIVO']).optional(),
+  })
+  .refine((d) => d.nombre !== undefined || d.cobraTiempo !== undefined || d.estado !== undefined, 'No hay cambios');
+
+export type CrearTipoMesa = z.infer<typeof crearTipoMesaSchema>;
+export type ActualizarTipoMesa = z.infer<typeof actualizarTipoMesaSchema>;
+
+/** Fila de `GET /tipos-mesa/gestion`: incluye los inactivos y cuántas mesas lo usan. */
+export interface TipoMesaDetalle extends TipoMesaOpcion {
+  estado: 'ACTIVO' | 'INACTIVO';
+  /** Mesas (no eliminadas) de toda la organización con este tipo */
+  mesas: number;
+}
+
 /** Fila de `GET /mesas` (mismos nombres que devuelve la API desde el nivel 1). */
 export interface MesaAdministrada {
   id: string;

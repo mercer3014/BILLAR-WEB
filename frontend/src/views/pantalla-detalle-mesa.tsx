@@ -168,11 +168,11 @@ export function PantallaDetalleMesa({ mesaId }: Props) {
   };
 
   if (salon.isPending) {
-    return <p className="p-6 text-[var(--sec)]">Cargando mesa…</p>;
+    return <p className="p-4 text-[var(--sec)]">Cargando mesa…</p>;
   }
   if (salon.isError || !mesa) {
     return (
-      <div className="flex flex-col items-center gap-4 p-8 text-center">
+      <div className="flex flex-col items-center gap-3 p-6 text-center">
         <p className="text-[var(--sec)]">No encontramos esa mesa.</p>
         <Link href="/salon" className="text-sm font-semibold underline">
           Volver al salón
@@ -182,7 +182,7 @@ export function PantallaDetalleMesa({ mesaId }: Props) {
   }
   if (!cuentaId || !cuenta.data) {
     return (
-      <div className="flex flex-col items-center gap-4 p-8 text-center">
+      <div className="flex flex-col items-center gap-3 p-6 text-center">
         <p className="text-[var(--sec)]">Esta mesa no tiene cuenta abierta.</p>
         <Boton onClick={() => router.push('/salon')}>Volver al salón</Boton>
       </div>
@@ -194,8 +194,8 @@ export function PantallaDetalleMesa({ mesaId }: Props) {
   const motivoSinDividir = motivoDividirDeshabilitado(puedeCobrar, detalle);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col lg:h-[calc(100dvh-64px)] lg:max-h-[calc(100dvh-64px)] lg:overflow-hidden">
-      <header className="flex flex-wrap items-center gap-3 border-b border-[var(--lin)] px-4 py-3 lg:px-6">
+    <div className="flex min-h-0 flex-1 flex-col lg:h-[calc(100dvh-var(--alto-barra))] lg:max-h-[calc(100dvh-var(--alto-barra))] lg:overflow-hidden">
+      <header className="flex flex-wrap items-center gap-3 border-b border-[var(--lin)] px-3 py-2.5 sm:px-4">
         <Link href="/salon" className="text-sm text-[var(--sec)] hover:text-[var(--txt)]">
           Salón
         </Link>
@@ -357,7 +357,7 @@ function PestañasDetalle({
           role="tab"
           aria-selected={valor === o.id}
           className={[
-            'min-h-11 flex-1 text-sm font-semibold',
+            'min-h-[var(--control-h)] flex-1 text-sm font-semibold',
             valor === o.id ? 'border-b-2 border-[var(--txt)]' : 'text-[var(--sec)]',
           ].join(' ')}
           onClick={() => onCambiar(o.id)}

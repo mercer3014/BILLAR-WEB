@@ -60,10 +60,8 @@ CREATE UNIQUE INDEX mesa_codigo_activo ON mesa (sucursal_id, codigo) WHERE elimi
 CREATE UNIQUE INDEX categoria_nombre_activo ON categoria_producto (sucursal_id, lower(nombre)) WHERE eliminado_en IS NULL;
 CREATE UNIQUE INDEX producto_codigo_activo ON producto (sucursal_id, codigo) WHERE eliminado_en IS NULL;
 CREATE UNIQUE INDEX producto_barras_activo ON producto (sucursal_id, codigo_barras) WHERE codigo_barras IS NOT NULL AND eliminado_en IS NULL;
-CREATE UNIQUE INDEX suscripcion_una_vigente ON suscripcion (organizacion_id) WHERE estado IN ('PRUEBA', 'ACTIVA');
-CREATE UNIQUE INDEX pago_referencia_bancaria_unica ON pago (cuenta_bancaria_id, referencia)
+CREATE INDEX pago_referencia_bancaria_idx ON pago (sucursal_id, metodo_pago_id, referencia)
   WHERE referencia IS NOT NULL AND estado <> 'RECHAZADO';
-CREATE UNIQUE INDEX conciliacion_pago_una_vez ON conciliacion_linea (pago_id) WHERE pago_id IS NOT NULL AND lado = 'SISTEMA';
 
 -- Un solo turno abierto por caja y por cajero; una jornada abierta por sucursal;
 -- una partida activa por mesa; una pausa abierta por partida
@@ -109,10 +107,6 @@ ALTER TABLE movimiento_inventario ADD CONSTRAINT movimiento_signo CHECK (
 CREATE UNIQUE INDEX kardex_referencia_unica ON movimiento_inventario (tipo, referencia_tipo, referencia_id, producto_id)
   WHERE referencia_id IS NOT NULL AND tipo IN ('VENTA', 'ANULACION_VENTA', 'COMPRA', 'ANULACION_COMPRA');
 ALTER TABLE compra ADD CONSTRAINT compra_saldo_valido CHECK (saldo >= 0 AND saldo <= total);
-ALTER TABLE pago_proveedor ADD CONSTRAINT pago_proveedor_origen CHECK (
-  (origen = 'CAJA' AND movimiento_caja_id IS NOT NULL AND cuenta_bancaria_id IS NULL)
-  OR (origen = 'BANCO' AND cuenta_bancaria_id IS NOT NULL AND movimiento_caja_id IS NULL)
-);
 ALTER TABLE tarifa_franja ADD CONSTRAINT franja_dias_validos CHECK (
   cardinality(dias_semana) > 0 AND dias_semana <@ ARRAY[1, 2, 3, 4, 5, 6, 7]
 );
@@ -147,7 +141,6 @@ CREATE TRIGGER item_cuenta_sin_borrado BEFORE DELETE ON item_cuenta FOR EACH ROW
 CREATE TRIGGER comprobante_sin_borrado BEFORE DELETE ON comprobante FOR EACH ROW EXECUTE FUNCTION impedir_cambios();
 CREATE TRIGGER compra_sin_borrado BEFORE DELETE ON compra FOR EACH ROW EXECUTE FUNCTION impedir_cambios();
 CREATE TRIGGER compra_item_sin_borrado BEFORE DELETE ON compra_item FOR EACH ROW EXECUTE FUNCTION impedir_cambios();
-CREATE TRIGGER pago_proveedor_sin_borrado BEFORE DELETE ON pago_proveedor FOR EACH ROW EXECUTE FUNCTION impedir_cambios();
 
 -- Movimiento de caja: solo se puede marcar como anulado
 CREATE OR REPLACE FUNCTION movimiento_caja_congelado() RETURNS trigger AS $$

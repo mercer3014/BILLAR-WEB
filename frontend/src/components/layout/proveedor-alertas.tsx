@@ -49,8 +49,8 @@ export function ProveedorAlertas({ children }: { children: ReactNode }) {
     queryKey: ['alertas', sucursalId],
     queryFn: () => obtenerAlertas(),
     enabled: visible && Boolean(sucursalId),
-    refetchInterval: REFRESCO_ALERTAS_MS,
-    staleTime: 15_000,
+    refetchInterval: Math.max(REFRESCO_ALERTAS_MS, 60_000),
+    staleTime: 30_000,
   });
 
   useTiempoReal(

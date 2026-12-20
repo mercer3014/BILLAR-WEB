@@ -277,7 +277,7 @@ export function SeccionTarifas() {
       <div className="grid min-w-0 grid-cols-1 items-start gap-3 xl:grid-cols-12">
         {/* Columna izquierda: lista compacta de reglas */}
         <section
-          className="flex min-w-0 flex-col border border-[var(--linf)] bg-[var(--sup)] xl:col-span-3"
+          className="flex min-w-0 flex-col overflow-hidden rounded-md border border-[var(--linf)] bg-[var(--sup)] xl:col-span-3"
           aria-label="Reglas de tarifas"
         >
           <header className="flex items-center justify-between gap-2 border-b border-[var(--lin)] px-3 py-2">
@@ -309,7 +309,7 @@ export function SeccionTarifas() {
                     className={[
                       'flex min-h-[48px] w-full items-center justify-between gap-2 px-3 py-2 text-left',
                       activa
-                        ? 'border-l-2 border-l-[var(--neon)] bg-[var(--ele)] pl-[10px]'
+                        ? 'bg-[var(--ele)]'
                         : 'hover:bg-[var(--ele)]/50',
                       t.estado === 'INACTIVO' ? 'opacity-60' : '',
                     ].join(' ')}
@@ -333,14 +333,14 @@ export function SeccionTarifas() {
 
         {/* Columna central: editor compacto de la regla seleccionada */}
         <section
-          className="flex min-w-0 flex-col border border-[var(--linf)] bg-[var(--sup)] xl:col-span-5"
+          className="flex min-w-0 flex-col overflow-hidden rounded-md border border-[var(--linf)] bg-[var(--sup)] xl:col-span-5"
           aria-label="Editor de tarifa"
         >
           {!tarifaActiva || !datosEditor ? (
-            <p className="p-6 text-center text-sm text-[var(--sec)]">Selecciona o crea una tarifa para editarla.</p>
+            <p className="p-4 text-center text-sm text-[var(--sec)]">Selecciona o crea una tarifa para editarla.</p>
           ) : (
             <form noValidate onSubmit={(e) => void guardarEdicion(e)} className="flex flex-col">
-              <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--lin)] px-3.5 py-2.5">
+              <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--lin)] px-3 py-2">
                 <div className="min-w-0">
                   <h3 className="titulo-md truncate">{tarifaActiva.nombre}</h3>
                   <p className="text-xs text-[var(--sec)]">
@@ -375,7 +375,7 @@ export function SeccionTarifas() {
                       />
                     </div>
                     <label className="flex flex-col gap-0.5 text-sm sm:col-span-5">
-                      <span className="etiqueta texto-secundario text-[10px] leading-tight">Modalidad</span>
+                      <span className="etiqueta-campo">Modalidad</span>
                       <select
                         className={CLASE_CONTROL_COMPACTO}
                         value={datosEditor.modalidad}
@@ -423,7 +423,7 @@ export function SeccionTarifas() {
                               ],
                             }))
                           }
-                          className="min-h-[44px] px-2 text-xs font-semibold text-[var(--neon)]"
+                          className="min-h-[var(--control-h)] rounded-sm px-2 text-xs font-semibold text-[var(--neon)]"
                         >
                           + Agregar franja
                         </button>
@@ -437,7 +437,7 @@ export function SeccionTarifas() {
                         {datosEditor.franjas.map((franja, idx) => (
                           <div
                             key={idx}
-                            className="flex flex-col gap-2 border border-[var(--linf)] bg-[var(--bg)] p-2.5"
+                            className="flex flex-col gap-2 rounded-md border border-[var(--linf)] bg-[var(--bg)] p-2.5"
                           >
                             <div className="flex items-start justify-between gap-1.5">
                               <div className="min-w-0 flex-1">
@@ -463,7 +463,7 @@ export function SeccionTarifas() {
                                       franjas: p.franjas.filter((_, i) => i !== idx),
                                     }))
                                   }
-                                  className="mt-5 min-h-[44px] px-2 text-xs font-semibold text-[var(--sec)] hover:text-[var(--ocupada)]"
+                                  className="mt-5 min-h-[var(--control-h)] rounded-sm px-2 text-xs font-semibold text-[var(--sec)] hover:text-[var(--ocupada)]"
                                   aria-label={`Quitar franja ${franja.nombre}`}
                                 >
                                   Quitar
@@ -486,7 +486,7 @@ export function SeccionTarifas() {
                                       ),
                                     }))
                                   }
-                                  className="min-h-[44px] w-full border border-[var(--linf)] bg-[var(--sup)] px-2 text-xs text-[var(--txt)]"
+                                  className="min-h-[var(--control-h)] w-full rounded-sm border border-[var(--linf)] bg-[var(--sup)] px-2 text-xs text-[var(--txt)]"
                                 />
                               </label>
                               <label className="flex flex-col gap-1">
@@ -503,7 +503,7 @@ export function SeccionTarifas() {
                                       ),
                                     }))
                                   }
-                                  className="min-h-[44px] w-full border border-[var(--linf)] bg-[var(--sup)] px-2 text-xs text-[var(--txt)]"
+                                  className="min-h-[var(--control-h)] w-full rounded-sm border border-[var(--linf)] bg-[var(--sup)] px-2 text-xs text-[var(--txt)]"
                                 />
                               </label>
                             </div>
@@ -540,7 +540,7 @@ export function SeccionTarifas() {
                               disabled={guardandoEdicion}
                               onClick={() => actualizarEditor((p) => ({ ...p, minutosBloque: min }))}
                               className={[
-                                'cifras-sm min-h-[44px] border font-semibold',
+                                'cifras-sm min-h-[var(--control-h)] rounded-sm border font-semibold',
                                 activo
                                   ? 'border-[var(--txt)] bg-[var(--txt)] text-[var(--bg)]'
                                   : 'border-[var(--linf)] bg-[var(--bg)] text-[var(--txt)]',
@@ -611,14 +611,14 @@ export function SeccionTarifas() {
                     ) : null}
                   </>
                 ) : (
-                  <p className="border border-[var(--lin)] bg-[var(--bg)] px-3 py-2.5 text-xs text-[var(--sec)]">
+                  <p className="rounded-md border border-[var(--lin)] bg-[var(--bg)] px-3 py-2 text-xs text-[var(--sec)]">
                     Esta tarifa no cobra tiempo: las mesas asignadas solo suman consumo de productos.
                   </p>
                 )}
                 </div>
               </CamposCompactos>
 
-              <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--lin)] bg-[var(--ele)] px-3.5 py-2.5">
+              <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--lin)] bg-[var(--ele)] px-3 py-2">
                 <Boton
                   variante="fantasma"
                   className="!px-3"
@@ -646,19 +646,19 @@ export function SeccionTarifas() {
 
         {/* Columna derecha: simulador compacto con ejemplos */}
         <section
-          className="flex min-w-0 flex-col border border-[var(--linf)] border-t-4 border-t-[var(--neon)] bg-[var(--sup)] xl:col-span-4"
+          className="flex min-w-0 flex-col overflow-hidden rounded-md border border-[var(--linf)] bg-[var(--sup)] xl:col-span-4"
           aria-label="Simulador de cobro"
         >
-          <header className="flex items-center justify-between gap-2 border-b border-[var(--lin)] px-3.5 py-2.5">
+          <header className="flex items-center justify-between gap-2 border-b border-[var(--lin)] px-3 py-2">
             <h3 className="etiqueta text-[var(--sec)]">Simulador</h3>
             {tarifaActiva ? <span className="truncate text-xs font-semibold">{tarifaActiva.nombre}</span> : null}
           </header>
 
-          <div className="flex flex-col gap-3 p-3.5">
+          <div className="flex flex-col gap-2.5 p-3">
             <div className="flex items-end gap-2">
               <Boton
                 variante="secundario"
-                className="min-w-[44px] !px-3"
+                className="min-w-[var(--control-h)] !px-3"
                 onClick={() => ajustarSimMinutos(-5)}
                 aria-label="Restar 5 minutos"
               >
@@ -669,7 +669,7 @@ export function SeccionTarifas() {
               </div>
               <Boton
                 variante="secundario"
-                className="min-w-[44px] !px-3"
+                className="min-w-[var(--control-h)] !px-3"
                 onClick={() => ajustarSimMinutos(5)}
                 aria-label="Sumar 5 minutos"
               >
@@ -679,7 +679,7 @@ export function SeccionTarifas() {
 
             {simulacion ? (
               <>
-                <div className="flex items-baseline justify-between gap-2 border border-[var(--lin)] bg-[var(--bg)] px-3 py-2.5">
+                <div className="flex items-baseline justify-between gap-2 rounded-md border border-[var(--lin)] bg-[var(--bg)] px-3 py-2">
                   <div>
                     <p className="etiqueta text-[var(--sec)]">Cobra</p>
                     <p className="cifras-sm text-[var(--sec)]">{formatoDuracion(simulacion.minutosCobrados)}</p>
@@ -690,7 +690,7 @@ export function SeccionTarifas() {
                 </div>
 
                 {simulacion.detalle.length > 0 ? (
-                  <ul className="divide-y divide-[var(--lin)] border border-[var(--lin)] bg-[var(--bg)] text-xs">
+                  <ul className="divide-y divide-[var(--lin)] overflow-hidden rounded-md border border-[var(--lin)] bg-[var(--bg)] text-xs">
                     {simulacion.detalle.map((d) => (
                       <li key={d.franja} className="flex items-center justify-between gap-2 px-3 py-1.5">
                         <span className="truncate text-[var(--sec)]">
@@ -705,7 +705,7 @@ export function SeccionTarifas() {
                 {ejemplosSimulador.length > 0 ? (
                   <div className="flex flex-col gap-1">
                     <span className="etiqueta text-[var(--sec)]">Ejemplos rápidos</span>
-                    <ul className="divide-y divide-[var(--lin)] border border-[var(--lin)] bg-[var(--bg)] text-xs">
+                    <ul className="divide-y divide-[var(--lin)] overflow-hidden rounded-md border border-[var(--lin)] bg-[var(--bg)] text-xs">
                       {ejemplosSimulador.map((ej) => {
                         const coincide = (Number(simMinutos) || 0) === ej.min;
                         return (
@@ -714,15 +714,15 @@ export function SeccionTarifas() {
                               type="button"
                               onClick={() => setSimMinutos(String(ej.min))}
                               className={[
-                                'flex min-h-[44px] w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-1 text-left',
+                                'flex min-h-[var(--control-h)] w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-1 text-left',
                                 coincide
-                                  ? 'border-l-2 border-l-[var(--neon)] bg-[var(--ele)] pl-[10px]'
+                                  ? 'bg-[var(--ele)]'
                                   : 'hover:bg-[var(--ele)]/50',
                               ].join(' ')}
                             >
                               <span className="cifras-sm text-[var(--sec)]">{formatoDuracion(ej.min)}</span>
                               <span className="cifras-sm font-semibold">{formatoBs(ej.monto)}</span>
-                              <span className="min-w-0 text-[11px] text-[var(--sec)]">cobra {formatoDuracion(ej.cobrados)}</span>
+                              <span className="min-w-0 text-xs text-[var(--sec)]">cobra {formatoDuracion(ej.cobrados)}</span>
                             </button>
                           </li>
                         );
@@ -768,7 +768,7 @@ export function SeccionTarifas() {
               />
             </div>
             <label className="flex flex-col gap-0.5 text-sm sm:col-span-5">
-              <span className="etiqueta texto-secundario text-[10px] leading-tight">Modalidad</span>
+              <span className="etiqueta-campo">Modalidad</span>
               <select
                 className={CLASE_CONTROL_COMPACTO}
                 value={borrador.modalidad}
@@ -846,7 +846,7 @@ export function SeccionTarifas() {
 
           {borrador.modalidad !== 'SIN_TIEMPO' ? (
             <div className="border-t border-[var(--lin)] pt-2.5">
-              <p className="etiqueta texto-secundario mb-1.5 text-[10px]">Franja inicial</p>
+              <p className="etiqueta-campo mb-1">Franja inicial</p>
               <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-12 [&>*]:min-w-0">
                 <div className="sm:col-span-4">
                   <CampoTexto
@@ -873,7 +873,7 @@ export function SeccionTarifas() {
                   />
                 </div>
                 <div className="flex flex-col gap-0.5 sm:col-span-3">
-                  <label htmlFor={idHoraInicio} className="etiqueta texto-secundario text-[10px] leading-tight">
+                  <label htmlFor={idHoraInicio} className="etiqueta-campo">
                     Desde
                   </label>
                   <input
@@ -891,7 +891,7 @@ export function SeccionTarifas() {
                   />
                 </div>
                 <div className="flex flex-col gap-0.5 sm:col-span-3">
-                  <label htmlFor={idHoraFin} className="etiqueta texto-secundario text-[10px] leading-tight">
+                  <label htmlFor={idHoraFin} className="etiqueta-campo">
                     Hasta
                   </label>
                   <input

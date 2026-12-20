@@ -642,25 +642,6 @@ async function sembrarOrganizacion(): Promise<void> {
         }
       }
 
-      const plan = await tx.plan.upsert({
-        where: { codigo: 'DEMO' },
-        update: {},
-        create: { codigo: 'DEMO', nombre: 'Demostración', max_sucursales: 5, max_mesas: 60, max_usuarios: 30, precio_mensual: '0' },
-      });
-      const suscripcion = await tx.suscripcion.findFirst({ where: { organizacion_id: org.id, plan_id: plan.id } });
-      if (!suscripcion) {
-        const ahora = new Date();
-        await tx.suscripcion.create({
-          data: {
-            organizacion_id: org.id,
-            plan_id: plan.id,
-            inicia_en: ahora,
-            vence_en: new Date(ahora.getTime() + 365 * 86_400_000),
-            estado: 'PRUEBA',
-          },
-        });
-      }
-
       void tipos;
       void rolesCreados;
     },

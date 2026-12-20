@@ -33,16 +33,6 @@ enum EstadoRegistro {
   @@map("estado_registro")
 }
 
-enum EstadoSuscripcion {
-  PRUEBA
-  ACTIVA
-  VENCIDA
-  SUSPENDIDA
-  CANCELADA
-
-  @@map("estado_suscripcion")
-}
-
 enum TipoDispositivo {
   CAJA
   TABLET
@@ -188,46 +178,6 @@ enum EstadoMovimiento {
   ANULADO
 
   @@map("estado_movimiento")
-}
-
-enum UsoCuentaBancaria {
-  QR
-  TARJETA
-  DEPOSITOS
-  MIXTO
-
-  @@map("uso_cuenta_bancaria")
-}
-
-enum OrigenConciliacion {
-  QR
-  TARJETA
-  TRANSFERENCIA
-
-  @@map("origen_conciliacion")
-}
-
-enum EstadoConciliacion {
-  ABIERTA
-  PARCIAL
-  CERRADA
-
-  @@map("estado_conciliacion")
-}
-
-enum LadoConciliacion {
-  SISTEMA
-  BANCO
-
-  @@map("lado_conciliacion")
-}
-
-enum EstadoCoincidencia {
-  SIN_PAR
-  PAREADO
-  DIFERENCIA_MONTO
-
-  @@map("estado_coincidencia")
 }
 
 enum TipoDenominacion {
@@ -405,16 +355,6 @@ enum AnchoPapel {
   @@map("ancho_papel")
 }
 
-enum TipoIntegracion {
-  FACTURACION_SIAT
-  QR_BANCARIO
-  CORREO
-  INTELIGENCIA_ARTIFICIAL
-  MENSAJERIA
-
-  @@map("tipo_integracion")
-}
-
 enum TipoCorrelativo {
   CUENTA
   TICKET
@@ -431,22 +371,6 @@ enum TipoCorrelativo {
 // PLATAFORMA (venta del sistema)
 // -----------------------------------------------------------------------------
 
-model Plan {
-  id             String         @id @default(uuid(7)) @db.Uuid
-  codigo         String         @unique @db.VarChar(40)
-  nombre         String         @db.VarChar(80)
-  max_sucursales Int
-  max_mesas      Int
-  max_usuarios   Int
-  precio_mensual Decimal        @db.Decimal(12, 2)
-  estado         EstadoRegistro @default(ACTIVO)
-  creado_en      DateTime       @default(now()) @db.Timestamptz(6)
-  actualizado_en DateTime       @updatedAt @db.Timestamptz(6)
-  suscripciones  Suscripcion[]
-
-  @@map("plan")
-}
-
 model Organizacion {
   id               String         @id @default(uuid(7)) @db.Uuid
   nombre_comercial String         @db.VarChar(120)
@@ -462,7 +386,6 @@ model Organizacion {
   actualizado_en   DateTime       @updatedAt @db.Timestamptz(6)
 
   logo               Archivo?           @relation("logo_organizacion", fields: [logo_id], references: [id])
-  suscripciones      Suscripcion[]
   sucursales         Sucursal[]
   personas           Persona[]
   usuarios           Usuario[]
@@ -471,26 +394,9 @@ model Organizacion {
   metodos_pago       MetodoPago[]
   motivos_movimiento MotivoMovimiento[]
   tipos_mesa         TipoMesa[]
-  integraciones      Integracion[]
   bitacora           Bitacora[]
 
   @@map("organizacion")
-}
-
-model Suscripcion {
-  id              String            @id @default(uuid(7)) @db.Uuid
-  organizacion_id String            @db.Uuid
-  plan_id         String            @db.Uuid
-  inicia_en       DateTime          @db.Timestamptz(6)
-  vence_en        DateTime          @db.Timestamptz(6)
-  estado          EstadoSuscripcion @default(PRUEBA)
-  creado_en       DateTime          @default(now()) @db.Timestamptz(6)
-
-  organizacion Organizacion @relation(fields: [organizacion_id], references: [id])
-  plan         Plan         @relation(fields: [plan_id], references: [id])
-
-  @@index([organizacion_id, estado])
-  @@map("suscripcion")
 }
 
 // -----------------------------------------------------------------------------
@@ -529,21 +435,18 @@ model Sucursal {
   clientes               Cliente[]
   reservas               Reserva[]
   cajas                  Caja[]
-  cuentas_bancarias      CuentaBancaria[]
   sesiones_mesa          SesionMesa[]
   items_cuenta           ItemCuenta[]
   pagos                  Pago[]
   movimientos_caja       MovimientoCaja[]
   arqueos                Arqueo[]
   claves_idempotencia    ClaveIdempotencia[]
-  conciliaciones         Conciliacion[]
   jornadas               Jornada[]
   turnos                 TurnoCaja[]
   cuentas                Cuenta[]
   comprobantes           Comprobante[]
   categorias             CategoriaProducto[]
   productos              Producto[]
-  promociones            Promocion[]
   movimientos_inventario MovimientoInventario[]
   conteos_inventario     ConteoInventario[]
   proveedores            Proveedor[]
@@ -551,7 +454,6 @@ model Sucursal {
   correlativos           Correlativo[]
   configuracion_ticket   ConfiguracionTicket?
   parametros             ParametroSucursal[]
-  notificaciones         Notificacion[]
   sesiones               Sesion[]
   intentos_ingreso       IntentoIngreso[]
   bitacora               Bitacora[]
@@ -633,9 +535,7 @@ model Usuario {
   sucursales     UsuarioSucursal[]
   sesiones       Sesion[]
   intentos       IntentoIngreso[]
-  recuperaciones RecuperacionClave[]
   bitacora       Bitacora[]
-  notificaciones Notificacion[]
 
   turnos_cajero           TurnoCaja[]            @relation("turno_cajero")
   turnos_abiertos         TurnoCaja[]            @relation("turno_abierto_por")
@@ -644,7 +544,6 @@ model Usuario {
   arqueos_contados        Arqueo[]               @relation("arqueo_contado_por")
   arqueos_aprobados       Arqueo[]               @relation("arqueo_aprobado_por")
   movimientos_autorizados MovimientoCaja[]       @relation("movimiento_autorizado_por")
-  conciliaciones          Conciliacion[]
   pagos_confirmados       Pago[]                 @relation("pago_confirmado_por")
   conteos_caja            ConteoCaja[]
   movimientos_caja        MovimientoCaja[]       @relation("movimiento_registrado_por")
@@ -664,7 +563,6 @@ model Usuario {
   movimientos_inventario  MovimientoInventario[]
   conteos_inventario      ConteoInventario[]
   compras                 Compra[]
-  pagos_proveedor         PagoProveedor[]
   archivos                Archivo[]              @relation("archivo_subido_por")
 
   @@map("usuario")
@@ -780,21 +678,6 @@ model IntentoIngreso {
   @@index([usuario_id, fecha])
   @@index([ip, fecha])
   @@map("intento_ingreso")
-}
-
-model RecuperacionClave {
-  id          String    @id @default(uuid(7)) @db.Uuid
-  usuario_id  String    @db.Uuid
-  hash_codigo String    @db.VarChar(128)
-  intentos    Int       @default(0) @db.SmallInt
-  expira_en   DateTime  @db.Timestamptz(6)
-  usado_en    DateTime? @db.Timestamptz(6)
-  creado_en   DateTime  @default(now()) @db.Timestamptz(6)
-
-  usuario Usuario @relation(fields: [usuario_id], references: [id])
-
-  @@index([usuario_id, expira_en])
-  @@map("recuperacion_clave")
 }
 
 /// Registro inmutable de acciones (solo INSERT; un trigger impide UPDATE/DELETE)
@@ -1078,25 +961,6 @@ model Caja {
   @@map("caja")
 }
 
-/// Cuentas que reciben QR, tarjeta o depósitos (sin claves de banca)
-model CuentaBancaria {
-  id                 String            @id @default(uuid(7)) @db.Uuid
-  sucursal_id        String            @db.Uuid
-  banco              String            @db.VarChar(60)
-  numero_enmascarado String            @db.VarChar(30)
-  titular            String?           @db.VarChar(120)
-  moneda             String            @default("BOB") @db.Char(3)
-  uso                UsoCuentaBancaria @default(QR)
-  estado             EstadoRegistro    @default(ACTIVO)
-
-  sucursal        Sucursal        @relation(fields: [sucursal_id], references: [id])
-  pagos           Pago[]
-  pagos_proveedor PagoProveedor[]
-  conciliaciones  Conciliacion[]
-
-  @@map("cuenta_bancaria")
-}
-
 /// Día contable del local (puede cruzar la medianoche). Los reportes filtran por fecha_operativa.
 model Jornada {
   id              String        @id @default(uuid(7)) @db.Uuid
@@ -1111,7 +975,6 @@ model Jornada {
   turnos         TurnoCaja[]
   cuentas        Cuenta[]
   pagos          Pago[]
-  conciliaciones Conciliacion[]
 
   @@unique([sucursal_id, fecha_operativa])
   @@map("jornada")
@@ -1259,9 +1122,8 @@ model MetodoPago {
   orden                 Int            @default(0)
   estado                EstadoRegistro @default(ACTIVO)
 
-  organizacion    Organizacion    @relation(fields: [organizacion_id], references: [id])
-  pagos           Pago[]
-  pagos_proveedor PagoProveedor[]
+  organizacion Organizacion @relation(fields: [organizacion_id], references: [id])
+  pagos        Pago[]
 
   @@unique([organizacion_id, codigo])
   @@map("metodo_pago")
@@ -1321,56 +1183,11 @@ model MovimientoCaja {
   registrado_por Usuario           @relation("movimiento_registrado_por", fields: [registrado_por_id], references: [id])
   autorizado_por Usuario?          @relation("movimiento_autorizado_por", fields: [autorizado_por_id], references: [id])
   anulado_por    Usuario?          @relation("movimiento_anulado_por", fields: [anulado_por_id], references: [id])
-  pago_proveedor PagoProveedor?
   conteos        ConteoCaja[]
 
   @@index([turno_id, fecha])
   @@index([caja_id, fecha])
   @@map("movimiento_caja")
-}
-
-/// Cruce de lo cobrado por QR/tarjeta contra el extracto del banco
-model Conciliacion {
-  id                 String             @id @default(uuid(7)) @db.Uuid
-  sucursal_id        String             @db.Uuid
-  cuenta_bancaria_id String             @db.Uuid
-  jornada_id         String?            @db.Uuid
-  origen             OrigenConciliacion
-  estado             EstadoConciliacion @default(ABIERTA)
-  desde              DateTime           @db.Timestamptz(6)
-  hasta              DateTime           @db.Timestamptz(6)
-  creada_por_id      String             @db.Uuid
-  creada_en          DateTime           @default(now()) @db.Timestamptz(6)
-
-  sucursal        Sucursal            @relation(fields: [sucursal_id], references: [id])
-  cuenta_bancaria CuentaBancaria      @relation(fields: [cuenta_bancaria_id], references: [id])
-  jornada         Jornada?            @relation(fields: [jornada_id], references: [id])
-  creada_por      Usuario             @relation(fields: [creada_por_id], references: [id])
-  lineas          ConciliacionLinea[]
-
-  @@index([sucursal_id, desde])
-  @@map("conciliacion")
-}
-
-model ConciliacionLinea {
-  id              String             @id @default(uuid(7)) @db.Uuid
-  conciliacion_id String             @db.Uuid
-  pago_id         String?            @db.Uuid
-  lado            LadoConciliacion
-  monto           Decimal            @db.Decimal(12, 2)
-  ocurrido_en     DateTime           @db.Timestamptz(6)
-  referencia      String?            @db.VarChar(80)
-  glosa           String?            @db.VarChar(200)
-  estado          EstadoCoincidencia @default(SIN_PAR)
-  linea_par_id    String?            @unique @db.Uuid
-
-  conciliacion Conciliacion       @relation(fields: [conciliacion_id], references: [id], onDelete: Cascade)
-  pago         Pago?              @relation(fields: [pago_id], references: [id])
-  linea_par    ConciliacionLinea? @relation("par_conciliacion", fields: [linea_par_id], references: [id])
-  par_de       ConciliacionLinea? @relation("par_conciliacion")
-
-  @@index([conciliacion_id, estado])
-  @@map("conciliacion_linea")
 }
 
 // -----------------------------------------------------------------------------
@@ -1507,7 +1324,6 @@ model ItemCuenta {
   tipo             TipoItemCuenta
   producto_id      String?        @db.Uuid
   sesion_mesa_id   String?        @db.Uuid
-  promocion_id     String?        @db.Uuid
   descripcion      String         @db.VarChar(160)
   cantidad         Decimal        @db.Decimal(12, 3)
   precio_unitario  Decimal        @db.Decimal(12, 2)
@@ -1530,7 +1346,6 @@ model ItemCuenta {
   cuenta       Cuenta      @relation(fields: [cuenta_id], references: [id])
   producto     Producto?   @relation(fields: [producto_id], references: [id])
   sesion_mesa  SesionMesa? @relation(fields: [sesion_mesa_id], references: [id])
-  promocion    Promocion?  @relation(fields: [promocion_id], references: [id])
   agregado_por Usuario     @relation("item_agregado_por", fields: [agregado_por_id], references: [id])
   anulado_por  Usuario?    @relation("item_anulado_por", fields: [anulado_por_id], references: [id])
   listo_por    Usuario?    @relation("item_listo_por", fields: [listo_por_id], references: [id])
@@ -1583,7 +1398,6 @@ model Pago {
   /// Clave enviada por el dispositivo para no cobrar dos veces el mismo intento
   clave_idempotencia String?    @db.VarChar(80)
   // QR / transferencia
-  cuenta_bancaria_id String?    @db.Uuid
   nombre_pagador     String?    @db.VarChar(120)
   glosa              String?    @db.VarChar(200)
   referencia         String?    @db.VarChar(80)
@@ -1606,19 +1420,16 @@ model Pago {
   cuenta          Cuenta              @relation(fields: [cuenta_id], references: [id])
   turno           TurnoCaja           @relation(fields: [turno_id], references: [id])
   metodo_pago     MetodoPago          @relation(fields: [metodo_pago_id], references: [id])
-  cuenta_bancaria CuentaBancaria?     @relation(fields: [cuenta_bancaria_id], references: [id])
   comprobante     Archivo?            @relation(fields: [comprobante_id], references: [id])
   registrado_por  Usuario             @relation("pago_registrado_por", fields: [registrado_por_id], references: [id])
   confirmado_por  Usuario?            @relation("pago_confirmado_por", fields: [confirmado_por_id], references: [id])
   anulado_por     Usuario?            @relation("pago_anulado_por", fields: [anulado_por_id], references: [id])
-  conciliaciones  ConciliacionLinea[]
 
   reserva_sena Reserva?
 
   @@unique([sucursal_id, clave_idempotencia])
   @@index([turno_id, metodo_pago_id, estado])
   @@index([jornada_id, estado])
-  @@index([cuenta_bancaria_id, estado])
   @@index([cuenta_id])
   @@map("pago")
 }
@@ -1737,10 +1548,8 @@ model Producto {
   componentes    ComponenteProducto[]      @relation("producto_compuesto")
   usado_en       ComponenteProducto[]      @relation("producto_componente")
   presentaciones Presentacion[]
-  lotes          Lote[]
   movimientos    MovimientoInventario[]
   items_cuenta   ItemCuenta[]
-  promociones    Promocion[]
   proveedores    ProveedorProducto[]
   items_compra   CompraItem[]
   conteos        ConteoInventarioDetalle[]
@@ -1782,31 +1591,11 @@ model Presentacion {
   @@map("presentacion")
 }
 
-model Lote {
-  id               String    @id @default(uuid(7)) @db.Uuid
-  producto_id      String    @db.Uuid
-  compra_item_id   String?   @db.Uuid
-  codigo           String?   @db.VarChar(40)
-  vence_en         DateTime? @db.Date
-  cantidad_inicial Decimal   @db.Decimal(12, 3)
-  cantidad_actual  Decimal   @db.Decimal(12, 3)
-  costo_unitario   Decimal   @db.Decimal(12, 4)
-  creado_en        DateTime  @default(now()) @db.Timestamptz(6)
-
-  producto    Producto               @relation(fields: [producto_id], references: [id])
-  compra_item CompraItem?            @relation(fields: [compra_item_id], references: [id])
-  movimientos MovimientoInventario[]
-
-  @@index([producto_id, vence_en])
-  @@map("lote")
-}
-
 /// Kardex: cada entrada y salida de stock
 model MovimientoInventario {
   id               String                   @id @default(uuid(7)) @db.Uuid
   sucursal_id      String                   @db.Uuid
   producto_id      String                   @db.Uuid
-  lote_id          String?                  @db.Uuid
   turno_id         String?                  @db.Uuid
   tipo             TipoMovimientoInventario
   /// Clase consultable para ajustes y mermas (ROTURA, CORTESIA, CONSUMO_PERSONAL, VENCIDO, OTRA, etc.)
@@ -1823,7 +1612,6 @@ model MovimientoInventario {
 
   sucursal Sucursal   @relation(fields: [sucursal_id], references: [id])
   producto Producto   @relation(fields: [producto_id], references: [id])
-  lote     Lote?      @relation(fields: [lote_id], references: [id])
   turno    TurnoCaja? @relation(fields: [turno_id], references: [id])
   usuario  Usuario    @relation(fields: [usuario_id], references: [id])
 
@@ -1866,28 +1654,6 @@ model ConteoInventarioDetalle {
 
   @@id([conteo_id, producto_id])
   @@map("conteo_inventario_detalle")
-}
-
-/// Precio especial por día/horario (ej. "combo lunes")
-model Promocion {
-  id            String         @id @default(uuid(7)) @db.Uuid
-  sucursal_id   String         @db.Uuid
-  producto_id   String         @db.Uuid
-  nombre        String         @db.VarChar(80)
-  precio        Decimal        @db.Decimal(12, 2)
-  dias_semana   Int[]
-  hora_inicio   DateTime?      @db.Time(0)
-  hora_fin      DateTime?      @db.Time(0)
-  vigente_desde DateTime?      @db.Date
-  vigente_hasta DateTime?      @db.Date
-  estado        EstadoRegistro @default(ACTIVO)
-
-  sucursal Sucursal     @relation(fields: [sucursal_id], references: [id])
-  producto Producto     @relation(fields: [producto_id], references: [id])
-  items    ItemCuenta[]
-
-  @@index([sucursal_id, estado])
-  @@map("promocion")
 }
 
 // -----------------------------------------------------------------------------
@@ -1954,9 +1720,8 @@ model Compra {
   sucursal       Sucursal        @relation(fields: [sucursal_id], references: [id])
   proveedor      Proveedor       @relation(fields: [proveedor_id], references: [id])
   factura        Archivo?        @relation(fields: [factura_id], references: [id])
-  registrada_por Usuario         @relation(fields: [registrada_por_id], references: [id])
+  registrada_por Usuario      @relation(fields: [registrada_por_id], references: [id])
   items          CompraItem[]
-  pagos          PagoProveedor[]
 
   @@unique([sucursal_id, numero])
   @@index([proveedor_id, estado])
@@ -1979,36 +1744,13 @@ model CompraItem {
   compra       Compra        @relation(fields: [compra_id], references: [id])
   producto     Producto      @relation(fields: [producto_id], references: [id])
   presentacion Presentacion? @relation(fields: [presentacion_id], references: [id])
-  lotes        Lote[]
 
   @@index([compra_id])
   @@map("compra_item")
 }
 
-model PagoProveedor {
-  id                 String           @id @default(uuid(7)) @db.Uuid
-  compra_id          String           @db.Uuid
-  metodo_pago_id     String           @db.Uuid
-  monto              Decimal          @db.Decimal(12, 2)
-  origen             OrigenFondos
-  movimiento_caja_id String?          @unique @db.Uuid
-  cuenta_bancaria_id String?          @db.Uuid
-  estado             EstadoMovimiento @default(REGISTRADO)
-  usuario_id         String           @db.Uuid
-  fecha              DateTime         @default(now()) @db.Timestamptz(6)
-
-  compra          Compra          @relation(fields: [compra_id], references: [id])
-  metodo_pago     MetodoPago      @relation(fields: [metodo_pago_id], references: [id])
-  movimiento_caja MovimientoCaja? @relation(fields: [movimiento_caja_id], references: [id])
-  cuenta_bancaria CuentaBancaria? @relation(fields: [cuenta_bancaria_id], references: [id])
-  usuario         Usuario         @relation(fields: [usuario_id], references: [id])
-
-  @@index([compra_id])
-  @@map("pago_proveedor")
-}
-
 // -----------------------------------------------------------------------------
-// CONFIGURACIÓN, INTEGRACIONES, NOTIFICACIONES, SINCRONIZACIÓN
+// CONFIGURACIÓN Y SINCRONIZACIÓN
 // -----------------------------------------------------------------------------
 
 model ConfiguracionTicket {
@@ -2022,6 +1764,12 @@ model ConfiguracionTicket {
   abrir_gaveta       Boolean    @default(true)
   imprimir_al_cobrar Boolean    @default(true)
   nombre_impresora   String?    @db.VarChar(120)
+  /// Qué se imprime en el ticket (la fecha y el número siempre salen)
+  mostrar_cliente    Boolean    @default(true)
+  mostrar_mesa       Boolean    @default(true)
+  mostrar_cajero     Boolean    @default(true)
+  mostrar_tiempo     Boolean    @default(true)
+  mostrar_logo       Boolean    @default(true)
   actualizado_en     DateTime   @updatedAt @db.Timestamptz(6)
 
   sucursal Sucursal @relation(fields: [sucursal_id], references: [id])
@@ -2041,42 +1789,6 @@ model ParametroSucursal {
 
   @@id([sucursal_id, clave])
   @@map("parametro_sucursal")
-}
-
-/// Conexiones futuras: SIAT, QR del banco, correo (Resend), IA, WhatsApp
-model Integracion {
-  id                    String          @id @default(uuid(7)) @db.Uuid
-  organizacion_id       String          @db.Uuid
-  tipo                  TipoIntegracion
-  proveedor             String          @db.VarChar(60)
-  /// Configuración cifrada en la aplicación (nunca claves en claro)
-  configuracion_cifrada String?         @db.Text
-  estado                EstadoRegistro  @default(INACTIVO)
-  creado_en             DateTime        @default(now()) @db.Timestamptz(6)
-  actualizado_en        DateTime        @updatedAt @db.Timestamptz(6)
-
-  organizacion Organizacion @relation(fields: [organizacion_id], references: [id])
-
-  @@unique([organizacion_id, tipo, proveedor])
-  @@map("integracion")
-}
-
-model Notificacion {
-  id          String    @id @default(uuid(7)) @db.Uuid
-  sucursal_id String    @db.Uuid
-  usuario_id  String?   @db.Uuid
-  tipo        String    @db.VarChar(40)
-  titulo      String    @db.VarChar(120)
-  mensaje     String    @db.VarChar(500)
-  datos       Json?
-  creada_en   DateTime  @default(now()) @db.Timestamptz(6)
-  leida_en    DateTime? @db.Timestamptz(6)
-
-  sucursal Sucursal @relation(fields: [sucursal_id], references: [id])
-  usuario  Usuario? @relation(fields: [usuario_id], references: [id])
-
-  @@index([sucursal_id, creada_en])
-  @@map("notificacion")
 }
 
 /// Evita aplicar dos veces la misma operación enviada desde un dispositivo (reintentos u operación sin internet)

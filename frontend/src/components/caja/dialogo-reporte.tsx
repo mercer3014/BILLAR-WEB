@@ -6,20 +6,37 @@ import { TicketCaja } from '@/components/caja/ticket-caja';
 import { Boton } from '@/components/ui/boton';
 import { Dialogo } from '@/components/ui/dialogo';
 
-/** Vista previa del reporte X o Z y su impresión en papel de 80 mm. */
-export function DialogoReporte({ reporte, onCerrar }: { reporte: ReporteCaja; onCerrar: () => void }) {
+type Props = {
+  reporte: ReporteCaja;
+  onCerrar: () => void;
+  /** Reporte de un turno ya cerrado abierto desde el historial: se puede volver a ver cuando se quiera */
+  desdeHistorial?: boolean;
+  /** Quien lo ve tiene acceso al historial de cajas */
+  conHistorial?: boolean;
+};
+
+/** Vista previa del resumen del turno (X) o del cierre (Z) y su impresión en papel de 80 mm. */
+export function DialogoReporte({ reporte, onCerrar, desdeHistorial = false, conHistorial = false }: Props) {
   const esZ = reporte.tipo === 'Z';
+  const titulo = desdeHistorial
+    ? `Cierre del turno N.º ${reporte.turno.numero}`
+    : esZ
+      ? 'Caja cerrada'
+      : 'Resumen del turno';
+  const mensaje = desdeHistorial
+    ? 'Copia del cierre guardado. Puedes volver a verla en «Historial de cajas».'
+    : esZ
+      ? conHistorial
+        ? 'Imprime el cierre ahora si lo necesitas en papel. Después lo encuentras en «Historial de cajas».'
+        : 'Imprime el cierre ahora: al cerrar esta ventana no se vuelve a mostrar.'
+      : 'Cuánto se vendió hasta ahora. La caja sigue abierta.';
 
   return (
     <>
       <Dialogo
         abierto
-        titulo={esZ ? 'Caja cerrada · Reporte Z' : 'Reporte X'}
-        mensaje={
-          esZ
-            ? 'Imprime el reporte ahora: al cerrar esta ventana no se vuelve a mostrar.'
-            : 'Corte parcial: la caja sigue abierta.'
-        }
+        titulo={titulo}
+        mensaje={mensaje}
         onCerrar={onCerrar}
         acciones={
           <>

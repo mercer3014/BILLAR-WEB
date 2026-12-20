@@ -1,6 +1,6 @@
 'use client';
 
-import { useDeferredValue, useState } from 'react';
+import { useDeferredValue, useState, type HTMLAttributes, type ReactNode } from 'react';
 import type { ClienteDetalle, EstadoCuentaCliente } from '@taco/shared';
 import { DialogoCliente } from '@/components/clientes/dialogo-cliente';
 import { DialogoCobrarFiado } from '@/components/clientes/dialogo-cobrar-fiado';
@@ -10,6 +10,7 @@ import { CampoTexto } from '@/components/ui/campos';
 import { Chip } from '@/components/ui/chip';
 import { avisar, confirmar } from '@/components/ui/dialogo';
 import { FilaDesplazable } from '@/components/ui/fila-desplazable';
+import { Icono } from '@/components/ui/icono';
 import {
   useClientes,
   useEstadoCuentaCliente,
@@ -24,7 +25,21 @@ type Props = {
   puedeCobrar: boolean;
   buscarSincronizado?: string;
   onBuscarSincronizado?: (valor: string) => void;
+  /** Pestañas «Clientes | Reservas»: van en la misma fila que el buscador para ahorrar alto */
+  pestanas?: ReactNode;
+  /** Acciones extra de la cabecera (p. ej. «Exportar») */
+  acciones?: ReactNode;
+  /** Atributos del contenido (rol de panel de la pestaña) */
+  propsContenido?: HTMLAttributes<HTMLDivElement>;
 };
+
+type FiltroSaldo = 'todos' | 'conSaldo' | 'sinSaldo';
+
+const FILTROS: { valor: FiltroSaldo; texto: string }[] = [
+  { valor: 'todos', texto: 'Todos' },
+  { valor: 'conSaldo', texto: 'Con saldo' },
+  { valor: 'sinSaldo', texto: 'Sin saldo' },
+];
 
 type DialogoActivo =
   | { tipo: 'crear' }
@@ -52,12 +67,20 @@ function colorAvatar(clave: string): string {
   return COLORES_AVATAR[hash % COLORES_AVATAR.length]!;
 }
 
-export function PanelClientes({ puedeEditar, puedeCobrar, buscarSincronizado, onBuscarSincronizado }: Props) {
+export function PanelClientes({
+  puedeEditar,
+  puedeCobrar,
+  buscarSincronizado,
+  onBuscarSincronizado,
+  pestanas,
+  acciones,
+  propsContenido,
+}: Props) {
   const invalidar = useInvalidarClientesYReservas();
   const [busquedaLocal, setBusquedaLocal] = useState('');
   const busqueda = buscarSincronizado ?? busquedaLocal;
   const setBusqueda = onBuscarSincronizado ?? setBusquedaLocal;
-  const [filtroSaldo, setFiltroSaldo] = useState<'todos' | 'conSaldo'>('todos');
+  const [filtroSaldo, setFiltroSaldo] = useState<FiltroSaldo>('todos');
   const buscar = useDeferredValue(busqueda.trim());
   const [seleccionadoId, setSeleccionadoId] = useState<string | null>(null);
   const [dialogo, setDialogo] = useState<DialogoActivo | null>(null);
@@ -67,7 +90,17 @@ export function PanelClientes({ puedeEditar, puedeCobrar, buscarSincronizado, on
   const todosClientes = lista.data ?? [];
   const totalPorCobrar = todosClientes.reduce((acc, c) => acc + c.saldoPendiente, 0);
   const cantidadConSaldo = todosClientes.filter((c) => c.saldoPendiente > 0).length;
-  const clientes = filtroSaldo === 'conSaldo' ? todosClientes.filter((c) => c.saldoPendiente > 0) : todosClientes;
+  const cantidades: Record<FiltroSaldo, number> = {
+    todos: todosClientes.length,
+    conSaldo: cantidadConSaldo,
+    sinSaldo: todosClientes.length - cantidadConSaldo,
+  };
+  const clientes =
+    filtroSaldo === 'conSaldo'
+      ? todosClientes.filter((c) => c.saldoPendiente > 0)
+      : filtroSaldo === 'sinSaldo'
+        ? todosClientes.filter((c) => c.saldoPendiente <= 0)
+        : todosClientes;
 
   const clienteActivoId =
     seleccionadoId && clientes.some((c) => c.id === seleccionadoId)
@@ -107,80 +140,76 @@ export function PanelClientes({ puedeEditar, puedeCobrar, buscarSincronizado, on
 
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-3">
-      {/* Indicadores compactos */}
-      <dl className="grid grid-cols-3 gap-px border border-[var(--lin)] bg-[var(--lin)]">
-        <div className="min-w-0 bg-[var(--sup)] px-2 py-2 sm:px-3">
-          <dt className="etiqueta text-[var(--sec)]">Clientes</dt>
-          <dd className="cifras-lg mt-0.5 truncate tabular-nums">{todosClientes.length}</dd>
+      {/* Cabecera compacta: pestañas, buscador, filtro y acciones (una fila en escritorio, dos en teléfono) */}
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        {pestanas}
+        <div className="min-w-[12rem] flex-1">
+          <CampoTexto
+            etiqueta="Buscar cliente por nombre, teléfono o documento"
+            placeholder="Buscar cliente…"
+            buscador
+            valor={busqueda}
+            onCambio={setBusqueda}
+            autoComplete="off"
+          />
         </div>
-        <div className="min-w-0 bg-[var(--sup)] px-2 py-2 sm:px-3">
-          <dt className="etiqueta text-[var(--sec)]">Por cobrar</dt>
+        <FilaDesplazable etiqueta="Filtrar clientes por saldo">
+          <div
+            className="inline-flex flex-nowrap overflow-hidden rounded-sm border border-[var(--linf)] bg-[var(--sup)]"
+            role="group"
+            aria-label="Filtrar clientes por saldo"
+          >
+            {FILTROS.map((f) => (
+              <button
+                key={f.valor}
+                type="button"
+                aria-pressed={filtroSaldo === f.valor}
+                onClick={() => setFiltroSaldo(f.valor)}
+                className={[
+                  'h-[var(--control-h)] shrink-0 whitespace-nowrap border-l border-[var(--linf)] px-3 text-xs font-semibold first:border-l-0',
+                  filtroSaldo === f.valor ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
+                ].join(' ')}
+              >
+                {f.texto} <span className="cifras-sm opacity-75">{cantidades[f.valor]}</span>
+              </button>
+            ))}
+          </div>
+        </FilaDesplazable>
+        <div className="flex shrink-0 items-center gap-2">
+          {acciones}
+          {puedeEditar ? (
+            <Boton variante="primario" className="!px-4" onClick={() => setDialogo({ tipo: 'crear' })}>
+              <Icono nombre="mas" tamano={18} />
+              Nuevo cliente
+            </Boton>
+          ) : null}
+        </div>
+      </div>
+
+      {/* Cifras en línea: etiqueta pequeña + cifra */}
+      <dl className="flex min-w-0 flex-wrap items-baseline gap-x-5 gap-y-1 text-sm" aria-label="Resumen de clientes">
+        <div className="flex items-baseline gap-1.5">
+          <dt className="etiqueta texto-secundario">Clientes</dt>
+          <dd className="cifras-sm tabular-nums">{todosClientes.length}</dd>
+        </div>
+        <div className="flex items-baseline gap-1.5">
+          <dt className="etiqueta texto-secundario">Por cobrar</dt>
           <dd
-            className="cifras-sm mt-0.5 truncate tabular-nums sm:cifras-lg"
+            className="cifras-sm tabular-nums"
             style={totalPorCobrar > 0 ? { color: 'var(--excedida)' } : undefined}
-            title={formatoBs(totalPorCobrar)}
           >
             {formatoBs(totalPorCobrar)}
           </dd>
         </div>
-        <div className="min-w-0 bg-[var(--sup)] px-2 py-2 sm:px-3">
-          <dt className="etiqueta text-[var(--sec)]">Con saldo</dt>
-          <dd className="cifras-lg mt-0.5 truncate tabular-nums">{cantidadConSaldo}</dd>
+        <div className="flex items-baseline gap-1.5">
+          <dt className="etiqueta texto-secundario">Con saldo</dt>
+          <dd className="cifras-sm tabular-nums">{cantidadConSaldo}</dd>
         </div>
       </dl>
 
-      {/* Buscador, filtro rápido y alta en una fila */}
-      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
-          <div className="w-full sm:w-64">
-            <CampoTexto
-              etiqueta="Buscar cliente"
-              buscador
-              valor={busqueda}
-              onCambio={setBusqueda}
-              autoComplete="off"
-            />
-          </div>
-          <FilaDesplazable etiqueta="Filtrar clientes">
-            <div
-              className="inline-flex flex-nowrap border border-[var(--linf)] bg-[var(--sup)]"
-              role="group"
-              aria-label="Filtrar clientes"
-            >
-              <button
-                type="button"
-                aria-pressed={filtroSaldo === 'todos'}
-                onClick={() => setFiltroSaldo('todos')}
-                className={[
-                  'min-h-[44px] shrink-0 whitespace-nowrap px-3 text-xs font-semibold',
-                  filtroSaldo === 'todos' ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
-                ].join(' ')}
-              >
-                Todos <span className="cifras-sm opacity-75">{todosClientes.length}</span>
-              </button>
-              <button
-                type="button"
-                aria-pressed={filtroSaldo === 'conSaldo'}
-                onClick={() => setFiltroSaldo('conSaldo')}
-                className={[
-                  'min-h-[44px] shrink-0 whitespace-nowrap border-l border-[var(--linf)] px-3 text-xs font-semibold',
-                  filtroSaldo === 'conSaldo' ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
-                ].join(' ')}
-              >
-                Con saldo <span className="cifras-sm opacity-75">{cantidadConSaldo}</span>
-              </button>
-            </div>
-          </FilaDesplazable>
-        </div>
-        {puedeEditar ? (
-          <Boton variante="primario" className="!px-4" onClick={() => setDialogo({ tipo: 'crear' })}>
-            Nuevo cliente
-          </Boton>
-        ) : null}
-      </div>
-
+      <div {...propsContenido} className="flex min-w-0 flex-col gap-3 outline-none">
       {lista.isError ? (
-        <div className="flex flex-col items-center gap-3 border border-[var(--lin)] bg-[var(--sup)] p-6 text-center" role="alert">
+        <div className="flex flex-col items-center gap-3 rounded-md border border-[var(--lin)] bg-[var(--sup)] p-4 text-center" role="alert">
           <p className="text-sm text-[var(--sec)]">{lista.error.message}</p>
           <Boton variante="primario" onClick={() => void lista.refetch()}>
             Reintentar
@@ -190,7 +219,7 @@ export function PanelClientes({ puedeEditar, puedeCobrar, buscarSincronizado, on
         <div className="grid min-w-0 grid-cols-1 items-start gap-3 lg:grid-cols-12">
           {/* Lista densa de clientes */}
           <section
-            className="flex min-w-0 flex-col border border-[var(--lin)] bg-[var(--sup)] lg:col-span-7"
+            className="flex min-w-0 flex-col overflow-hidden rounded-md border border-[var(--lin)] bg-[var(--sup)] lg:col-span-7"
             aria-label="Lista de clientes"
           >
             <header className="grid grid-cols-[1fr_auto] items-center gap-3 border-b border-[var(--lin)] bg-[var(--ele)] px-3 py-2 sm:grid-cols-[1fr_6.5rem_6.5rem]">
@@ -201,13 +230,13 @@ export function PanelClientes({ puedeEditar, puedeCobrar, buscarSincronizado, on
 
             {lista.isPending ? (
               <div className="flex flex-col gap-1.5 p-3" aria-busy="true">
-                <div className="h-11 animate-pulse bg-[var(--ele)]" />
-                <div className="h-11 animate-pulse bg-[var(--ele)]" />
-                <div className="h-11 animate-pulse bg-[var(--ele)]" />
+                <div className="h-11 animate-pulse rounded-sm bg-[var(--ele)]" />
+                <div className="h-11 animate-pulse rounded-sm bg-[var(--ele)]" />
+                <div className="h-11 animate-pulse rounded-sm bg-[var(--ele)]" />
               </div>
             ) : clientes.length === 0 ? (
-              <p className="p-5 text-center text-sm text-[var(--sec)]">
-                {buscar || filtroSaldo === 'conSaldo'
+              <p className="p-4 text-center text-sm text-[var(--sec)]">
+                {buscar || filtroSaldo !== 'todos'
                   ? 'Ningún cliente coincide con el filtro actual.'
                   : 'Todavía no hay clientes registrados.'}
               </p>
@@ -224,13 +253,13 @@ export function PanelClientes({ puedeEditar, puedeCobrar, buscarSincronizado, on
                         className={[
                           'grid min-h-[48px] w-full grid-cols-[1fr_auto] items-center gap-3 px-3 py-1.5 text-left sm:grid-cols-[1fr_6.5rem_6.5rem]',
                           activo
-                            ? 'border-l-2 border-l-[var(--neon)] bg-[var(--ele)] pl-[10px]'
+                            ? 'bg-[var(--ele)]'
                             : 'bg-transparent hover:bg-[var(--ele)]/50',
                         ].join(' ')}
                       >
                         <div className="flex min-w-0 items-center gap-2.5">
                           <span
-                            className="flex size-8 shrink-0 items-center justify-center text-xs font-bold text-white"
+                            className="flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white"
                             style={{ backgroundColor: colorAvatar(c.id) }}
                             aria-hidden
                           >
@@ -265,21 +294,21 @@ export function PanelClientes({ puedeEditar, puedeCobrar, buscarSincronizado, on
 
           {/* Ficha y estado de cuenta */}
           <section
-            className="flex min-w-0 flex-col border border-[var(--lin)] bg-[var(--sup)] lg:col-span-5"
+            className="flex min-w-0 flex-col overflow-hidden rounded-md border border-[var(--lin)] bg-[var(--sup)] lg:col-span-5"
             aria-label="Ficha y estado de cuenta"
           >
             {!clienteActivoId ? (
-              <p className="p-6 text-center text-sm text-[var(--sec)]">
+              <p className="p-4 text-center text-sm text-[var(--sec)]">
                 Selecciona un cliente para ver su ficha y estado de cuenta.
               </p>
             ) : detalle.isPending ? (
               <div className="flex flex-col gap-2.5 p-4" aria-busy="true">
-                <div className="h-7 w-40 animate-pulse bg-[var(--ele)]" />
-                <div className="h-20 animate-pulse bg-[var(--ele)]" />
-                <div className="h-24 animate-pulse bg-[var(--ele)]" />
+                <div className="h-7 w-40 animate-pulse rounded-sm bg-[var(--ele)]" />
+                <div className="h-20 animate-pulse rounded-md bg-[var(--ele)]" />
+                <div className="h-24 animate-pulse rounded-md bg-[var(--ele)]" />
               </div>
             ) : detalle.isError ? (
-              <div className="flex flex-col items-center gap-3 p-6 text-center" role="alert">
+              <div className="flex flex-col items-center gap-3 p-4 text-center" role="alert">
                 <p className="text-sm text-[var(--sec)]">{detalle.error.message}</p>
                 <Boton onClick={() => void detalle.refetch()}>Reintentar</Boton>
               </div>
@@ -297,6 +326,8 @@ export function PanelClientes({ puedeEditar, puedeCobrar, buscarSincronizado, on
           </section>
         </div>
       )}
+
+      </div>
 
       {dialogo?.tipo === 'crear' ? (
         <DialogoCliente
@@ -367,7 +398,7 @@ function FichaClienteDetalle({
         <div className="flex items-start justify-between gap-2.5">
           <div className="flex min-w-0 items-center gap-2.5">
             <span
-              className="flex size-11 shrink-0 items-center justify-center text-sm font-bold text-white"
+              className="flex size-11 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white"
               style={{ backgroundColor: colorAvatar(cliente.id) }}
               aria-hidden
             >
@@ -398,7 +429,7 @@ function FichaClienteDetalle({
 
         {/* Bloque por cobrar destacado si tiene deuda, más métricas compactas */}
         {saldoTotal > 0 ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-2 border-[var(--excedida)] bg-[var(--bg)] px-3 py-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border-2 border-[var(--excedida)] bg-[var(--bg)] px-3 py-2">
             <div>
               <p className="etiqueta text-[var(--excedida)]">Por cobrar</p>
               <p className="cifras-lg text-[var(--excedida)]">{formatoBs(saldoTotal)}</p>
@@ -411,7 +442,7 @@ function FichaClienteDetalle({
           </div>
         ) : null}
 
-        <dl className="grid grid-cols-3 gap-px border border-[var(--lin)] bg-[var(--lin)]">
+        <dl className="grid grid-cols-3 gap-px overflow-hidden rounded-md border border-[var(--lin)] bg-[var(--lin)]">
           <div className="min-w-0 bg-[var(--bg)] px-2 py-2 sm:px-2.5">
             <dt className="etiqueta text-[var(--sec)]">Saldo</dt>
             <dd className="cifras-sm mt-0.5 truncate tabular-nums" title={formatoBs(saldoTotal)}>

@@ -6,7 +6,7 @@ import { obtenerSalon } from '@/services/salon.service';
 
 export const CLAVE_SALON = ['salon'] as const;
 
-type OpcionesResumen = Pick<UseQueryOptions<ResumenSalon>, 'enabled' | 'refetchInterval' | 'refetchOnMount'>;
+type OpcionesResumen = Pick<UseQueryOptions<ResumenSalon>, 'enabled' | 'refetchInterval' | 'refetchOnMount' | 'staleTime'>;
 
 /** Resumen del salón de la sucursal de la sesión. El salón y las barras comparten esta misma consulta. */
 export function useResumenSalon(opciones: OpcionesResumen = {}) {

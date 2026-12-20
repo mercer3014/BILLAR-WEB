@@ -167,7 +167,7 @@ export function DialogoCobrarFiado({ estadoCuenta, cuentaInicialId = null, onCer
     >
       <form id={ID_FORMULARIO} noValidate onSubmit={(e) => void enviar(e)} className="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
         <div className="flex flex-col gap-0.5 sm:col-span-7">
-          <label htmlFor={idSelectCuenta} className="etiqueta texto-secundario text-[10px] leading-tight">
+          <label htmlFor={idSelectCuenta} className="etiqueta-campo">
             Aplicar a
           </label>
           <select
@@ -187,7 +187,7 @@ export function DialogoCobrarFiado({ estadoCuenta, cuentaInicialId = null, onCer
         </div>
 
         <div className="flex flex-col gap-0.5 sm:col-span-5">
-          <label htmlFor={idSelectMetodo} className="etiqueta texto-secundario text-[10px] leading-tight">
+          <label htmlFor={idSelectMetodo} className="etiqueta-campo">
             Método de pago
           </label>
           <select
@@ -260,7 +260,7 @@ export function DialogoCobrarFiado({ estadoCuenta, cuentaInicialId = null, onCer
           <div className="flex flex-col justify-end sm:col-span-4">
             {cambioCalculado > 0 ? (
               <p
-                className="flex min-h-[40px] items-center justify-between border border-[var(--libre)] bg-[var(--ele)] px-2.5 text-xs [@media(pointer:coarse)]:min-h-[44px]"
+                className="flex min-h-[var(--control-h)] items-center justify-between rounded-sm border border-[var(--libre)] bg-[var(--ele)] px-2.5 text-xs "
                 aria-live="polite"
               >
                 <span className="text-[var(--sec)]">Cambio</span>
@@ -270,7 +270,7 @@ export function DialogoCobrarFiado({ estadoCuenta, cuentaInicialId = null, onCer
               <div className="flex flex-wrap gap-1.5">
                 <Boton
                   variante="secundario"
-                  className="!min-h-[40px] flex-1 !px-2.5 text-xs [@media(pointer:coarse)]:!min-h-[44px]"
+                  className="!min-h-[var(--control-h)] flex-1 !px-2.5 text-xs [@media(pointer:coarse)]:!min-h-[var(--control-h)]"
                   disabled={enviando}
                   onClick={() => {
                     setMonto(saldoObjetivo);
@@ -283,7 +283,7 @@ export function DialogoCobrarFiado({ estadoCuenta, cuentaInicialId = null, onCer
                 {saldoObjetivo >= 2 ? (
                   <Boton
                     variante="secundario"
-                    className="!min-h-[40px] !px-2.5 text-xs [@media(pointer:coarse)]:!min-h-[44px]"
+                    className="!min-h-[var(--control-h)] !px-2.5 text-xs [@media(pointer:coarse)]:!min-h-[var(--control-h)]"
                     disabled={enviando}
                     onClick={() => {
                       const mitad = Number((saldoObjetivo / 2).toFixed(2));
@@ -304,7 +304,7 @@ export function DialogoCobrarFiado({ estadoCuenta, cuentaInicialId = null, onCer
           <div className="flex flex-wrap gap-1.5 sm:col-span-12">
             <Boton
               variante="secundario"
-              className="!min-h-[36px] !px-3 text-xs [@media(pointer:coarse)]:!min-h-[44px]"
+              className="!min-h-[36px] !px-3 text-xs [@media(pointer:coarse)]:!min-h-[var(--control-h)]"
               disabled={enviando}
               onClick={() => {
                 setMonto(saldoObjetivo);
@@ -317,7 +317,7 @@ export function DialogoCobrarFiado({ estadoCuenta, cuentaInicialId = null, onCer
             {saldoObjetivo >= 2 ? (
               <Boton
                 variante="secundario"
-                className="!min-h-[36px] !px-3 text-xs [@media(pointer:coarse)]:!min-h-[44px]"
+                className="!min-h-[36px] !px-3 text-xs [@media(pointer:coarse)]:!min-h-[var(--control-h)]"
                 disabled={enviando}
                 onClick={() => {
                   const mitad = Number((saldoObjetivo / 2).toFixed(2));

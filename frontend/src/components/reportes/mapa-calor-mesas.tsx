@@ -32,9 +32,9 @@ export function MapaCalorMesas({ heatmap }: { heatmap: number[][] }) {
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--sec)]" aria-hidden="true">
         <span>0 min</span>
         <span className="flex items-center gap-1.5">
-          <span className="inline-block size-2.5 opacity-25" style={{ background: 'var(--neon)' }} />
-          <span className="inline-block size-2.5 opacity-60" style={{ background: 'var(--neon)' }} />
-          <span className="inline-block size-2.5" style={{ background: 'var(--neon)' }} />
+          <span className="inline-block size-2.5 rounded-xs opacity-25" style={{ background: 'var(--neon)' }} />
+          <span className="inline-block size-2.5 rounded-xs opacity-60" style={{ background: 'var(--neon)' }} />
+          <span className="inline-block size-2.5 rounded-xs" style={{ background: 'var(--neon)' }} />
           Intensidad
         </span>
         <span>{Math.round(max)} min</span>

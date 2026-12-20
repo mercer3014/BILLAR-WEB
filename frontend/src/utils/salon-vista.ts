@@ -1,8 +1,24 @@
-import type { EntradaCalculoTiempo, MesaSalon, PartidaEnCurso } from '@taco/shared';
+import { calcularCobroTiempo } from '@taco/shared';
+import type { EntradaCalculoTiempo, MesaSalon, PartidaEnCurso, ResultadoCalculoTiempo } from '@taco/shared';
 import type { EstadoMesa } from '@/components/ui/chip';
 import type { NombreIcono } from '@/components/ui/icono';
 
 export type TipoMesaFiltro = 'todas' | 'pool' | 'cartas' | 'salas' | 'consumo';
+
+const cobroPorPartida = new WeakMap<PartidaEnCurso, { ms: number; resultado: ResultadoCalculoTiempo }>();
+
+/**
+ * Cobro por tiempo de una partida, recordado por (partida, minuto cobrable). Los cronómetros se repintan
+ * cada segundo pero el monto solo cambia con el minuto: así el cálculo corre una vez por minuto, no 60.
+ */
+export function cobroDePartida(partida: PartidaEnCurso, ahora: Date): ResultadoCalculoTiempo {
+  const ms = ahora.getTime();
+  const previo = cobroPorPartida.get(partida);
+  if (previo && previo.ms === ms) return previo.resultado;
+  const resultado = calcularCobroTiempo(entradaCalculoDesdePartida(partida, ahora));
+  cobroPorPartida.set(partida, { ms, resultado });
+  return resultado;
+}
 
 const TIPOS_GRILLA = new Set(['pool', 'cartas']);
 const TIPOS_COMPACTA = new Set(['salas', 'consumo']);
@@ -20,9 +36,9 @@ export function estadoMesaUi(estado: MesaSalon['estado']): EstadoMesa {
     case 'RESERVADA':
       return 'reservada';
     case 'INACTIVA':
+      return 'inactiva';
     case 'MANTENIMIENTO':
-    default:
-      return 'libre';
+      return 'mantenimiento';
   }
 }
 

@@ -301,6 +301,13 @@ describe('Ticket', () => {
         return true;
       }),
       anchoPapel: async () => 'MM58',
+      opcionesImpresion: async () => ({
+        mostrarCliente: true,
+        mostrarMesa: true,
+        mostrarCajero: true,
+        mostrarTiempo: true,
+        logo: null,
+      }),
     };
     const bitacora = { registrar: vi.fn() };
     const comprobantes = new ComprobantesService(
@@ -329,7 +336,11 @@ describe('Ticket', () => {
   it('se imprime una vez; la segunda copia es una reimpresión', async () => {
     const { comprobantes, bitacora, cuentaId } = await conTicket();
 
-    await expect(comprobantes.imprimir(CTX, cuentaId)).resolves.toMatchObject({ vecesImpreso: 1, anchoPapel: 58 });
+    await expect(comprobantes.imprimir(CTX, cuentaId)).resolves.toMatchObject({
+      vecesImpreso: 1,
+      anchoPapel: 58,
+      opciones: { mostrarCliente: true, mostrarMesa: true, logoUrl: null },
+    });
     await expect(comprobantes.imprimir(CTX, cuentaId)).rejects.toMatchObject({
       codigo: 'TICKET_YA_IMPRESO',
       estadoHttp: HttpStatus.CONFLICT,

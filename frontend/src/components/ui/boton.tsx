@@ -10,11 +10,11 @@ type PropsBoton = ButtonHTMLAttributes<HTMLButtonElement> & {
 
 const estilos: Record<VarianteBoton, string> = {
   // En botones sólidos el trazo de acento del ícono toma el color del texto (como .btn.prim .ic .a del prototipo)
-  primario: 'bg-[var(--accion)] text-[var(--sobre-accion)] font-semibold [&_svg_path]:stroke-current [&_svg_circle]:stroke-current',
-  secundario: 'border border-[var(--linf)] text-[var(--txt)] font-semibold bg-transparent',
-  fantasma: 'text-[var(--sec)] font-semibold bg-transparent',
-  acento: 'bg-[var(--neon)] text-[var(--bg)] font-semibold [&_svg_path]:stroke-current [&_svg_circle]:stroke-current',
-  peligro: 'bg-[var(--peligro)] text-white font-semibold [&_svg_path]:stroke-current [&_svg_circle]:stroke-current',
+  primario: 'bg-[var(--accion)] text-[var(--sobre-accion)] font-medium [&_svg_path]:stroke-current [&_svg_circle]:stroke-current',
+  secundario: 'border border-[var(--linf)] text-[var(--txt)] font-medium bg-transparent',
+  fantasma: 'text-[var(--sec)] font-medium bg-transparent',
+  acento: 'bg-[var(--neon)] text-[var(--bg)] font-medium [&_svg_path]:stroke-current [&_svg_circle]:stroke-current',
+  peligro: 'bg-[var(--peligro)] text-white font-medium [&_svg_path]:stroke-current [&_svg_circle]:stroke-current',
 };
 
 /** Apariencia del botón. También la usa `EnlaceBoton`, para navegar con el mismo estilo. */
@@ -30,11 +30,11 @@ export function clasesBoton(variante: VarianteBoton = 'secundario', altoExtra = 
     peligro: 'hover:opacity-90',
   };
   return [
-    'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[var(--radio-chico)] px-5',
+    'inline-flex h-[var(--control-h)] items-center justify-center gap-1.5 rounded-sm px-3.5',
     'whitespace-nowrap focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pano)]',
     'disabled:cursor-not-allowed disabled:opacity-50',
     interaccion,
-    altoExtra ? 'min-h-[56px] text-base' : 'text-sm',
+    altoExtra ? '!h-11 text-base' : 'text-sm',
     estilos[variante],
     hover[variante],
     className,

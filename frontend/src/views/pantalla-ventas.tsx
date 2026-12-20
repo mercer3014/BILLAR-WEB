@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -20,7 +21,7 @@ import { useSesion } from '@/components/providers/contexto-sesion';
 import { Boton } from '@/components/ui/boton';
 import { BotonIcono } from '@/components/ui/boton-icono';
 import { Dialogo, avisar } from '@/components/ui/dialogo';
-import { FilaDesplazable } from '@/components/ui/fila-desplazable';
+import { Icono } from '@/components/ui/icono';
 import { CampoTexto } from '@/components/ui/campos';
 import { useInvalidarOperacion, useProductos } from '@/hooks/use-cuenta';
 import { anularCuenta, obtenerCuenta, reimprimirTicket } from '@/services/cuentas.service';
@@ -60,8 +61,10 @@ export function PantallaVentas() {
   const queryClient = useQueryClient();
   const productos = useProductos();
   const buscarRef = useRef<HTMLInputElement>(null);
+  const primeroVisibleRef = useRef<ProductoCatalogo | undefined>(undefined);
 
   const [pestaña, setPestaña] = useState<Pestaña>('venta');
+  const [busqueda, setBusqueda] = useState<Record<Pestaña, string>>({ venta: '', hoy: '' });
   const [ticket, setTicket] = useState<TicketGuardado>(() => leerTicket());
   const [ticketMovil, setTicketMovil] = useState(false);
   const [enviando, setEnviando] = useState(false);
@@ -77,14 +80,14 @@ export function PantallaVentas() {
 
   useEffect(() => {
     const tecla = (e: KeyboardEvent) => {
-      if (e.key === 'F2' && pestaña === 'venta') {
+      if (e.key === 'F2') {
         e.preventDefault();
         buscarRef.current?.focus();
       }
     };
     window.addEventListener('keydown', tecla);
     return () => window.removeEventListener('keydown', tecla);
-  }, [pestaña]);
+  }, []);
 
   const ventasHoy = useQuery({
     queryKey: [...CLAVE_VENTAS, 'hoy'],
@@ -102,6 +105,12 @@ export function PantallaVentas() {
     for (const l of ticket.lineas) m.set(l.productoId, l.cantidad);
     return m;
   }, [ticket.lineas]);
+  // Imagen de cada producto del ticket, tomada del catálogo ya cargado (sin llamadas nuevas).
+  const imagenes = useMemo(() => {
+    const m = new Map<string, string | null>();
+    for (const p of productos.data ?? []) m.set(p.id, p.imagenUrl ?? p.imagen ?? null);
+    return m;
+  }, [productos.data]);
 
   const agregarProducto = (producto: ProductoCatalogo) => {
     setTicket((t) => {
@@ -163,26 +172,31 @@ export function PantallaVentas() {
   };
 
   const panelTicket = (
-    <aside className="flex min-h-0 flex-col border-[var(--lin)] bg-[var(--sup)] lg:w-[min(100%,22rem)] lg:border-l">
-      <h2 className="etiqueta texto-secundario border-b border-[var(--lin)] px-4 py-2">Ticket</h2>
-      <ul className="min-h-[6rem] flex-1 divide-y divide-[var(--lin)] overflow-y-auto">
+    <aside className="flex min-h-0 flex-col border-[var(--lin)] bg-[var(--sup)] lg:w-[min(100%,22rem)] lg:overflow-y-auto lg:overflow-x-hidden lg:overscroll-contain lg:border-l">
+      <h2 className="etiqueta texto-secundario border-b border-[var(--lin)] px-3 py-2">Ticket</h2>
+      <ul className="divide-y divide-[var(--lin)]">
         {ticket.lineas.length === 0 ? (
-          <li className="px-4 py-6 text-center text-sm text-[var(--sec)]">Toca productos para armar la venta.</li>
+          <li className="px-3 py-6 text-center text-sm text-[var(--sec)]">Toca productos para armar la venta.</li>
         ) : (
           ticket.lineas.map((l) => (
-            <li key={l.productoId} className="flex flex-wrap items-center gap-2 px-3 py-2">
-              <div className="min-w-0 flex-1 basis-[calc(100%-8rem)] sm:basis-auto">
-                <p className="truncate text-sm font-semibold">{l.nombre}</p>
-                <p className="text-xs text-[var(--sec)]">{formatoBs(l.precio)} c/u</p>
-              </div>
-              <div className="flex w-full items-center justify-between gap-2 sm:ml-auto sm:w-auto sm:justify-end">
-                <ControlCantidad
-                  cantidad={l.cantidad}
-                  onMenos={() => ajustarCantidad(l.productoId, -1)}
-                  onMas={() => ajustarCantidad(l.productoId, 1)}
-                  onQuitar={() => ajustarCantidad(l.productoId, -l.cantidad)}
-                />
-                <span className="cifras-sm shrink-0 text-right tabular-nums">{formatoBs(l.precio * l.cantidad)}</span>
+            <li key={l.productoId} className="flex items-center gap-2.5 px-3 py-1.5">
+              <MiniaturaProducto nombre={l.nombre} src={imagenes.get(l.productoId) ?? null} />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-baseline gap-2">
+                  <p className="min-w-0 flex-1 truncate text-sm font-semibold" title={l.nombre}>
+                    {l.nombre}
+                  </p>
+                  <span className="cifras-sm shrink-0 font-semibold tabular-nums">{formatoBs(l.precio * l.cantidad)}</span>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="truncate text-xs text-[var(--sec)]">{formatoBs(l.precio)} c/u</span>
+                  <ControlCantidad
+                    cantidad={l.cantidad}
+                    onMenos={() => ajustarCantidad(l.productoId, -1)}
+                    onMas={() => ajustarCantidad(l.productoId, 1)}
+                    onQuitar={() => ajustarCantidad(l.productoId, -l.cantidad)}
+                  />
+                </div>
               </div>
             </li>
           ))
@@ -202,6 +216,8 @@ export function PantallaVentas() {
           variante="textoLibre"
           maxLength={300}
         />
+      </div>
+      <div className="flex shrink-0 flex-col gap-2 border-t border-[var(--lin)] bg-[var(--sup)] p-3 lg:sticky lg:bottom-0 lg:mt-auto">
         <p className="flex items-baseline justify-between gap-2">
           <span className="text-sm font-semibold">Total</span>
           <span className="titulo-lg tabular-nums">{formatoBs(total)}</span>
@@ -219,10 +235,15 @@ export function PantallaVentas() {
   );
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col lg:h-[calc(100dvh-64px)] lg:max-h-[calc(100dvh-64px)] lg:overflow-hidden">
-      <FilaDesplazable etiqueta="Sección de ventas" className="border-b border-[var(--lin)] px-4 py-2">
+    <div className="flex min-h-0 flex-1 flex-col lg:h-[calc(100dvh-var(--alto-barra))] lg:max-h-[calc(100dvh-var(--alto-barra))] lg:overflow-hidden">
+      {/* Pestañas y buscador en una sola fila: el catálogo empieza más arriba */}
+      <div className="flex flex-wrap items-center gap-2 border-b border-[var(--lin)] px-3 py-2 sm:flex-nowrap sm:px-4">
         <h2 className="sr-only">Ventas</h2>
-        <div className="inline-flex border border-[var(--linf)] bg-[var(--bg)]" role="tablist">
+        <div
+          className="inline-flex shrink-0 overflow-hidden rounded-sm border border-[var(--linf)] bg-[var(--bg)]"
+          role="tablist"
+          aria-label="Sección de ventas"
+        >
           {(
             [
               ['venta', 'Punto de venta'],
@@ -235,8 +256,8 @@ export function PantallaVentas() {
               role="tab"
               aria-selected={pestaña === id}
               className={[
-                'min-h-[44px] shrink-0 border-l border-[var(--lin)] px-4 text-sm font-semibold first:border-l-0',
-                pestaña === id ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--sec)]',
+                'h-[var(--control-h)] shrink-0 whitespace-nowrap border-l border-[var(--lin)] px-2.5 text-sm font-semibold first:border-l-0 sm:px-4',
+                pestaña === id ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--sec)] hover:bg-[var(--ele)] hover:text-[var(--txt)]',
               ].join(' ')}
               onClick={() => setPestaña(id)}
             >
@@ -244,7 +265,35 @@ export function PantallaVentas() {
             </button>
           ))}
         </div>
-      </FilaDesplazable>
+        <label className="flex h-[var(--control-h)] min-w-[6rem] flex-1 items-center gap-2 rounded-sm border border-[var(--linf)] bg-[var(--bg)] px-3 focus-within:border-[var(--txt)]">
+          <Icono nombre="buscar" tamano={18} className="shrink-0 text-[var(--sec)]" />
+          <input
+            ref={buscarRef}
+            type="search"
+            value={busqueda[pestaña]}
+            onChange={(e) => {
+              const texto = e.target.value;
+              setBusqueda((b) => ({ ...b, [pestaña]: texto }));
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && pestaña === 'venta') {
+                e.preventDefault();
+                const primero = primeroVisibleRef.current;
+                if (primero) agregarProducto(primero);
+              }
+            }}
+            placeholder={pestaña === 'venta' ? 'Buscar producto' : 'Buscar venta'}
+            title={
+              pestaña === 'venta'
+                ? 'F2 para buscar; Enter agrega el primer producto'
+                : 'Busca por número, producto o cliente'
+            }
+            autoComplete="off"
+            className="min-w-0 flex-1 bg-transparent text-sm outline-none"
+            aria-label={pestaña === 'venta' ? 'Buscar producto' : 'Buscar venta de hoy'}
+          />
+        </label>
+      </div>
 
       {pestaña === 'venta' ? (
         <div className="relative flex min-h-0 flex-1 flex-col pb-14 lg:flex-row lg:pb-0">
@@ -253,8 +302,8 @@ export function PantallaVentas() {
             cantidades={cantidades}
             enviando={enviando}
             onAgregar={agregarProducto}
-            buscarRef={buscarRef}
-            onEnterBuscar={(p) => p && agregarProducto(p)}
+            busquedaExterna={busqueda.venta}
+            primeroVisibleRef={primeroVisibleRef}
           />
           <div className="hidden min-h-0 lg:flex">{panelTicket}</div>
           <button
@@ -276,7 +325,8 @@ export function PantallaVentas() {
       ) : (
         <div className="min-h-0 flex-1 overflow-y-auto">
           <ListaVentasHoy
-            datos={ventasHoy.data?.datos ?? []}
+            datos={filtrarVentas(ventasHoy.data?.datos ?? [], busqueda.hoy)}
+            hayVentas={(ventasHoy.data?.datos.length ?? 0) > 0}
             cargando={ventasHoy.isPending}
             error={ventasHoy.error}
             onElegir={(v) => setDialogo({ tipo: 'detalle', venta: v })}
@@ -375,6 +425,28 @@ export function PantallaVentas() {
   );
 }
 
+/** Miniatura del producto en la fila del ticket; sin imagen, un cuadrito con la inicial. */
+function MiniaturaProducto({ nombre, src }: { nombre: string; src: string | null }) {
+  if (!src) {
+    return (
+      <span
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xs bg-[var(--ele)] text-sm font-semibold text-[var(--sec)]"
+        aria-hidden
+      >
+        {nombre.trim().charAt(0).toUpperCase() || '·'}
+      </span>
+    );
+  }
+  return (
+    <span className="relative h-9 w-9 shrink-0 overflow-hidden rounded-xs bg-[var(--ele)]" aria-hidden>
+      <Image src={src} alt="" fill sizes="36px" className="object-cover" />
+    </span>
+  );
+}
+
+const CLASE_PASO =
+  '!h-8 !min-h-8 !w-8 !min-w-8 !rounded-full [@media(pointer:coarse)]:!h-11 [@media(pointer:coarse)]:!min-h-[var(--control-h)] [@media(pointer:coarse)]:!w-11 [@media(pointer:coarse)]:!min-w-11';
+
 function ControlCantidad({
   cantidad,
   onMenos,
@@ -387,36 +459,46 @@ function ControlCantidad({
   onQuitar: () => void;
 }) {
   return (
-    <span className="flex shrink-0 items-center gap-0.5">
-      <BotonIcono icono="menos" etiqueta="Quitar uno" className="!min-h-[44px] !min-w-[44px]" onClick={onMenos} />
-      <span className="cifras-sm w-6 text-center tabular-nums">{cantidad}</span>
-      <BotonIcono icono="mas" etiqueta="Agregar uno" className="!min-h-[44px] !min-w-[44px]" onClick={onMas} />
-      <BotonIcono icono="basurero" etiqueta="Quitar línea" className="!min-h-[44px] !min-w-[44px] text-[var(--ocupada)]" peligro onClick={onQuitar} />
+    <span className="flex shrink-0 items-center gap-1">
+      {/* Contador compacto en escritorio; en pantallas táctiles cada botón vuelve a 44 px */}
+      <span className="flex items-center rounded-full border border-[var(--lin)]">
+        <BotonIcono icono="menos" etiqueta="Quitar uno" className={CLASE_PASO} onClick={onMenos} />
+        <span className="cifras-sm w-6 text-center tabular-nums">{cantidad}</span>
+        <BotonIcono icono="mas" etiqueta="Agregar uno" className={CLASE_PASO} onClick={onMas} />
+      </span>
+      <BotonIcono icono="basurero" etiqueta="Quitar línea" className={CLASE_PASO} peligro onClick={onQuitar} />
     </span>
   );
 }
 
 function ListaVentasHoy({
   datos,
+  hayVentas,
   cargando,
   error,
   onElegir,
 }: {
   datos: FilaVentaMostrador[];
+  /** Hay ventas hoy aunque la búsqueda no encuentre ninguna */
+  hayVentas: boolean;
   cargando: boolean;
   error: Error | null;
   onElegir: (v: FilaVentaMostrador) => void;
 }) {
-  if (cargando) return <p className="p-6 text-[var(--sec)]">Cargando ventas…</p>;
+  if (cargando) return <p className="p-4 text-[var(--sec)]">Cargando ventas…</p>;
   if (error) {
     return (
-      <p className="p-6 text-sm text-[var(--ocupada)]" role="alert">
+      <p className="p-4 text-sm text-[var(--ocupada)]" role="alert">
         {error.message}
       </p>
     );
   }
   if (datos.length === 0) {
-    return <p className="p-6 text-sm text-[var(--sec)]">Todavía no hay ventas de mostrador hoy.</p>;
+    return (
+      <p className="p-4 text-sm text-[var(--sec)]">
+        {hayVentas ? 'Ninguna venta de hoy coincide con la búsqueda.' : 'Todavía no hay ventas de mostrador hoy.'}
+      </p>
+    );
   }
   return (
     <ul className="divide-y divide-[var(--lin)]">
@@ -424,7 +506,7 @@ function ListaVentasHoy({
         <li key={v.id}>
           <button
             type="button"
-            className="flex w-full min-h-[56px] flex-wrap items-center justify-between gap-2 px-4 py-3 text-left hover:bg-[var(--ele)]"
+            className="flex w-full min-h-[56px] flex-wrap items-center justify-between gap-2 px-3 py-2 text-left hover:bg-[var(--ele)]"
             onClick={() => onElegir(v)}
           >
             <span className="min-w-0 flex-1 text-sm">
@@ -520,6 +602,18 @@ function DetalleVentaDialogo({
       </dl>
     </Dialogo>
   );
+}
+
+/** Filtra las ventas de hoy por número, productos o cliente (sin distinguir tildes ni mayúsculas). */
+function filtrarVentas(datos: FilaVentaMostrador[], texto: string): FilaVentaMostrador[] {
+  const normalizar = (t: string) =>
+    t
+      .normalize('NFD')
+      .replace(/\p{Diacritic}/gu, '')
+      .toLowerCase();
+  const q = normalizar(texto.trim().replace(/^n\.?º?\s*/i, ''));
+  if (!q) return datos;
+  return datos.filter((v) => normalizar(`${v.numero} ${v.itemsResumen} ${v.cliente ?? ''}`).includes(q));
 }
 
 function leerTicket(): TicketGuardado {

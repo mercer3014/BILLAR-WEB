@@ -35,7 +35,7 @@ type Solicitud = OpcionesDialogo & {
 const CLASES_CAJA = [
   'fixed left-1/2 top-1/2 z-50 flex -translate-x-1/2 -translate-y-1/2',
   'max-h-[calc(100dvh-2rem)] flex-col overflow-hidden',
-  'rounded-[var(--radio-dialogo)] border border-[var(--linf)] bg-[var(--sup)] shadow-[var(--sombra-dialogo)]',
+  'overflow-hidden rounded-lg border border-[var(--lin)] bg-[var(--sup)] shadow-[var(--sombra-dialogo)]',
 ].join(' ');
 const CLASES_CONTENIDO = `${CLASES_CAJA} w-[min(100%-2rem,30rem)]`;
 /** Para formularios con grillas de 2–3 columnas */
@@ -76,7 +76,7 @@ function IconoVariante({ variante }: { variante: VarianteDialogo }) {
   const { color, etiqueta } = ESTILO_VARIANTE[variante];
   return (
     <span
-      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radio-chico)]"
+      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full"
       style={{ backgroundColor: color, color: 'var(--sup)' }}
       role="img"
       aria-label={etiqueta}
@@ -192,14 +192,14 @@ function DialogoActivo({
             refCancelar.current?.focus();
           }}
         >
-          <header className="flex shrink-0 items-start gap-4 px-5 pb-4 pt-5">
+          <header className="flex shrink-0 items-start gap-3 px-4 pb-3 pt-4">
             <IconoVariante variante={variante} />
             <div className="min-w-0 flex-1 pt-0.5">
               <Dialog.Title className="titulo-md leading-tight">{solicitud.titulo}</Dialog.Title>
               <Dialog.Description className="mt-1 text-sm text-[var(--sec)]">{solicitud.mensaje}</Dialog.Description>
             </div>
           </header>
-          <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2.5 border-t border-[var(--lin)] bg-[var(--ele)] px-5 py-3">
+          <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2.5 border-t border-[var(--lin)] bg-[var(--ele)] px-4 py-3">
             {solicitud.tipo === 'confirmar' ? (
               <>
                 <Boton ref={refCancelar} variante="fantasma" onClick={() => onCerrar(false)}>
@@ -267,18 +267,18 @@ export function Dialogo({
             alDevolverFoco();
           }}
         >
-          <header className="shrink-0 border-b border-[var(--lin)] px-5 py-3">
+          <header className="shrink-0 border-b border-[var(--lin)] px-4 py-3">
             <Dialog.Title className="titulo-md leading-tight">{titulo}</Dialog.Title>
             <Dialog.Description className="mt-0.5 text-xs text-[var(--sec)]">{mensaje}</Dialog.Description>
           </header>
           {children ? (
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-3.5">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3">
               <CamposCompactos>{children}</CamposCompactos>
             </div>
           ) : null}
           {/* flex-wrap: en 360 px dos botones largos no caben en una línea y el segundo baja */}
           {acciones ? (
-            <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2.5 border-t border-[var(--lin)] bg-[var(--ele)] px-5 py-3">
+            <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2.5 border-t border-[var(--lin)] bg-[var(--ele)] px-4 py-3">
               {acciones}
             </footer>
           ) : null}

@@ -12,7 +12,7 @@ export function CamposCompactos({ activo = true, children }: { activo?: boolean;
 
 /** Clase compartida para `<select>` e `<input type="date|time">` en formularios compactos (40 px escritorio, 44 px táctil). */
 export const CLASE_CONTROL_COMPACTO =
-  'min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] w-full border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)]';
+  'h-[var(--control-h)] w-full rounded-sm border border-[var(--linf)] bg-[var(--bg)] px-2.5 text-sm text-[var(--txt)]';
 
 type PropsCampo = InputHTMLAttributes<HTMLInputElement> & {
   etiqueta: string;
@@ -45,22 +45,18 @@ export function Campo({
   const esCompacto = compacto ?? compactoPorContexto;
 
   return (
-    <div className={['flex flex-col', esCompacto ? 'gap-0.5' : 'gap-1.5'].join(' ')}>
+    <div className="flex flex-col gap-1" data-compacto={esCompacto || undefined}>
       <label
         htmlFor={idCampo}
         className={[
-          etiquetaOculta ? 'sr-only' : 'etiqueta texto-secundario',
-          esCompacto ? 'text-[10px] leading-tight' : '',
+          etiquetaOculta ? 'sr-only' : 'etiqueta-campo',
         ].join(' ')}
       >
         {etiqueta}
       </label>
       <div
         className={[
-          'flex items-center gap-2 border bg-[var(--bg)] focus-within:border-[var(--pano)] focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--pano)]',
-          esCompacto
-            ? 'min-h-[40px] px-2.5 [@media(pointer:coarse)]:min-h-[44px]'
-            : 'min-h-[44px] px-3',
+          'flex h-[var(--control-h)] items-center gap-2 rounded-sm border bg-[var(--bg)] px-2.5 transition-colors hover:border-[var(--sec)] focus-within:border-[var(--pano)] focus-within:outline focus-within:outline-1 focus-within:outline-[var(--pano)]',
           tieneError ? 'border-[var(--ocupada)]' : 'border-[var(--linf)]',
           className,
         ].join(' ')}
@@ -69,10 +65,7 @@ export function Campo({
         <input
           id={idCampo}
           className={[
-            'w-full min-w-0 flex-1 border-0 bg-transparent text-[var(--txt)] outline-none',
-            esCompacto
-              ? 'min-h-[38px] text-sm [@media(pointer:coarse)]:min-h-[42px]'
-              : 'min-h-[44px]',
+            'h-full w-full min-w-0 flex-1 border-0 bg-transparent text-sm text-[var(--txt)] outline-none',
           ].join(' ')}
           aria-invalid={tieneError}
           aria-describedby={tieneError ? `${idCampo}-error` : undefined}
@@ -83,7 +76,7 @@ export function Campo({
       {tieneError ? (
         <p
           id={`${idCampo}-error`}
-          className={[esCompacto ? 'text-xs leading-tight' : 'text-sm', 'text-[var(--ocupada)]'].join(' ')}
+          className="text-xs text-[var(--ocupada)]"
           role="alert"
         >
           {mensajeError}

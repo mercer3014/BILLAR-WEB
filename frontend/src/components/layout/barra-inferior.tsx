@@ -11,7 +11,7 @@ import { useResumenBarras } from '@/hooks/use-resumen-barras';
 
 const UMBRAL_CIERRE_PX = 80;
 
-/** Navegación inferior en teléfonos y tablets (< 1024 px): 4 accesos + hoja "Más". */
+/** Navegación inferior en teléfonos (< 768 px): 4 accesos + hoja "Más". */
 export function BarraInferior() {
   const ruta = usePathname();
   const { usuario } = useSesion();
@@ -66,7 +66,7 @@ export function BarraInferior() {
   return (
     <>
       <nav
-        className="fixed bottom-0 left-0 right-0 z-40 flex border-t border-[var(--lin)] bg-[var(--sup)] lg:hidden"
+        className="fixed bottom-0 left-0 right-0 z-40 flex border-t border-[var(--lin)] bg-[var(--sup)] md:hidden"
         aria-label="Navegación principal"
       >
         {accesosDirectos.map((enlace) => {
@@ -105,9 +105,9 @@ export function BarraInferior() {
 
       <Dialog.Root open={abierto} onOpenChange={manejarCambioAbierto}>
         <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-50 bg-[rgba(0,0,0,0.72)] lg:hidden" />
+          <Dialog.Overlay className="fixed inset-0 z-50 bg-[rgba(0,0,0,0.72)] md:hidden" />
           <Dialog.Content
-            className="fixed inset-x-0 bottom-0 z-50 flex max-h-[82dvh] flex-col border-t border-[var(--linf)] bg-[var(--sup)] text-[var(--txt)] shadow-[0_-6px_0_rgba(0,0,0,0.35)] outline-none lg:hidden"
+            className="fixed inset-x-0 bottom-0 z-50 flex max-h-[82dvh] flex-col overflow-hidden rounded-t-lg border-t border-[var(--lin)] bg-[var(--sup)] text-[var(--txt)] shadow-[var(--sombra-dialogo)] outline-none md:hidden"
             style={
               desplazamientoY > 0
                 ? { transform: `translateY(${desplazamientoY}px)` }
@@ -136,7 +136,7 @@ export function BarraInferior() {
                   <button
                     type="button"
                     aria-label="Cerrar menú"
-                    className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--radio-chico)] text-[var(--sec)] hover:bg-[var(--ele)] hover:text-[var(--txt)]"
+                    className="flex min-h-[var(--control-h)] min-w-[var(--control-h)] items-center justify-center rounded-sm text-[var(--sec)] hover:bg-[var(--ele)] hover:text-[var(--txt)]"
                   >
                     <Icono nombre="cerrar" tamano={20} />
                   </button>
@@ -154,7 +154,7 @@ export function BarraInferior() {
                   <section key={grupo.id} aria-labelledby={`hoja-grupo-${grupo.id}`}>
                     <h2
                       id={`hoja-grupo-${grupo.id}`}
-                      className="etiqueta px-2 pb-1.5 text-[11px] text-[var(--sec)]"
+                      className="etiqueta px-2 pb-1.5 text-xs text-[var(--sec)]"
                     >
                       {grupo.etiqueta}
                     </h2>
@@ -169,7 +169,7 @@ export function BarraInferior() {
                               onClick={() => setAbierto(false)}
                               aria-current={activo ? 'page' : undefined}
                               className={[
-                                'relative flex min-h-[48px] items-center gap-3 border px-3 py-2 text-sm',
+                                'relative flex min-h-[48px] items-center gap-3 rounded-sm border px-3 py-2 text-sm',
                                 activo
                                   ? 'border-[var(--neon)] bg-[var(--neon)] font-semibold text-[var(--bg)] [&_svg_*]:!stroke-current'
                                   : 'border-transparent text-[var(--txt)] hover:bg-[var(--ele)]/60',
@@ -178,7 +178,7 @@ export function BarraInferior() {
                               <Icono nombre={enlace.icono} tamano={20} accentuar={activo} />
                               <span className="min-w-0 flex-1 truncate">{enlace.etiqueta}</span>
                               {esSalonConMesas ? (
-                                <span className="min-w-5 bg-[var(--ocupada)] px-1 text-center text-[11px] font-bold leading-5 text-[var(--bg)]">
+                                <span className="min-w-5 bg-[var(--ocupada)] px-1 text-center text-xs font-bold leading-5 text-[var(--bg)]">
                                   {mesasEnUso}
                                   <span className="sr-only"> mesas en uso</span>
                                 </span>

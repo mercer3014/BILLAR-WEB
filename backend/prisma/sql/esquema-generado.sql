@@ -5,9 +5,6 @@ CREATE SCHEMA IF NOT EXISTS "public";
 CREATE TYPE "estado_registro" AS ENUM ('ACTIVO', 'INACTIVO');
 
 -- CreateEnum
-CREATE TYPE "estado_suscripcion" AS ENUM ('PRUEBA', 'ACTIVA', 'VENCIDA', 'SUSPENDIDA', 'CANCELADA');
-
--- CreateEnum
 CREATE TYPE "tipo_dispositivo" AS ENUM ('CAJA', 'TABLET', 'TELEFONO', 'PANTALLA', 'OTRO');
 
 -- CreateEnum
@@ -57,21 +54,6 @@ CREATE TYPE "direccion_movimiento" AS ENUM ('ENTRADA', 'SALIDA');
 
 -- CreateEnum
 CREATE TYPE "estado_movimiento" AS ENUM ('REGISTRADO', 'ANULADO');
-
--- CreateEnum
-CREATE TYPE "uso_cuenta_bancaria" AS ENUM ('QR', 'TARJETA', 'DEPOSITOS', 'MIXTO');
-
--- CreateEnum
-CREATE TYPE "origen_conciliacion" AS ENUM ('QR', 'TARJETA', 'TRANSFERENCIA');
-
--- CreateEnum
-CREATE TYPE "estado_conciliacion" AS ENUM ('ABIERTA', 'PARCIAL', 'CERRADA');
-
--- CreateEnum
-CREATE TYPE "lado_conciliacion" AS ENUM ('SISTEMA', 'BANCO');
-
--- CreateEnum
-CREATE TYPE "estado_coincidencia" AS ENUM ('SIN_PAR', 'PAREADO', 'DIFERENCIA_MONTO');
 
 -- CreateEnum
 CREATE TYPE "tipo_denominacion" AS ENUM ('BILLETE', 'MONEDA');
@@ -134,26 +116,7 @@ CREATE TYPE "estado_compra" AS ENUM ('REGISTRADA', 'ANULADA');
 CREATE TYPE "ancho_papel" AS ENUM ('MM58', 'MM80');
 
 -- CreateEnum
-CREATE TYPE "tipo_integracion" AS ENUM ('FACTURACION_SIAT', 'QR_BANCARIO', 'CORREO', 'INTELIGENCIA_ARTIFICIAL', 'MENSAJERIA');
-
--- CreateEnum
 CREATE TYPE "tipo_correlativo" AS ENUM ('CUENTA', 'TICKET', 'FACTURA', 'NOTA_CREDITO', 'NOTA_DEBITO', 'TURNO', 'COMPRA');
-
--- CreateTable
-CREATE TABLE "plan" (
-    "id" UUID NOT NULL,
-    "codigo" VARCHAR(40) NOT NULL,
-    "nombre" VARCHAR(80) NOT NULL,
-    "max_sucursales" INTEGER NOT NULL,
-    "max_mesas" INTEGER NOT NULL,
-    "max_usuarios" INTEGER NOT NULL,
-    "precio_mensual" DECIMAL(12,2) NOT NULL,
-    "estado" "estado_registro" NOT NULL DEFAULT 'ACTIVO',
-    "creado_en" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "actualizado_en" TIMESTAMPTZ(6) NOT NULL,
-
-    CONSTRAINT "plan_pkey" PRIMARY KEY ("id")
-);
 
 -- CreateTable
 CREATE TABLE "organizacion" (
@@ -171,19 +134,6 @@ CREATE TABLE "organizacion" (
     "actualizado_en" TIMESTAMPTZ(6) NOT NULL,
 
     CONSTRAINT "organizacion_pkey" PRIMARY KEY ("id")
-);
-
--- CreateTable
-CREATE TABLE "suscripcion" (
-    "id" UUID NOT NULL,
-    "organizacion_id" UUID NOT NULL,
-    "plan_id" UUID NOT NULL,
-    "inicia_en" TIMESTAMPTZ(6) NOT NULL,
-    "vence_en" TIMESTAMPTZ(6) NOT NULL,
-    "estado" "estado_suscripcion" NOT NULL DEFAULT 'PRUEBA',
-    "creado_en" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-
-    CONSTRAINT "suscripcion_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -350,19 +300,6 @@ CREATE TABLE "intento_ingreso" (
     "fecha" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "intento_ingreso_pkey" PRIMARY KEY ("id")
-);
-
--- CreateTable
-CREATE TABLE "recuperacion_clave" (
-    "id" UUID NOT NULL,
-    "usuario_id" UUID NOT NULL,
-    "hash_codigo" VARCHAR(128) NOT NULL,
-    "intentos" SMALLINT NOT NULL DEFAULT 0,
-    "expira_en" TIMESTAMPTZ(6) NOT NULL,
-    "usado_en" TIMESTAMPTZ(6),
-    "creado_en" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-
-    CONSTRAINT "recuperacion_clave_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -550,20 +487,6 @@ CREATE TABLE "caja" (
 );
 
 -- CreateTable
-CREATE TABLE "cuenta_bancaria" (
-    "id" UUID NOT NULL,
-    "sucursal_id" UUID NOT NULL,
-    "banco" VARCHAR(60) NOT NULL,
-    "numero_enmascarado" VARCHAR(30) NOT NULL,
-    "titular" VARCHAR(120),
-    "moneda" CHAR(3) NOT NULL DEFAULT 'BOB',
-    "uso" "uso_cuenta_bancaria" NOT NULL DEFAULT 'QR',
-    "estado" "estado_registro" NOT NULL DEFAULT 'ACTIVO',
-
-    CONSTRAINT "cuenta_bancaria_pkey" PRIMARY KEY ("id")
-);
-
--- CreateTable
 CREATE TABLE "jornada" (
     "id" UUID NOT NULL,
     "sucursal_id" UUID NOT NULL,
@@ -717,38 +640,6 @@ CREATE TABLE "movimiento_caja" (
 );
 
 -- CreateTable
-CREATE TABLE "conciliacion" (
-    "id" UUID NOT NULL,
-    "sucursal_id" UUID NOT NULL,
-    "cuenta_bancaria_id" UUID NOT NULL,
-    "jornada_id" UUID,
-    "origen" "origen_conciliacion" NOT NULL,
-    "estado" "estado_conciliacion" NOT NULL DEFAULT 'ABIERTA',
-    "desde" TIMESTAMPTZ(6) NOT NULL,
-    "hasta" TIMESTAMPTZ(6) NOT NULL,
-    "creada_por_id" UUID NOT NULL,
-    "creada_en" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-
-    CONSTRAINT "conciliacion_pkey" PRIMARY KEY ("id")
-);
-
--- CreateTable
-CREATE TABLE "conciliacion_linea" (
-    "id" UUID NOT NULL,
-    "conciliacion_id" UUID NOT NULL,
-    "pago_id" UUID,
-    "lado" "lado_conciliacion" NOT NULL,
-    "monto" DECIMAL(12,2) NOT NULL,
-    "ocurrido_en" TIMESTAMPTZ(6) NOT NULL,
-    "referencia" VARCHAR(80),
-    "glosa" VARCHAR(200),
-    "estado" "estado_coincidencia" NOT NULL DEFAULT 'SIN_PAR',
-    "linea_par_id" UUID,
-
-    CONSTRAINT "conciliacion_linea_pkey" PRIMARY KEY ("id")
-);
-
--- CreateTable
 CREATE TABLE "cuenta" (
     "id" UUID NOT NULL,
     "sucursal_id" UUID NOT NULL,
@@ -836,7 +727,6 @@ CREATE TABLE "item_cuenta" (
     "tipo" "tipo_item_cuenta" NOT NULL,
     "producto_id" UUID,
     "sesion_mesa_id" UUID,
-    "promocion_id" UUID,
     "descripcion" VARCHAR(160) NOT NULL,
     "cantidad" DECIMAL(12,3) NOT NULL,
     "precio_unitario" DECIMAL(12,2) NOT NULL,
@@ -888,7 +778,6 @@ CREATE TABLE "pago" (
     "estado" "estado_pago" NOT NULL DEFAULT 'PENDIENTE',
     "es_cobro_de_fiado" BOOLEAN NOT NULL DEFAULT false,
     "clave_idempotencia" VARCHAR(80),
-    "cuenta_bancaria_id" UUID,
     "nombre_pagador" VARCHAR(120),
     "glosa" VARCHAR(200),
     "referencia" VARCHAR(80),
@@ -1017,26 +906,10 @@ CREATE TABLE "presentacion" (
 );
 
 -- CreateTable
-CREATE TABLE "lote" (
-    "id" UUID NOT NULL,
-    "producto_id" UUID NOT NULL,
-    "compra_item_id" UUID,
-    "codigo" VARCHAR(40),
-    "vence_en" DATE,
-    "cantidad_inicial" DECIMAL(12,3) NOT NULL,
-    "cantidad_actual" DECIMAL(12,3) NOT NULL,
-    "costo_unitario" DECIMAL(12,4) NOT NULL,
-    "creado_en" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-
-    CONSTRAINT "lote_pkey" PRIMARY KEY ("id")
-);
-
--- CreateTable
 CREATE TABLE "movimiento_inventario" (
     "id" UUID NOT NULL,
     "sucursal_id" UUID NOT NULL,
     "producto_id" UUID NOT NULL,
-    "lote_id" UUID,
     "turno_id" UUID,
     "tipo" "tipo_movimiento_inventario" NOT NULL,
     "clase_ajuste" VARCHAR(30),
@@ -1075,23 +948,6 @@ CREATE TABLE "conteo_inventario_detalle" (
     "diferencia" DECIMAL(12,3) NOT NULL,
 
     CONSTRAINT "conteo_inventario_detalle_pkey" PRIMARY KEY ("conteo_id","producto_id")
-);
-
--- CreateTable
-CREATE TABLE "promocion" (
-    "id" UUID NOT NULL,
-    "sucursal_id" UUID NOT NULL,
-    "producto_id" UUID NOT NULL,
-    "nombre" VARCHAR(80) NOT NULL,
-    "precio" DECIMAL(12,2) NOT NULL,
-    "dias_semana" INTEGER[],
-    "hora_inicio" TIME(0),
-    "hora_fin" TIME(0),
-    "vigente_desde" DATE,
-    "vigente_hasta" DATE,
-    "estado" "estado_registro" NOT NULL DEFAULT 'ACTIVO',
-
-    CONSTRAINT "promocion_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -1164,22 +1020,6 @@ CREATE TABLE "compra_item" (
 );
 
 -- CreateTable
-CREATE TABLE "pago_proveedor" (
-    "id" UUID NOT NULL,
-    "compra_id" UUID NOT NULL,
-    "metodo_pago_id" UUID NOT NULL,
-    "monto" DECIMAL(12,2) NOT NULL,
-    "origen" "origen_fondos" NOT NULL,
-    "movimiento_caja_id" UUID,
-    "cuenta_bancaria_id" UUID,
-    "estado" "estado_movimiento" NOT NULL DEFAULT 'REGISTRADO',
-    "usuario_id" UUID NOT NULL,
-    "fecha" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-
-    CONSTRAINT "pago_proveedor_pkey" PRIMARY KEY ("id")
-);
-
--- CreateTable
 CREATE TABLE "configuracion_ticket" (
     "sucursal_id" UUID NOT NULL,
     "ancho_papel" "ancho_papel" NOT NULL DEFAULT 'MM80',
@@ -1191,6 +1031,11 @@ CREATE TABLE "configuracion_ticket" (
     "abrir_gaveta" BOOLEAN NOT NULL DEFAULT true,
     "imprimir_al_cobrar" BOOLEAN NOT NULL DEFAULT true,
     "nombre_impresora" VARCHAR(120),
+    "mostrar_cliente" BOOLEAN NOT NULL DEFAULT true,
+    "mostrar_mesa" BOOLEAN NOT NULL DEFAULT true,
+    "mostrar_cajero" BOOLEAN NOT NULL DEFAULT true,
+    "mostrar_tiempo" BOOLEAN NOT NULL DEFAULT true,
+    "mostrar_logo" BOOLEAN NOT NULL DEFAULT true,
     "actualizado_en" TIMESTAMPTZ(6) NOT NULL,
 
     CONSTRAINT "configuracion_ticket_pkey" PRIMARY KEY ("sucursal_id")
@@ -1207,35 +1052,6 @@ CREATE TABLE "parametro_sucursal" (
 );
 
 -- CreateTable
-CREATE TABLE "integracion" (
-    "id" UUID NOT NULL,
-    "organizacion_id" UUID NOT NULL,
-    "tipo" "tipo_integracion" NOT NULL,
-    "proveedor" VARCHAR(60) NOT NULL,
-    "configuracion_cifrada" TEXT,
-    "estado" "estado_registro" NOT NULL DEFAULT 'INACTIVO',
-    "creado_en" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "actualizado_en" TIMESTAMPTZ(6) NOT NULL,
-
-    CONSTRAINT "integracion_pkey" PRIMARY KEY ("id")
-);
-
--- CreateTable
-CREATE TABLE "notificacion" (
-    "id" UUID NOT NULL,
-    "sucursal_id" UUID NOT NULL,
-    "usuario_id" UUID,
-    "tipo" VARCHAR(40) NOT NULL,
-    "titulo" VARCHAR(120) NOT NULL,
-    "mensaje" VARCHAR(500) NOT NULL,
-    "datos" JSONB,
-    "creada_en" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "leida_en" TIMESTAMPTZ(6),
-
-    CONSTRAINT "notificacion_pkey" PRIMARY KEY ("id")
-);
-
--- CreateTable
 CREATE TABLE "clave_idempotencia" (
     "sucursal_id" UUID NOT NULL,
     "clave" VARCHAR(80) NOT NULL,
@@ -1248,12 +1064,6 @@ CREATE TABLE "clave_idempotencia" (
 
     CONSTRAINT "clave_idempotencia_pkey" PRIMARY KEY ("sucursal_id","clave")
 );
-
--- CreateIndex
-CREATE UNIQUE INDEX "plan_codigo_key" ON "plan"("codigo");
-
--- CreateIndex
-CREATE INDEX "suscripcion_organizacion_id_estado_idx" ON "suscripcion"("organizacion_id", "estado");
 
 -- CreateIndex
 CREATE INDEX "sucursal_organizacion_id_codigo_idx" ON "sucursal"("organizacion_id", "codigo");
@@ -1293,9 +1103,6 @@ CREATE INDEX "intento_ingreso_usuario_id_fecha_idx" ON "intento_ingreso"("usuari
 
 -- CreateIndex
 CREATE INDEX "intento_ingreso_ip_fecha_idx" ON "intento_ingreso"("ip", "fecha");
-
--- CreateIndex
-CREATE INDEX "recuperacion_clave_usuario_id_expira_en_idx" ON "recuperacion_clave"("usuario_id", "expira_en");
 
 -- CreateIndex
 CREATE INDEX "bitacora_sucursal_id_fecha_idx" ON "bitacora"("sucursal_id", "fecha");
@@ -1394,15 +1201,6 @@ CREATE INDEX "movimiento_caja_turno_id_fecha_idx" ON "movimiento_caja"("turno_id
 CREATE INDEX "movimiento_caja_caja_id_fecha_idx" ON "movimiento_caja"("caja_id", "fecha");
 
 -- CreateIndex
-CREATE INDEX "conciliacion_sucursal_id_desde_idx" ON "conciliacion"("sucursal_id", "desde");
-
--- CreateIndex
-CREATE UNIQUE INDEX "conciliacion_linea_linea_par_id_key" ON "conciliacion_linea"("linea_par_id");
-
--- CreateIndex
-CREATE INDEX "conciliacion_linea_conciliacion_id_estado_idx" ON "conciliacion_linea"("conciliacion_id", "estado");
-
--- CreateIndex
 CREATE INDEX "cuenta_sucursal_id_estado_idx" ON "cuenta"("sucursal_id", "estado");
 
 -- CreateIndex
@@ -1451,9 +1249,6 @@ CREATE INDEX "pago_turno_id_metodo_pago_id_estado_idx" ON "pago"("turno_id", "me
 CREATE INDEX "pago_jornada_id_estado_idx" ON "pago"("jornada_id", "estado");
 
 -- CreateIndex
-CREATE INDEX "pago_cuenta_bancaria_id_estado_idx" ON "pago"("cuenta_bancaria_id", "estado");
-
--- CreateIndex
 CREATE INDEX "pago_cuenta_id_idx" ON "pago"("cuenta_id");
 
 -- CreateIndex
@@ -1490,9 +1285,6 @@ CREATE INDEX "producto_sucursal_id_codigo_barras_idx" ON "producto"("sucursal_id
 CREATE UNIQUE INDEX "presentacion_producto_id_nombre_key" ON "presentacion"("producto_id", "nombre");
 
 -- CreateIndex
-CREATE INDEX "lote_producto_id_vence_en_idx" ON "lote"("producto_id", "vence_en");
-
--- CreateIndex
 CREATE INDEX "movimiento_inventario_producto_id_fecha_idx" ON "movimiento_inventario"("producto_id", "fecha");
 
 -- CreateIndex
@@ -1511,9 +1303,6 @@ CREATE INDEX "movimiento_inventario_referencia_tipo_referencia_id_idx" ON "movim
 CREATE UNIQUE INDEX "conteo_inventario_sucursal_id_numero_key" ON "conteo_inventario"("sucursal_id", "numero");
 
 -- CreateIndex
-CREATE INDEX "promocion_sucursal_id_estado_idx" ON "promocion"("sucursal_id", "estado");
-
--- CreateIndex
 CREATE INDEX "proveedor_sucursal_id_razon_social_idx" ON "proveedor"("sucursal_id", "razon_social");
 
 -- CreateIndex
@@ -1526,28 +1315,10 @@ CREATE UNIQUE INDEX "compra_sucursal_id_numero_key" ON "compra"("sucursal_id", "
 CREATE INDEX "compra_item_compra_id_idx" ON "compra_item"("compra_id");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "pago_proveedor_movimiento_caja_id_key" ON "pago_proveedor"("movimiento_caja_id");
-
--- CreateIndex
-CREATE INDEX "pago_proveedor_compra_id_idx" ON "pago_proveedor"("compra_id");
-
--- CreateIndex
-CREATE UNIQUE INDEX "integracion_organizacion_id_tipo_proveedor_key" ON "integracion"("organizacion_id", "tipo", "proveedor");
-
--- CreateIndex
-CREATE INDEX "notificacion_sucursal_id_creada_en_idx" ON "notificacion"("sucursal_id", "creada_en");
-
--- CreateIndex
 CREATE INDEX "clave_idempotencia_creada_en_idx" ON "clave_idempotencia"("creada_en");
 
 -- AddForeignKey
 ALTER TABLE "organizacion" ADD CONSTRAINT "organizacion_logo_id_fkey" FOREIGN KEY ("logo_id") REFERENCES "archivo"("id") ON DELETE SET NULL ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "suscripcion" ADD CONSTRAINT "suscripcion_organizacion_id_fkey" FOREIGN KEY ("organizacion_id") REFERENCES "organizacion"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "suscripcion" ADD CONSTRAINT "suscripcion_plan_id_fkey" FOREIGN KEY ("plan_id") REFERENCES "plan"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "sucursal" ADD CONSTRAINT "sucursal_organizacion_id_fkey" FOREIGN KEY ("organizacion_id") REFERENCES "organizacion"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -1599,9 +1370,6 @@ ALTER TABLE "intento_ingreso" ADD CONSTRAINT "intento_ingreso_usuario_id_fkey" F
 
 -- AddForeignKey
 ALTER TABLE "intento_ingreso" ADD CONSTRAINT "intento_ingreso_sucursal_id_fkey" FOREIGN KEY ("sucursal_id") REFERENCES "sucursal"("id") ON DELETE SET NULL ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "recuperacion_clave" ADD CONSTRAINT "recuperacion_clave_usuario_id_fkey" FOREIGN KEY ("usuario_id") REFERENCES "usuario"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "bitacora" ADD CONSTRAINT "bitacora_organizacion_id_fkey" FOREIGN KEY ("organizacion_id") REFERENCES "organizacion"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -1671,9 +1439,6 @@ ALTER TABLE "reserva" ADD CONSTRAINT "reserva_pago_sena_id_fkey" FOREIGN KEY ("p
 
 -- AddForeignKey
 ALTER TABLE "caja" ADD CONSTRAINT "caja_sucursal_id_fkey" FOREIGN KEY ("sucursal_id") REFERENCES "sucursal"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "cuenta_bancaria" ADD CONSTRAINT "cuenta_bancaria_sucursal_id_fkey" FOREIGN KEY ("sucursal_id") REFERENCES "sucursal"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "jornada" ADD CONSTRAINT "jornada_sucursal_id_fkey" FOREIGN KEY ("sucursal_id") REFERENCES "sucursal"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -1769,27 +1534,6 @@ ALTER TABLE "movimiento_caja" ADD CONSTRAINT "movimiento_caja_autorizado_por_id_
 ALTER TABLE "movimiento_caja" ADD CONSTRAINT "movimiento_caja_anulado_por_id_fkey" FOREIGN KEY ("anulado_por_id") REFERENCES "usuario"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "conciliacion" ADD CONSTRAINT "conciliacion_sucursal_id_fkey" FOREIGN KEY ("sucursal_id") REFERENCES "sucursal"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "conciliacion" ADD CONSTRAINT "conciliacion_cuenta_bancaria_id_fkey" FOREIGN KEY ("cuenta_bancaria_id") REFERENCES "cuenta_bancaria"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "conciliacion" ADD CONSTRAINT "conciliacion_jornada_id_fkey" FOREIGN KEY ("jornada_id") REFERENCES "jornada"("id") ON DELETE SET NULL ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "conciliacion" ADD CONSTRAINT "conciliacion_creada_por_id_fkey" FOREIGN KEY ("creada_por_id") REFERENCES "usuario"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "conciliacion_linea" ADD CONSTRAINT "conciliacion_linea_conciliacion_id_fkey" FOREIGN KEY ("conciliacion_id") REFERENCES "conciliacion"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "conciliacion_linea" ADD CONSTRAINT "conciliacion_linea_pago_id_fkey" FOREIGN KEY ("pago_id") REFERENCES "pago"("id") ON DELETE SET NULL ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "conciliacion_linea" ADD CONSTRAINT "conciliacion_linea_linea_par_id_fkey" FOREIGN KEY ("linea_par_id") REFERENCES "conciliacion_linea"("id") ON DELETE SET NULL ON UPDATE CASCADE;
-
--- AddForeignKey
 ALTER TABLE "cuenta" ADD CONSTRAINT "cuenta_sucursal_id_fkey" FOREIGN KEY ("sucursal_id") REFERENCES "sucursal"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
@@ -1859,9 +1603,6 @@ ALTER TABLE "item_cuenta" ADD CONSTRAINT "item_cuenta_producto_id_fkey" FOREIGN 
 ALTER TABLE "item_cuenta" ADD CONSTRAINT "item_cuenta_sesion_mesa_id_fkey" FOREIGN KEY ("sesion_mesa_id") REFERENCES "sesion_mesa"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "item_cuenta" ADD CONSTRAINT "item_cuenta_promocion_id_fkey" FOREIGN KEY ("promocion_id") REFERENCES "promocion"("id") ON DELETE SET NULL ON UPDATE CASCADE;
-
--- AddForeignKey
 ALTER TABLE "item_cuenta" ADD CONSTRAINT "item_cuenta_agregado_por_id_fkey" FOREIGN KEY ("agregado_por_id") REFERENCES "usuario"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
@@ -1896,9 +1637,6 @@ ALTER TABLE "pago" ADD CONSTRAINT "pago_turno_id_fkey" FOREIGN KEY ("turno_id") 
 
 -- AddForeignKey
 ALTER TABLE "pago" ADD CONSTRAINT "pago_metodo_pago_id_fkey" FOREIGN KEY ("metodo_pago_id") REFERENCES "metodo_pago"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "pago" ADD CONSTRAINT "pago_cuenta_bancaria_id_fkey" FOREIGN KEY ("cuenta_bancaria_id") REFERENCES "cuenta_bancaria"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "pago" ADD CONSTRAINT "pago_comprobante_id_fkey" FOREIGN KEY ("comprobante_id") REFERENCES "archivo"("id") ON DELETE SET NULL ON UPDATE CASCADE;
@@ -1949,19 +1687,10 @@ ALTER TABLE "componente_producto" ADD CONSTRAINT "componente_producto_componente
 ALTER TABLE "presentacion" ADD CONSTRAINT "presentacion_producto_id_fkey" FOREIGN KEY ("producto_id") REFERENCES "producto"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "lote" ADD CONSTRAINT "lote_producto_id_fkey" FOREIGN KEY ("producto_id") REFERENCES "producto"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "lote" ADD CONSTRAINT "lote_compra_item_id_fkey" FOREIGN KEY ("compra_item_id") REFERENCES "compra_item"("id") ON DELETE SET NULL ON UPDATE CASCADE;
-
--- AddForeignKey
 ALTER TABLE "movimiento_inventario" ADD CONSTRAINT "movimiento_inventario_sucursal_id_fkey" FOREIGN KEY ("sucursal_id") REFERENCES "sucursal"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "movimiento_inventario" ADD CONSTRAINT "movimiento_inventario_producto_id_fkey" FOREIGN KEY ("producto_id") REFERENCES "producto"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "movimiento_inventario" ADD CONSTRAINT "movimiento_inventario_lote_id_fkey" FOREIGN KEY ("lote_id") REFERENCES "lote"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "movimiento_inventario" ADD CONSTRAINT "movimiento_inventario_turno_id_fkey" FOREIGN KEY ("turno_id") REFERENCES "turno_caja"("id") ON DELETE SET NULL ON UPDATE CASCADE;
@@ -1980,12 +1709,6 @@ ALTER TABLE "conteo_inventario_detalle" ADD CONSTRAINT "conteo_inventario_detall
 
 -- AddForeignKey
 ALTER TABLE "conteo_inventario_detalle" ADD CONSTRAINT "conteo_inventario_detalle_producto_id_fkey" FOREIGN KEY ("producto_id") REFERENCES "producto"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "promocion" ADD CONSTRAINT "promocion_sucursal_id_fkey" FOREIGN KEY ("sucursal_id") REFERENCES "sucursal"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "promocion" ADD CONSTRAINT "promocion_producto_id_fkey" FOREIGN KEY ("producto_id") REFERENCES "producto"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "proveedor" ADD CONSTRAINT "proveedor_sucursal_id_fkey" FOREIGN KEY ("sucursal_id") REFERENCES "sucursal"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -2021,21 +1744,6 @@ ALTER TABLE "compra_item" ADD CONSTRAINT "compra_item_producto_id_fkey" FOREIGN 
 ALTER TABLE "compra_item" ADD CONSTRAINT "compra_item_presentacion_id_fkey" FOREIGN KEY ("presentacion_id") REFERENCES "presentacion"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "pago_proveedor" ADD CONSTRAINT "pago_proveedor_compra_id_fkey" FOREIGN KEY ("compra_id") REFERENCES "compra"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "pago_proveedor" ADD CONSTRAINT "pago_proveedor_metodo_pago_id_fkey" FOREIGN KEY ("metodo_pago_id") REFERENCES "metodo_pago"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "pago_proveedor" ADD CONSTRAINT "pago_proveedor_movimiento_caja_id_fkey" FOREIGN KEY ("movimiento_caja_id") REFERENCES "movimiento_caja"("id") ON DELETE SET NULL ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "pago_proveedor" ADD CONSTRAINT "pago_proveedor_cuenta_bancaria_id_fkey" FOREIGN KEY ("cuenta_bancaria_id") REFERENCES "cuenta_bancaria"("id") ON DELETE SET NULL ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "pago_proveedor" ADD CONSTRAINT "pago_proveedor_usuario_id_fkey" FOREIGN KEY ("usuario_id") REFERENCES "usuario"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
 ALTER TABLE "configuracion_ticket" ADD CONSTRAINT "configuracion_ticket_sucursal_id_fkey" FOREIGN KEY ("sucursal_id") REFERENCES "sucursal"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
@@ -2043,15 +1751,6 @@ ALTER TABLE "configuracion_ticket" ADD CONSTRAINT "configuracion_ticket_logo_id_
 
 -- AddForeignKey
 ALTER TABLE "parametro_sucursal" ADD CONSTRAINT "parametro_sucursal_sucursal_id_fkey" FOREIGN KEY ("sucursal_id") REFERENCES "sucursal"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "integracion" ADD CONSTRAINT "integracion_organizacion_id_fkey" FOREIGN KEY ("organizacion_id") REFERENCES "organizacion"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "notificacion" ADD CONSTRAINT "notificacion_sucursal_id_fkey" FOREIGN KEY ("sucursal_id") REFERENCES "sucursal"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "notificacion" ADD CONSTRAINT "notificacion_usuario_id_fkey" FOREIGN KEY ("usuario_id") REFERENCES "usuario"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "clave_idempotencia" ADD CONSTRAINT "clave_idempotencia_sucursal_id_fkey" FOREIGN KEY ("sucursal_id") REFERENCES "sucursal"("id") ON DELETE RESTRICT ON UPDATE CASCADE;

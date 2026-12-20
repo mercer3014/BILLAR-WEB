@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { useCallback, useMemo, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, useState, type RefObject } from 'react';
 import type { ProductoCatalogo } from '@taco/shared';
 import { FilaDesplazable } from '@/components/ui/fila-desplazable';
 import { Icono } from '@/components/ui/icono';
@@ -15,39 +15,61 @@ type Props = {
   onAgregar: (producto: ProductoCatalogo) => void;
   buscarRef?: RefObject<HTMLInputElement | null>;
   onEnterBuscar?: (primero: ProductoCatalogo | undefined) => void;
+  /** Texto de búsqueda controlado desde fuera (p. ej. en la fila de pestañas de Ventas): oculta el buscador propio */
+  busquedaExterna?: string;
+  /** Con búsqueda externa: recibe el primer producto visible para agregarlo con Enter */
+  primeroVisibleRef?: RefObject<ProductoCatalogo | undefined>;
 };
 
 const IMAGEN_FALLBACK = '/demo/productos/papas-fritas.webp';
 
-export function CatalogoMesa({ productos, cantidades, onAgregar, buscarRef, onEnterBuscar }: Props) {
-  const [buscar, setBuscar] = useState('');
+export function CatalogoMesa({
+  productos,
+  cantidades,
+  onAgregar,
+  buscarRef,
+  onEnterBuscar,
+  busquedaExterna,
+  primeroVisibleRef,
+}: Props) {
+  const [buscarPropio, setBuscar] = useState('');
+  const externa = busquedaExterna !== undefined;
+  const buscar = externa ? busquedaExterna : buscarPropio;
   const [filtro, setFiltro] = useState<FiltroCatalogo>('mas_vendidos');
   const [soloCombos, setSoloCombos] = useState(false);
 
   const filtroActivo = soloCombos ? 'combos' : filtro;
   const visibles = useMemo(() => filtrarCatalogo(productos, buscar, filtroActivo), [productos, buscar, filtroActivo]);
 
+  useEffect(() => {
+    if (primeroVisibleRef) primeroVisibleRef.current = visibles[0];
+  }, [primeroVisibleRef, visibles]);
+
   return (
-    <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 p-4 lg:p-[18px_20px]">
-      <div className="flex min-h-11 items-center gap-2 border border-[var(--linf)] bg-[var(--bg)] px-3">
-        <Icono nombre="buscar" tamano={18} className="text-[var(--sec)]" />
-        <input
-          ref={buscarRef}
-          type="search"
-          value={buscar}
-          onChange={(e) => setBuscar(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              onEnterBuscar?.(visibles[0]);
-            }
-          }}
-          placeholder="Buscar"
-          autoComplete="off"
-          className="min-w-0 flex-1 bg-transparent text-sm outline-none"
-          aria-label="Buscar producto"
-        />
-      </div>
+    <section
+      className={`flex min-h-0 min-w-0 flex-1 flex-col gap-3 p-3 sm:p-4 ${externa ? 'pt-2 sm:pt-3' : ''}`}
+    >
+      {externa ? null : (
+        <div className="flex min-h-[var(--control-h)] items-center gap-2 rounded-sm border border-[var(--linf)] bg-[var(--bg)] px-3">
+          <Icono nombre="buscar" tamano={18} className="text-[var(--sec)]" />
+          <input
+            ref={buscarRef}
+            type="search"
+            value={buscar}
+            onChange={(e) => setBuscar(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                onEnterBuscar?.(visibles[0]);
+              }
+            }}
+            placeholder="Buscar"
+            autoComplete="off"
+            className="min-w-0 flex-1 bg-transparent text-sm outline-none"
+            aria-label="Buscar producto"
+          />
+        </div>
+      )}
 
       <FilaDesplazable etiqueta="Categorías de productos">
         <div className="flex items-center gap-2 pr-1">
@@ -55,7 +77,7 @@ export function CatalogoMesa({ productos, cantidades, onAgregar, buscarRef, onEn
             type="button"
             aria-pressed={soloCombos}
             className={[
-              'btn-chip-catalogo min-h-11 border px-3 text-sm font-semibold',
+              'btn-chip-catalogo min-h-[var(--control-h)] rounded-sm border px-3 text-sm font-semibold',
               soloCombos ? 'border-[var(--txt)] bg-[var(--ele)]' : 'border-[var(--linf)]',
             ].join(' ')}
             onClick={() => setSoloCombos((v) => !v)}
@@ -70,7 +92,7 @@ export function CatalogoMesa({ productos, cantidades, onAgregar, buscarRef, onEn
                 type="button"
                 aria-pressed={activo}
                 className={[
-                  'btn-chip-catalogo flex min-h-[60px] w-[66px] whitespace-normal flex-col items-center justify-center gap-1 border px-1 text-center text-xs font-semibold leading-tight',
+                  'btn-chip-catalogo flex min-h-[60px] w-[66px] whitespace-normal flex-col items-center justify-center gap-1 rounded-sm border px-1 text-center text-xs font-semibold leading-tight',
                   activo ? 'border-2 border-[var(--txt)] bg-[var(--ele)]' : 'border-[var(--lin)] text-[var(--sec)]',
                 ].join(' ')}
                 onClick={() => {
@@ -88,7 +110,7 @@ export function CatalogoMesa({ productos, cantidades, onAgregar, buscarRef, onEn
 
       <div className="min-h-0 flex-1 overflow-y-auto">
         {visibles.length === 0 ? (
-          <p className="py-8 text-center text-sm text-[var(--sec)]">Ningún producto coincide.</p>
+          <p className="py-6 text-center text-sm text-[var(--sec)]">Ningún producto coincide.</p>
         ) : (
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
             {visibles.map((p) => (
@@ -151,7 +173,7 @@ function TarjetaProducto({
     <li className="list-none">
       <div
         className={[
-          'tarjeta-catalogo group relative flex flex-col overflow-hidden border bg-[var(--sup)]',
+          'tarjeta-catalogo group relative flex flex-col overflow-hidden rounded-md border bg-[var(--sup)]',
           enCuenta > 0 || insigniaLocal > 0 ? 'border-2 border-[var(--pano)]' : 'border-[var(--lin)]',
           destello ? 'tarjeta-catalogo-destello' : '',
         ].join(' ')}
@@ -159,7 +181,7 @@ function TarjetaProducto({
         {(insigniaLocal > 0 || enCuenta > 0) && (
           <span
             className={[
-              'absolute left-1.5 top-1.5 z-[2] min-w-6 bg-[var(--pano)] px-1.5 text-center text-xs font-bold text-black',
+              'absolute left-1.5 top-1.5 z-[2] min-w-6 rounded-xs bg-[var(--pano)] px-1.5 text-center text-xs font-bold text-black',
               pop ? 'insignia-pop' : '',
             ].join(' ')}
           >
@@ -170,7 +192,7 @@ function TarjetaProducto({
           type="button"
           disabled={agotado}
           aria-label={etiqueta}
-          className="flex min-h-[44px] flex-1 touch-manipulation flex-col text-left focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--pano)] disabled:cursor-not-allowed disabled:opacity-60"
+          className="flex min-h-[var(--control-h)] flex-1 touch-manipulation flex-col text-left focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--pano)] disabled:cursor-not-allowed disabled:opacity-60"
           onClick={agregar}
         >
           <div className="tarjeta-catalogo-foto relative h-[92px] overflow-hidden bg-[var(--ele)]">
@@ -195,7 +217,7 @@ function TarjetaProducto({
         <button
           type="button"
           className={[
-            'absolute bottom-2 right-2 z-[2] flex min-h-[44px] min-w-[44px] items-center justify-center bg-[var(--txt)] text-[var(--bg)]',
+            'absolute bottom-2 right-2 z-[2] flex min-h-[var(--control-h)] min-w-[var(--control-h)] items-center justify-center bg-[var(--txt)] text-[var(--bg)]',
             'transition-opacity duration-150 hover:opacity-90 active:scale-[0.97] motion-reduce:active:scale-100',
             'disabled:cursor-not-allowed disabled:opacity-50',
           ].join(' ')}

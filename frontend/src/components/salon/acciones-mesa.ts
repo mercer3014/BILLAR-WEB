@@ -1,4 +1,5 @@
 import type { MesaSalon } from '@taco/shared';
+import { tipoFiltroDesdeMesa } from '@/utils/salon-vista';
 
 export type AccionMesa = 'abrir' | 'agregar' | 'cobrar' | 'pausar' | 'reanudar' | 'traspasar';
 
@@ -21,4 +22,8 @@ export function puedeAbrirse(mesa: MesaSalon, permisos: PermisosMesa): boolean {
   if (mesa.estado !== 'LIBRE' && mesa.estado !== 'RESERVADA') return false;
   if (cuentaDeMesa(mesa)) return false;
   return mesa.tipo.cobraTiempo ? permisos.abrir : permisos.agregar;
+}
+
+export function mostrarControlPausa(mesa: MesaSalon): boolean {
+  return tipoFiltroDesdeMesa(mesa) !== 'pool' || mesa.estado === 'PAUSADA';
 }

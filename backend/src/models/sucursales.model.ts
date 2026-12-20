@@ -13,8 +13,6 @@ const seleccionSucursal = {
   municipio: true,
   zona_horaria: true,
   hora_corte_jornada: true,
-  imagen_id: true,
-  imagen: { select: { id: true, ruta: true } },
   parametros: {
     where: { clave: { in: [PARAMETRO_TOLERANCIA_ARQUEO, PARAMETRO_MINUTOS_CORTESIA] } },
     select: { clave: true, valor: true },
@@ -23,10 +21,10 @@ const seleccionSucursal = {
 
 export type SucursalFila = Prisma.SucursalGetPayload<{ select: typeof seleccionSucursal }>;
 
-export interface ArchivoFila {
-  id: string;
-  ruta: string;
-  nombre_original: string | null;
+/** Logo y nombre comercial de la organización. */
+export interface MarcaFila {
+  nombre_comercial: string;
+  logo: { id: string; ruta: string } | null;
 }
 
 /** Lo que se crea junto con la sucursal, en la misma transacción. */
@@ -102,12 +100,17 @@ export class SucursalesModel {
       .then((n) => n > 0);
   }
 
-  listarImagenes(organizacionId: string): Promise<ArchivoFila[]> {
-    return this.db.archivo.findMany({
-      where: { organizacion_id: organizacionId, tipo_mime: { startsWith: 'image/' } },
-      select: { id: true, ruta: true, nombre_original: true },
-      orderBy: [{ creado_en: 'asc' }, { ruta: 'asc' }],
-      take: 100,
+  leerMarca(organizacionId: string): Promise<MarcaFila | null> {
+    return this.db.organizacion.findFirst({
+      where: { id: organizacionId },
+      select: { nombre_comercial: true, logo: { select: { id: true, ruta: true } } },
+    });
+  }
+
+  async guardarMarca(organizacionId: string, nombreComercial: string, logoId: string | null): Promise<void> {
+    await this.db.organizacion.update({
+      where: { id: organizacionId },
+      data: { nombre_comercial: nombreComercial, logo_id: logoId },
     });
   }
 

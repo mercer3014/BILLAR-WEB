@@ -101,13 +101,13 @@ export function DialogoTraspaso({ mesa, mesas, onCerrar, alDevolverFoco }: Props
                 disabled={enviando}
                 onClick={() => setDestinoId(m.id)}
                 className={[
-                  'flex min-h-[40px] flex-col items-center justify-center border border-[var(--linf)] px-2 py-1 text-sm font-semibold [@media(pointer:coarse)]:min-h-[44px]',
+                  'flex min-h-[var(--control-h)] flex-col items-center justify-center rounded-sm border border-[var(--linf)] px-2 py-1 text-sm font-semibold ',
                   m.id === destinoId ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
                 ].join(' ')}
               >
                 {m.nombre}
                 {m.estado === 'RESERVADA' && m.reserva ? (
-                  <span className="text-[11px] font-normal">Reservada {formatoHora(m.reserva.iniciaEn)}</span>
+                  <span className="text-xs font-normal">Reservada {formatoHora(m.reserva.iniciaEn)}</span>
                 ) : null}
               </button>
             ))}

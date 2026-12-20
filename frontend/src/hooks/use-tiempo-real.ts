@@ -1,12 +1,59 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { io } from 'socket.io-client';
+import { io, type Socket } from 'socket.io-client';
 import { origenServidor } from '@/services/api';
 
+type EntradaPool = {
+  socket: Socket;
+  suscriptores: number;
+  tuvoDesconexion: boolean;
+  oyentesEstado: Set<(sinConexion: boolean) => void>;
+};
+
+const poolSockets = new Map<string, EntradaPool>();
+
+function obtenerEntrada(claveSucursal: string): EntradaPool {
+  const existente = poolSockets.get(claveSucursal);
+  if (existente) {
+    existente.suscriptores += 1;
+    return existente;
+  }
+
+  const socket = io(`${origenServidor()}/tiempo-real`, { withCredentials: true, autoConnect: true });
+  const entrada: EntradaPool = {
+    socket,
+    suscriptores: 1,
+    tuvoDesconexion: false,
+    oyentesEstado: new Set(),
+  };
+
+  socket.on('connect', () => {
+    for (const cb of entrada.oyentesEstado) cb(false);
+  });
+  socket.on('disconnect', () => {
+    entrada.tuvoDesconexion = true;
+    for (const cb of entrada.oyentesEstado) cb(true);
+  });
+
+  poolSockets.set(claveSucursal, entrada);
+  return entrada;
+}
+
+function liberarEntrada(claveSucursal: string): void {
+  const entrada = poolSockets.get(claveSucursal);
+  if (!entrada) return;
+  entrada.suscriptores -= 1;
+  if (entrada.suscriptores <= 0) {
+    entrada.socket.off();
+    entrada.socket.disconnect();
+    poolSockets.delete(claveSucursal);
+  }
+}
+
 /**
- * Avisa cuando llega alguno de los eventos en vivo de la sucursal, y al reconectar.
- * `sucursalId` fuerza un socket nuevo al cambiar de sucursal. Devuelve true si se cortó la conexión.
+ * Comparte una única conexión Socket.IO por sucursal entre todos los hooks montados.
+ * Solo dispara `alCambiar` al reconectar (si hubo un corte previo), evitando dobles fetch al montar.
  */
 export function useTiempoReal(
   eventos: readonly string[],
@@ -19,24 +66,35 @@ export function useTiempoReal(
     manejador.current = alCambiar;
   }, [alCambiar]);
   // La lista suele crearse en cada render: se compara por su contenido
-  const clave = eventos.join(',');
+  const claveEventos = eventos.join(',');
 
   useEffect(() => {
-    const socket = io(`${origenServidor()}/tiempo-real`, { withCredentials: true, autoConnect: true });
+    const claveSucursal = sucursalId ?? '__default__';
+    const entrada = obtenerEntrada(claveSucursal);
+    const { socket } = entrada;
+
+    const alConectar = () => {
+      // Solo refrescar si realmente hubo una desconexión previa
+      if (entrada.tuvoDesconexion) {
+        entrada.tuvoDesconexion = false;
+        manejador.current();
+      }
+    };
     const avisar = () => manejador.current();
-    socket.on('connect', () => {
-      setSinConexion(false);
-      // Lo que cambió mientras no había conexión
-      avisar();
-    });
-    socket.on('disconnect', () => setSinConexion(true));
-    for (const evento of clave.split(',')) socket.on(evento, avisar);
+
+    entrada.oyentesEstado.add(setSinConexion);
+    socket.on('connect', alConectar);
+
+    const listaEventos = claveEventos.split(',').filter(Boolean);
+    for (const evento of listaEventos) socket.on(evento, avisar);
 
     return () => {
-      socket.off();
-      socket.disconnect();
+      entrada.oyentesEstado.delete(setSinConexion);
+      socket.off('connect', alConectar);
+      for (const evento of listaEventos) socket.off(evento, avisar);
+      liberarEntrada(claveSucursal);
     };
-  }, [clave, sucursalId]);
+  }, [claveEventos, sucursalId]);
 
   return sinConexion;
 }

@@ -22,9 +22,9 @@ export function lineasDeConteo(denominaciones: DenominacionCaja[], cantidades: C
 }
 
 export const NOMBRE_CLASE: Record<ClaseMovimientoCaja, string> = {
-  SANGRIA: 'Sangría',
-  INGRESO: 'Ingreso',
-  EGRESO: 'Egreso',
+  SANGRIA: 'A caja fuerte',
+  INGRESO: 'Efectivo agregado',
+  EGRESO: 'Gasto o pago',
 };
 
 export const ESTADO_ARQUEO: Record<EstadoDiferencia, { texto: string; color: string }> = {

@@ -10,14 +10,14 @@ export function PantallaUsuarios() {
 
   if (!puede) {
     return (
-      <div className="flex min-w-0 flex-1 flex-col px-4 py-16 text-center lg:px-6">
+      <div className="flex min-w-0 flex-1 flex-col px-3 py-12 text-center sm:px-4">
         <p className="text-[var(--sec)]">No tienes permiso para gestionar usuarios y roles en esta sucursal.</p>
       </div>
     );
   }
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-4 px-4 py-4 lg:px-6 lg:py-[18px]">
+    <div className="flex min-w-0 flex-1 flex-col gap-3 p-3 sm:p-4">
       <SeccionUsuariosRoles />
     </div>
   );

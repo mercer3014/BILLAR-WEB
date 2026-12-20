@@ -275,7 +275,7 @@ export function PanelCobros() {
 
 function Seccion({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
-    <section className="min-w-0 border border-[var(--linf)] bg-[var(--sup)]" aria-label={titulo}>
+    <section className="min-w-0 overflow-hidden rounded-md border border-[var(--linf)] bg-[var(--sup)]" aria-label={titulo}>
       <h3 className="etiqueta texto-secundario border-b border-[var(--lin)] px-3 py-2">{titulo}</h3>
       <ul className="max-h-[20rem] divide-y divide-[var(--lin)] overflow-y-auto">{children}</ul>
     </section>

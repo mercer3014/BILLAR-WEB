@@ -10,7 +10,7 @@ export function InterruptorTema() {
   return (
     <button
       type="button"
-      className="flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-[var(--linf)] text-[var(--txt)]"
+      className="flex h-9 w-9 items-center justify-center rounded-full [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11 border border-[var(--lin)] text-[var(--sec)] hover:border-[var(--linf)] hover:text-[var(--txt)]"
       aria-label={oscuro ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}
       onClick={() => fijar(oscuro ? 'claro' : 'oscuro')}
     >

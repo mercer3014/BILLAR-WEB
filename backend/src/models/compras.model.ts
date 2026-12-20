@@ -163,8 +163,8 @@ function operaciones(tx: Prisma.TransactionClient, sucursalId: string): Operacio
       });
       return r.count > 0;
     },
-    pagosVigentes(compraId) {
-      return tx.pagoProveedor.count({ where: { compra_id: compraId, estado: 'REGISTRADO' } });
+    pagosVigentes() {
+      return Promise.resolve(0);
     },
   };
 }

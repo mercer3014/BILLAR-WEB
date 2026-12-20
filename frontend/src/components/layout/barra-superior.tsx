@@ -30,42 +30,39 @@ export function BarraSuperior({ titulo }: PropsBarraSuperior) {
   const sinCajaAbierta = resumen !== undefined && resumen.turno === null;
 
   return (
-    <header className="relative z-30 flex min-h-[64px] lg:sticky lg:top-0 shrink-0 flex-wrap items-center gap-2 border-b border-[var(--lin)] bg-[var(--bg)] px-4 py-2 lg:px-6">
-      {/* En teléfono la sucursal va debajo del título para no chocar con el menú de usuario */}
-      <div className="flex min-w-0 flex-1 flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-3">
-        <h1 className="titulo-lg max-w-full truncate">{titulo}</h1>
+    // En tablet las métricas bajan a otra fila para no recortar el título ni la sucursal.
+    <header className="relative z-30 flex shrink-0 flex-wrap items-center gap-x-2 border-b border-[var(--lin)] bg-[var(--bg)] px-3 lg:sticky lg:top-0">
+      <div className="flex h-[var(--alto-barra)] min-w-0 flex-1 items-center gap-1.5 sm:gap-2">
+        <h1 className="shrink-0 whitespace-nowrap text-base font-bold max-sm:sr-only">{titulo}</h1>
         <SelectorSucursal />
       </div>
 
-      <div className="order-3 flex w-full min-w-0 max-w-full flex-col gap-0 border-t border-[var(--lin)] pt-2 sm:border-0 sm:pt-0 xl:order-none xl:w-auto">
-        <div className="flex w-full min-w-0 flex-wrap items-stretch gap-0 max-sm:gap-2 sm:flex-nowrap">
-          <Metrica
-            etiqueta="Por cobrar"
-            valor={porCobrar}
-            destacado={Boolean(resumen)}
-            className="max-sm:flex-1"
-            alPulsar={() => panelPorCobrar.abrir()}
-            pulsable
-          />
-          <Metrica etiqueta="Mesas" valor={mesas} className="max-sm:flex-1" />
-          {sinCajaAbierta ? (
-            <Link
-              href="/caja"
-              className="flex min-h-[44px] items-center border-l border-[var(--lin)] px-4 text-sm font-semibold text-[var(--sec)] underline-offset-2 hover:text-[var(--txt)] hover:underline max-sm:border-0 max-sm:px-2"
-            >
-              Sin caja abierta
-            </Link>
-          ) : null}
-        </div>
+      <div className="order-3 flex w-full min-w-0 items-center gap-1 border-t border-[var(--lin)] py-1 lg:order-none lg:w-auto lg:border-0 lg:py-0">
+        <Metrica
+          etiqueta="Por cobrar"
+          valor={porCobrar}
+          destacado={Boolean(resumen)}
+          alPulsar={() => panelPorCobrar.abrir()}
+          pulsable
+        />
+        <Metrica etiqueta="Mesas" valor={mesas} />
+        {sinCajaAbierta ? (
+          <Link
+            href="/caja"
+            className="flex h-8 items-center rounded-sm px-2 text-[0.8125rem] font-semibold text-[var(--sec)] underline-offset-2 hover:text-[var(--txt)] hover:underline"
+          >
+            Sin caja abierta
+          </Link>
+        ) : null}
       </div>
 
-      <div className="ml-auto flex shrink-0 items-center gap-2">
-        <CampanaAlertas />
-        <MenuUsuario />
-        <InterruptorTema />
-        <time className="cifras-md hidden pl-2 sm:block" dateTime={hora || undefined}>
+      <div className="flex h-[var(--alto-barra)] shrink-0 items-center gap-1.5 sm:gap-2">
+        <time className="cifras-sm hidden px-1 text-[var(--sec)] md:block" dateTime={hora || undefined}>
           {hora}
         </time>
+        <InterruptorTema />
+        <CampanaAlertas />
+        <MenuUsuario />
       </div>
     </header>
   );
@@ -88,12 +85,13 @@ function Metrica({
   pulsable?: boolean;
   alPulsar?: () => void;
 }) {
+  // Etiqueta y cifra en la misma línea: ocupa la mitad de alto que antes
   const cuerpo = (
     <>
-      <span className="etiqueta texto-secundario">{etiqueta}</span>
+      <span className="text-xs text-[var(--sec)]">{etiqueta}</span>
       <span
         className={[
-          'cifras-md min-w-0 break-words text-[17px]',
+          'cifras-sm min-w-0 truncate font-semibold',
           destacado ? 'texto-acento' : '',
           secundario ? 'text-[var(--sec)]' : '',
         ].join(' ')}
@@ -103,14 +101,14 @@ function Metrica({
     </>
   );
   const clases = [
-    'flex min-w-0 flex-col gap-0 border-l border-[var(--lin)] px-4 first:border-0 max-sm:border-0 max-sm:px-2',
+    'flex h-8 min-w-0 items-center gap-1.5 rounded-sm px-2 max-sm:flex-1 [@media(pointer:coarse)]:h-10',
     className,
   ].join(' ');
   if (pulsable && alPulsar) {
     return (
       <button
         type="button"
-        className={[clases, 'min-h-[44px] text-left hover:bg-[var(--ele)]'].join(' ')}
+        className={[clases, 'text-left hover:bg-[var(--ele)]'].join(' ')}
         onClick={alPulsar}
         aria-label={`Ver cuentas ${etiqueta.toLowerCase()}`}
       >

@@ -11,6 +11,11 @@ const seleccionTicket = {
   abrir_gaveta: true,
   imprimir_al_cobrar: true,
   nombre_impresora: true,
+  mostrar_cliente: true,
+  mostrar_mesa: true,
+  mostrar_cajero: true,
+  mostrar_tiempo: true,
+  mostrar_logo: true,
 } satisfies Prisma.ConfiguracionTicketSelect;
 
 export type TicketFila = Prisma.ConfiguracionTicketGetPayload<{ select: typeof seleccionTicket }>;
@@ -24,6 +29,11 @@ export interface DatosTicket {
   abrir_gaveta: boolean;
   imprimir_al_cobrar: boolean;
   nombre_impresora: string | null;
+  mostrar_cliente: boolean;
+  mostrar_mesa: boolean;
+  mostrar_cajero: boolean;
+  mostrar_tiempo: boolean;
+  mostrar_logo: boolean;
 }
 
 /** Configuración del ticket de cobro por sucursal. */
@@ -42,6 +52,20 @@ export class TicketModel {
       update: datos,
       select: seleccionTicket,
     });
+  }
+
+  /**
+   * Logo que se imprime: el propio del ticket o, si no hay, el del negocio.
+   * Solo archivos de la organización de la sesión.
+   */
+  async logo(organizacionId: string, sucursalId: string): Promise<{ id: string; ruta: string } | null> {
+    const imagen = { select: { id: true, ruta: true, organizacion_id: true } } as const;
+    const [config, org] = await Promise.all([
+      this.db.configuracionTicket.findUnique({ where: { sucursal_id: sucursalId }, select: { logo: imagen } }),
+      this.db.organizacion.findUnique({ where: { id: organizacionId }, select: { logo: imagen } }),
+    ]);
+    const elegido = [config?.logo, org?.logo].find((l) => l && l.organizacion_id === organizacionId);
+    return elegido ? { id: elegido.id, ruta: elegido.ruta } : null;
   }
 
   nombreSucursal(organizacionId: string, sucursalId: string): Promise<string | null> {

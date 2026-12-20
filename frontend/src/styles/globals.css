@@ -20,7 +20,7 @@
     background: var(--bg);
     color: var(--txt);
     font-family: var(--fuente-texto), system-ui, sans-serif;
-    font-size: clamp(0.8125rem, 0.75rem + 0.35vw, 1rem);
+    font-size: clamp(0.875rem, 0.85rem + 0.2vw, 1rem);
     line-height: 1.4;
     -webkit-font-smoothing: antialiased;
   }
@@ -47,29 +47,37 @@
 
 /* Tipografía utilitaria */
 .titulo-xl {
-  font-family: var(--fuente-titulo), system-ui, sans-serif;
+  font-family: var(--fuente-texto), system-ui, sans-serif;
   font-weight: 700;
-  font-size: clamp(2rem, 1.6rem + 1.8vw, 4rem);
+  font-size: clamp(2rem, 1.5rem + 1.25vw, 3rem);
   letter-spacing: -0.025em;
   line-height: 0.98;
 }
 
 .titulo-lg {
-  font-family: var(--fuente-titulo), system-ui, sans-serif;
+  font-family: var(--fuente-texto), system-ui, sans-serif;
   font-weight: 700;
-  font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.75rem);
+  font-size: clamp(1.25rem, 1.15rem + 0.25vw, 1.5rem);
   letter-spacing: -0.01em;
 }
 
 .titulo-md {
-  font-family: var(--fuente-titulo), system-ui, sans-serif;
+  font-family: var(--fuente-texto), system-ui, sans-serif;
   font-weight: 700;
-  font-size: clamp(1rem, 0.95rem + 0.25vw, 1.25rem);
+  font-size: clamp(1rem, 0.95rem + 0.2vw, 1.125rem);
+}
+
+/* Etiqueta de campo de formulario (como YoContador): 12 px, peso medio, sin mayúsculas */
+.etiqueta-campo {
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--sec);
 }
 
 .etiqueta {
   font-weight: 700;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   line-height: 1.2;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -83,13 +91,13 @@
 
 .cifras-md {
   font-family: var(--fuente-cifras), ui-monospace, monospace;
-  font-size: clamp(0.9375rem, 0.9rem + 0.2vw, 1.0625rem);
+  font-size: 1rem;
   font-weight: 400;
 }
 
 .cifras-lg {
   font-family: var(--fuente-cifras), ui-monospace, monospace;
-  font-size: clamp(1.125rem, 1rem + 0.5vw, 1.5rem);
+  font-size: 1.25rem;
   font-weight: 500;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
@@ -97,15 +105,15 @@
 
 .cifras-xl {
   font-family: var(--fuente-cifras), ui-monospace, monospace;
-  font-size: clamp(1.25rem, 1.1rem + 0.7vw, 1.75rem);
+  font-size: 1.5rem;
   font-weight: 500;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
 
-/* Grilla del salón: una columna en teléfono; sin desborde horizontal */
+/* Grilla del salón: tarjetas rectangulares a lo ancho, sin desborde horizontal */
 .salon-grilla {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 275px), 1fr));
   /* Filas a la altura de su contenido: la grilla no se estira para llenar la pantalla */
   grid-auto-rows: max-content;
   align-content: start;
@@ -114,55 +122,6 @@
 @media (max-width: 480px) {
   .salon-grilla {
     grid-template-columns: 1fr;
-  }
-}
-
-/* Cronómetro y monto en tarjeta de mesa */
-.tarjeta-mesa {
-  container-type: inline-size;
-}
-
-/*
- * Badge EN USO sobre la foto: texto claro fijo en los dos temas. El color del estado queda en el punto.
- * Se corrige desde aquí porque tarjeta-mesa.tsx pone el color en línea (de ahí el !important);
- * al rehacer la tarjeta, mover esto a su marcado.
- */
-.tarjeta-mesa [class~='bg-[rgba(0,0,0,0.7)]'] {
-  color: var(--sobre-foto) !important;
-}
-
-.fila-cifras-mesa {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: baseline;
-  justify-content: space-between;
-  column-gap: 0.5rem;
-  row-gap: 0.125rem;
-}
-
-.fila-cifras-mesa .cifra-cronometro,
-.fila-cifras-mesa .cifra-monto {
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-
-.fila-cifras-mesa .cifra-monto {
-  margin-left: auto;
-}
-
-/* Tarjeta angosta: tiempo y monto siguen en una fila; solo se achican las cifras */
-@container (max-width: 14rem) {
-  .fila-cifras-mesa .cifra-cronometro,
-  .fila-cifras-mesa .cifra-monto {
-    font-size: 15px;
-    letter-spacing: -0.02em;
-  }
-}
-
-@container (max-width: 11.5rem) {
-  .fila-cifras-mesa .cifra-cronometro,
-  .fila-cifras-mesa .cifra-monto {
-    font-size: 13px;
   }
 }
 
@@ -236,7 +195,7 @@
 }
 
 .ticket-menor {
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .ticket-firmas {

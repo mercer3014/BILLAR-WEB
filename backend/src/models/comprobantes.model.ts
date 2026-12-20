@@ -20,6 +20,15 @@ const seleccionReciente = {
 } satisfies Prisma.ComprobanteSelect;
 
 export type TicketFila = Prisma.ComprobanteGetPayload<{ select: typeof seleccionTicket }>;
+export interface OpcionesImpresionFila {
+  mostrarCliente: boolean;
+  mostrarMesa: boolean;
+  mostrarCajero: boolean;
+  mostrarTiempo: boolean;
+  /** Null si no hay logo o si se eligió no imprimirlo */
+  logo: { id: string; ruta: string } | null;
+}
+
 export type TicketRecienteFila = Prisma.ComprobanteGetPayload<{ select: typeof seleccionReciente }>;
 
 /** CAPA MODEL: comprobantes. Toda consulta filtra por sucursal. */
@@ -52,6 +61,34 @@ export class ComprobantesModel {
       select: { ancho_papel: true },
     });
     return config?.ancho_papel ?? null;
+  }
+
+  /** Qué mostrar al imprimir según la configuración vigente (sin configuración: todo visible). */
+  async opcionesImpresion(organizacionId: string, sucursalId: string): Promise<OpcionesImpresionFila> {
+    const imagen = { select: { id: true, ruta: true, organizacion_id: true } } as const;
+    const [config, org] = await Promise.all([
+      this.db.configuracionTicket.findFirst({
+        where: { sucursal_id: sucursalId },
+        select: {
+          mostrar_cliente: true,
+          mostrar_mesa: true,
+          mostrar_cajero: true,
+          mostrar_tiempo: true,
+          mostrar_logo: true,
+          logo: imagen,
+        },
+      }),
+      this.db.organizacion.findUnique({ where: { id: organizacionId }, select: { logo: imagen } }),
+    ]);
+    // El logo propio del ticket manda; si no hay, el del negocio. Siempre de la misma organización.
+    const logo = [config?.logo, org?.logo].find((l) => l && l.organizacion_id === organizacionId) ?? null;
+    return {
+      mostrarCliente: config?.mostrar_cliente ?? true,
+      mostrarMesa: config?.mostrar_mesa ?? true,
+      mostrarCajero: config?.mostrar_cajero ?? true,
+      mostrarTiempo: config?.mostrar_tiempo ?? true,
+      logo: (config?.mostrar_logo ?? true) && logo ? { id: logo.id, ruta: logo.ruta } : null,
+    };
   }
 
   recientes(sucursalId: string): Promise<TicketRecienteFila[]> {

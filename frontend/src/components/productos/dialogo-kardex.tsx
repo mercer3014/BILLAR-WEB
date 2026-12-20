@@ -67,7 +67,7 @@ export function DialogoKardex({ producto, onCerrar }: Props) {
         <>
         <ul className="flex max-h-[55dvh] flex-col gap-2 overflow-y-auto sm:hidden">
           {consulta.data.map((linea) => (
-            <li key={linea.id} className="flex min-w-0 flex-col gap-1 border border-[var(--lin)] px-3 py-2 text-sm">
+            <li key={linea.id} className="flex min-w-0 flex-col gap-1 rounded-md border border-[var(--lin)] px-3 py-2 text-sm">
               <p className="text-xs text-[var(--sec)]">{formatoFechaHora(linea.fecha)}</p>
               <p className="break-words font-semibold">
                 {ETIQUETA_MOVIMIENTO[linea.tipo]}

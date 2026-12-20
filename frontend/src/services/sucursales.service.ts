@@ -1,8 +1,9 @@
 import type {
   ActualizarSucursal,
   DatosSucursal,
-  FotoDisponible,
+  GuardarMarcaNegocio,
   ListadoSucursales,
+  MarcaNegocio,
   SucursalDatos,
   SucursalDetalle,
 } from '@taco/shared';
@@ -28,10 +29,15 @@ export function obtenerSucursalActual(): Promise<SucursalDetalle> {
   return api<SucursalDetalle>('/sucursales/actual');
 }
 
-export function listarFotosSucursal(): Promise<FotoDisponible[]> {
-  return api<FotoDisponible[]>('/sucursales/actual/fotos');
-}
-
 export function actualizarSucursalActual(datos: ActualizarSucursal): Promise<SucursalDetalle> {
   return api<SucursalDetalle>('/sucursales/actual', { method: 'PUT', body: datos });
+}
+
+/** Logo y nombre comercial del negocio (toda la organización). */
+export function obtenerMarcaNegocio(): Promise<MarcaNegocio> {
+  return api<MarcaNegocio>('/organizacion/marca');
+}
+
+export function guardarMarcaNegocio(datos: GuardarMarcaNegocio): Promise<MarcaNegocio> {
+  return api<MarcaNegocio>('/organizacion/marca', { method: 'PUT', body: datos });
 }

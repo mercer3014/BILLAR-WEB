@@ -31,7 +31,7 @@ export function PantallaPanel() {
           <label className="flex min-w-0 flex-col gap-1 sm:max-w-xs sm:flex-1">
             <span className="etiqueta texto-secundario">Sucursal</span>
             <select
-              className="min-h-[44px] w-full border border-[var(--linf)] bg-[var(--sup)] px-3 text-sm font-semibold text-[var(--txt)]"
+              className="min-h-[var(--control-h)] w-full rounded-sm border border-[var(--linf)] bg-[var(--sup)] px-3 text-sm font-semibold text-[var(--txt)]"
               value={sucursalId ?? 'todas'}
               onChange={(e) => setSucursalId(e.target.value === 'todas' ? 'todas' : e.target.value)}
             >
@@ -58,7 +58,7 @@ export function PantallaPanel() {
           <p className="text-[var(--sec)]">{mensajeError(consulta.error)}</p>
           <button
             type="button"
-            className="min-h-[44px] border border-[var(--linf)] px-4 text-sm font-semibold hover:bg-[var(--ele)]"
+            className="min-h-[var(--control-h)] rounded-sm border border-[var(--linf)] px-4 text-sm font-semibold hover:bg-[var(--ele)]"
             onClick={() => void consulta.refetch()}
           >
             Reintentar
@@ -72,7 +72,7 @@ export function PantallaPanel() {
 }
 
 function Marco({ children }: { children: ReactNode }) {
-  return <div className="flex min-w-0 flex-1 flex-col gap-3 px-4 py-3 lg:px-5 lg:py-4">{children}</div>;
+  return <div className="flex min-w-0 flex-1 flex-col gap-3 p-3 sm:p-4">{children}</div>;
 }
 
 function textoActualizado(iso: string, ahora: Date): string {

@@ -99,7 +99,6 @@ export const actualizarSucursalSchema = z.strictObject({
   ciudad: textoOpcionalSchema(80),
   telefono: telefonoSucursalSchema,
   municipio: textoOpcionalSchema(80),
-  imagenId: idSchema.nullable(),
   toleranciaArqueo: z
     .number()
     .min(0, 'No puede ser negativa')
@@ -114,13 +113,22 @@ export type ActualizarSucursal = z.infer<typeof actualizarSucursalSchema>;
 export interface SucursalDetalle extends ActualizarSucursal {
   id: string;
   zonaHoraria: string;
-  /** Ruta pública de la foto actual */
-  imagen: string | null;
-  imagenUrl: string | null;
 }
 
-export interface FotoDisponible {
-  id: string;
-  ruta: string;
-  nombre: string | null;
+/**
+ * Logo y nombre comercial del negocio (la organización, no una sucursal).
+ * Se cambian desde el lobby; el ingreso, el lobby y el menú lateral los muestran.
+ */
+export const marcaNegocioSchema = z.strictObject({
+  nombreComercial: nombreCosaSchema.pipe(z.string().min(2, 'Mínimo 2 caracteres').max(120, 'Máximo 120 caracteres')),
+  /** Imagen subida de la organización; nulo vuelve al logo por defecto */
+  logoId: idSchema.nullable(),
+});
+
+export type GuardarMarcaNegocio = z.infer<typeof marcaNegocioSchema>;
+
+/** GET /organizacion/marca */
+export interface MarcaNegocio extends GuardarMarcaNegocio {
+  /** URL para mostrar el logo (`/api/v1/archivos/:id`), o nulo si usa el de por defecto */
+  logoUrl: string | null;
 }

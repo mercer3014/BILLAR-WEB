@@ -46,15 +46,15 @@ export function PantallaInventario() {
 
   if (!puedeEntrar) {
     return (
-      <div className="flex min-w-0 flex-1 flex-col px-4 py-16 text-center lg:px-6">
+      <div className="flex min-w-0 flex-1 flex-col px-3 py-12 text-center sm:px-4">
         <p className="text-[var(--sec)]">No tienes permiso para gestionar el inventario en esta sucursal.</p>
       </div>
     );
   }
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-4 px-4 py-4 lg:px-6 lg:py-[18px]">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="flex min-w-0 flex-1 flex-col gap-3 p-3 sm:p-4">
+      <div className="flex flex-wrap items-end justify-between gap-2">
         <p className="text-sm text-[var(--sec)]">Existencias, alertas de mínimo, ajustes, conteo y kardex.</p>
         {alertas.data && alertas.data.length > 0 ? (
           <p className="text-sm font-semibold text-[var(--ocupada)]" role="status">
@@ -64,14 +64,14 @@ export function PantallaInventario() {
       </div>
 
       {fichas.error ? (
-        <div className="flex flex-col items-center gap-4 py-16 text-center" role="alert">
+        <div className="flex flex-col items-center gap-3 py-12 text-center" role="alert">
           <p className="text-[var(--sec)]">{fichas.error.message}</p>
           <Boton variante="primario" onClick={() => void fichas.refetch()}>
             Reintentar
           </Boton>
         </div>
       ) : !fichas.data ? (
-        <div className="h-64 bg-[var(--ele)]" aria-busy="true" aria-label="Cargando inventario" />
+        <div className="h-64 rounded-md bg-[var(--ele)]" aria-busy="true" aria-label="Cargando inventario" />
       ) : (
         <>
           <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
@@ -101,10 +101,10 @@ export function PantallaInventario() {
             </div>
           </div>
 
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-3">
             {alertas.error ? <p className="text-sm text-[var(--ocupada)]">{alertas.error.message}</p> : null}
             {alertas.data && alertas.data.length > 0 ? (
-              <ul className="flex flex-col gap-2 border border-[var(--ocupada)] p-3">
+              <ul className="flex flex-col gap-1.5 rounded-md border border-[var(--ocupada)] p-3">
                 {alertas.data.map((a) => (
                   <li key={a.id} className="min-w-0 break-words text-sm">
                     <span className="font-semibold text-[var(--ocupada)]">{a.nombre}</span>
@@ -120,7 +120,7 @@ export function PantallaInventario() {
             )}
 
             {conStock.length === 0 ? (
-              <p className="py-12 text-center text-sm text-[var(--sec)]">No hay productos con control de stock.</p>
+              <p className="py-10 text-center text-sm text-[var(--sec)]">No hay productos con control de stock.</p>
             ) : (
               <>
               <ul className="flex flex-col gap-2 md:hidden">
@@ -128,7 +128,7 @@ export function PantallaInventario() {
                   <li
                     key={p.id}
                     className={[
-                      'flex min-w-0 flex-col gap-2 border border-[var(--lin)] p-3',
+                      'flex min-w-0 flex-col gap-2 rounded-md border border-[var(--lin)] p-3',
                       idsAlerta.has(p.id) ? 'bg-[var(--sup)]' : '',
                     ].join(' ')}
                   >
@@ -182,15 +182,15 @@ export function PantallaInventario() {
                   </li>
                 ))}
               </ul>
-              <div className="hidden overflow-x-auto border border-[var(--lin)] md:block">
+              <div className="hidden overflow-x-auto rounded-md border border-[var(--lin)] md:block">
                 <table className="w-full min-w-[40rem] text-left text-sm">
                   <thead className="bg-[var(--ele)] text-[var(--sec)]">
                     <tr>
-                      <th className="px-3 py-3 font-semibold">Producto</th>
-                      <th className="px-3 py-3 font-semibold">Stock</th>
-                      <th className="px-3 py-3 font-semibold">Mínimo</th>
-                      <th className="px-3 py-3 font-semibold">Costo</th>
-                      <th className="px-3 py-3 font-semibold">Acciones</th>
+                      <th className="px-3 py-2 font-semibold">Producto</th>
+                      <th className="px-3 py-2 font-semibold">Stock</th>
+                      <th className="px-3 py-2 font-semibold">Mínimo</th>
+                      <th className="px-3 py-2 font-semibold">Costo</th>
+                      <th className="px-3 py-2 font-semibold">Acciones</th>
                     </tr>
                   </thead>
                   <tbody>

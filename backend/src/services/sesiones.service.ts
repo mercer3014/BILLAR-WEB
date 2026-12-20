@@ -10,6 +10,8 @@ export const COOKIE_DISPOSITIVO = 'taco_dispositivo';
 
 const MINUTOS_SESION_POR_DEFECTO = 720;
 const INTERVALO_ACTUALIZACION_ACTIVIDAD_MS = 60_000;
+const TTL_CACHE_SESION_MS = process.env.VITEST ? 0 : 15_000;
+const MAX_ENTRADAS_CACHE_SESION = 500;
 
 /** Calcula el SHA-256 hexadecimal de un token (nunca se guarda en claro en la base). */
 export function hashTokenSha256(token: string): string {
@@ -63,6 +65,7 @@ export interface OpcionesValidarSesion {
 @Injectable()
 export class SesionesService {
   private readonly oyentesRevocacion: Array<(sesionId: string) => void> = [];
+  private readonly cachePorHash = new Map<string, { sesion: SesionConRelaciones; expiraCacheMs: number }>();
 
   constructor(
     private readonly sesiones: SesionesModel,
@@ -134,7 +137,22 @@ export class SesionesService {
     if (!token) return null;
 
     const hashToken = hashTokenSha256(token);
-    const sesion = await this.sesiones.buscarPorHashToken(hashToken);
+    const ahoraMs = ahora.getTime();
+    let sesion: SesionConRelaciones | null = null;
+    if (renovar && TTL_CACHE_SESION_MS > 0) {
+      const cacheada = this.cachePorHash.get(hashToken);
+      if (cacheada && cacheada.expiraCacheMs > ahoraMs) {
+        sesion = cacheada.sesion;
+      } else if (cacheada) {
+        this.cachePorHash.delete(hashToken);
+      }
+    }
+    if (!sesion) {
+      sesion = await this.sesiones.buscarPorHashToken(hashToken);
+      if (sesion && TTL_CACHE_SESION_MS > 0) {
+        this.guardarEnCache(hashToken, sesion, ahoraMs);
+      }
+    }
     if (!sesion) return null;
 
     if (!this.esSesionVigente(sesion, ahora)) return null;
@@ -158,6 +176,9 @@ export class SesionesService {
       expiraEn = new Date(ahora.getTime() + minutosSesion * 60_000);
       await this.sesiones.actualizarActividad(sesion.id, ahora, expiraEn);
       renovada = true;
+      if (TTL_CACHE_SESION_MS > 0) {
+        this.guardarEnCache(hashToken, { ...sesion, ultima_actividad_en: ahora, expira_en: expiraEn }, ahoraMs);
+      }
     }
 
     const permisos = this.construirMapaPermisos(asignacionSucursal);
@@ -185,7 +206,18 @@ export class SesionesService {
 
   async revocar(sesionId: string, ahora: Date = new Date()): Promise<void> {
     await this.sesiones.revocar(sesionId, ahora);
+    for (const [hash, entrada] of this.cachePorHash.entries()) {
+      if (entrada.sesion.id === sesionId) this.cachePorHash.delete(hash);
+    }
     for (const oyente of this.oyentesRevocacion) oyente(sesionId);
+  }
+
+  private guardarEnCache(hashToken: string, sesion: SesionConRelaciones, ahoraMs: number): void {
+    if (this.cachePorHash.size >= MAX_ENTRADAS_CACHE_SESION) {
+      const primeraClave = this.cachePorHash.keys().next().value;
+      if (primeraClave !== undefined) this.cachePorHash.delete(primeraClave);
+    }
+    this.cachePorHash.set(hashToken, { sesion, expiraCacheMs: ahoraMs + TTL_CACHE_SESION_MS });
   }
 
   /** Avisa cada vez que se revoca una sesión (el tiempo real corta sus sockets). */

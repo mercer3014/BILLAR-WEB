@@ -1,3 +1,5 @@
+import type { OpcionesImpresionTicket } from './ticket.schema.js';
+
 /** Ticket de cobro (nota de venta). No es un documento fiscal. */
 
 export type AnchoTicket = 58 | 80;
@@ -41,6 +43,8 @@ export interface ContenidoTicket {
   numeroTicket: number;
   numeroCuenta: number;
   mesa: string | null;
+  /** Cliente de la cuenta. Los tickets guardados antes de este campo no lo traen. */
+  cliente?: string | null;
   cajero: string;
   /** Instante del cobro (ISO); se muestra en la hora de la sucursal */
   fecha: string;
@@ -61,6 +65,8 @@ export interface TicketCobro {
   vecesImpreso: number;
   /** Según la impresora configurada hoy en la sucursal */
   anchoPapel: AnchoTicket;
+  /** Qué mostrar al imprimir, según la configuración vigente de la sucursal */
+  opciones: OpcionesImpresionTicket;
   contenido: ContenidoTicket;
 }
 

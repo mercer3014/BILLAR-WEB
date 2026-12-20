@@ -3,7 +3,10 @@ import { HttpStatus, Injectable } from '@nestjs/common';
 import {
   EVENTOS_CAJA,
   EVENTOS_SALON,
+  estadoDiferencia,
   fechaOperativa,
+  PARAMETRO_TOLERANCIA_ARQUEO,
+  TOLERANCIA_ARQUEO_POR_DEFECTO,
   limiteMovimientoCaja,
   tienePermiso,
   TIPOS_MOVIMIENTO_POR_CLASE,
@@ -14,10 +17,12 @@ import {
   type CrearMovimientoCaja,
   type DenominacionCaja,
   type EfectivoCaja,
+  type EstadoDiferencia,
   type LineaConteo,
   type MotivoCaja,
   type MovimientoCajaDetalle,
   type PagoPendienteTurno,
+  type ReporteCaja,
   type ResumenTurnoCaja,
   type TurnoActualRespuesta,
   type VentaMetodo,
@@ -35,6 +40,7 @@ import {
   type PagoTurnoFila,
   type SucursalCajaFila,
   type TurnoCajaFila,
+  type TurnoCerradoFila,
 } from '../models/caja.model.js';
 import type { ContextoSolicitud } from '../types/contexto-solicitud.js';
 import { BitacoraService } from './bitacora.service.js';
@@ -48,6 +54,35 @@ export interface EfectivoCalculado {
   sangrias: Prisma.Decimal;
   esperado: Prisma.Decimal;
 }
+
+/** Un turno cerrado en el historial de cajas. Los montos viajan solo con `caja.ver_esperado`. */
+export interface TurnoCerradoCaja {
+  turnoId: string;
+  numero: number;
+  caja: string;
+  cajero: string;
+  cerradoPor: string | null;
+  fechaOperativa: string;
+  abiertoEn: string;
+  cerradoEn: string | null;
+  estado: 'CERRADO' | 'CERRADO_CON_DIFERENCIA';
+  fondoInicial: number;
+  /** `null` si el turno se cerró sin conteo (no debería pasar) */
+  esperado: number | null;
+  contado: number | null;
+  diferencia: number | null;
+  estadoDiferencia: EstadoDiferencia | null;
+  dentroTolerancia: boolean | null;
+}
+
+export interface PaginaHistorialCaja {
+  turnos: TurnoCerradoCaja[];
+  /** Id para pedir la página siguiente; `null` si no hay más */
+  siguiente: string | null;
+}
+
+/** Turnos por página en el historial de cajas */
+export const TURNOS_POR_PAGINA = 20;
 
 /**
  * CAPA SERVICE: turno de caja (estado, apertura y movimientos de efectivo).
@@ -90,6 +125,86 @@ export class CajaService {
         return [{ id: m.id, nombre: m.nombre, clase, montoRequiereAutorizacion: tope == null ? null : Number(tope) }];
       }),
     );
+  }
+
+  /** Historial de turnos cerrados de la sucursal, del más reciente al más antiguo. Solo lectura. */
+  async historial(ctx: ContextoSolicitud, despuesDe?: string): Promise<PaginaHistorialCaja> {
+    // Uno de más para saber si hay otra página
+    const filas = await this.caja.turnosCerrados(ctx.sucursalId, TURNOS_POR_PAGINA + 1, despuesDe);
+    const pagina = filas.slice(0, TURNOS_POR_PAGINA);
+    return {
+      turnos: pagina.map(aTurnoCerrado),
+      siguiente: filas.length > TURNOS_POR_PAGINA ? (pagina.at(-1)?.id ?? null) : null,
+    };
+  }
+
+  /**
+   * Vuelve a armar el reporte Z de un turno cerrado (para verlo o reimprimirlo desde el historial).
+   * Lee lo guardado: no cambia nada.
+   */
+  reporteDeTurno(ctx: ContextoSolicitud, turnoId: string, ahora: Date = new Date()): Promise<ReporteCaja> {
+    return this.caja.transaccion(ctx.sucursalId, async (op) => {
+      const turno = await op.leerTurno(turnoId);
+      if (!turno) throw new NoEncontrado('El turno');
+      if (turno.estado === 'ABIERTO' || turno.estado === 'EN_ARQUEO') {
+        throw new ErrorNegocio(
+          'TURNO_ABIERTO',
+          'Este turno sigue abierto: usa «Ver resumen del turno».',
+          HttpStatus.CONFLICT,
+        );
+      }
+      const pagos = await op.pagosDelTurno(turno.id);
+      const movimientos = await op.movimientosDelTurno(turno.id, turno.caja_id);
+      const arqueo = await op.arqueoDeCierre(turno.id);
+      const fondoSiguiente = turno.fondo_siguiente ?? new Prisma.Decimal(0);
+      const cerradoPor = turno.cerrado_por_id ? await op.nombreUsuario(turno.cerrado_por_id) : '';
+      return {
+        tipo: 'Z',
+        negocio: turno.sucursal.configuracion_ticket?.nombre_negocio ?? turno.sucursal.nombre,
+        sucursal: turno.sucursal.nombre,
+        caja: turno.caja.nombre,
+        turno: {
+          numero: turno.numero,
+          cajero: nombreDe(turno.cajero),
+          fechaOperativa: turno.jornada.fecha_operativa.toISOString().slice(0, 10),
+          abiertoEn: turno.abierto_en.toISOString(),
+          cerradoEn: turno.cerrado_en?.toISOString() ?? null,
+        },
+        emitidoEn: ahora.toISOString(),
+        emitidoPor: await op.nombreUsuario(ctx.usuarioId),
+        cantidadCobros: contarCobros(pagos),
+        ventas: agruparVentas(pagos),
+        totalConfirmado: Number(sumarMontos(pagos.filter((p) => p.estado === 'CONFIRMADO'))),
+        totalPendiente: Number(sumarMontos(pagos.filter((p) => p.estado === 'PENDIENTE'))),
+        pendientes: pagosPendientes(pagos),
+        movimientos: movimientos.map(aMovimiento),
+        efectivo: aEfectivo(calcularEfectivo(turno.fondo_inicial, pagos, movimientos)),
+        cuentasAbiertas: (await op.cuentasAbiertasDelTurno(turno.id)).length,
+        mermasCosto: Number((await op.costoMermasDelTurno(turno.id)).toDecimalPlaces(2)),
+        cierre: arqueo
+          ? {
+              contado: Number(arqueo.efectivo_contado),
+              diferencia: Number(arqueo.diferencia),
+              estado: estadoDiferencia(Number(arqueo.diferencia)),
+              dentroTolerancia: arqueo.dentro_tolerancia,
+              tolerancia: Number(await toleranciaActual(op)),
+              fondoSiguiente: Number(fondoSiguiente),
+              aRetirar: Number(arqueo.efectivo_contado.minus(fondoSiguiente)),
+              conteo: (await op.conteoDeArqueo(arqueo.id)).map((l) => ({
+                etiqueta: l.denominacion.etiqueta,
+                valor: Number(l.denominacion.valor),
+                cantidad: l.cantidad,
+                subtotal: Number(l.subtotal),
+              })),
+              conteosRealizados: arqueo.version,
+              cerradoPor,
+              aprobadoPor: arqueo.aprobado_por ? nombreDe(arqueo.aprobado_por) : null,
+              comentario: arqueo.comentario,
+              huella: arqueo.hash_reporte ?? '',
+            }
+          : null,
+      };
+    });
   }
 
   /** Abre el turno con el fondo contado. Crea la jornada del día si todavía no existe. */
@@ -412,6 +527,34 @@ export function aMovimiento(m: MovimientoFila): MovimientoCajaDetalle {
     fecha: m.fecha.toISOString(),
     anulado: m.estado === 'ANULADO',
   };
+}
+
+export function aTurnoCerrado(t: TurnoCerradoFila): TurnoCerradoCaja {
+  const arqueo = t.arqueos[0];
+  return {
+    turnoId: t.id,
+    numero: t.numero,
+    caja: t.caja.nombre,
+    cajero: nombreDe(t.cajero),
+    cerradoPor: t.cerrado_por ? nombreDe(t.cerrado_por) : null,
+    fechaOperativa: t.jornada.fecha_operativa.toISOString().slice(0, 10),
+    abiertoEn: t.abierto_en.toISOString(),
+    cerradoEn: t.cerrado_en?.toISOString() ?? null,
+    estado: t.estado === 'CERRADO_CON_DIFERENCIA' ? 'CERRADO_CON_DIFERENCIA' : 'CERRADO',
+    fondoInicial: Number(t.fondo_inicial),
+    esperado: arqueo ? Number(arqueo.efectivo_esperado) : null,
+    contado: arqueo ? Number(arqueo.efectivo_contado) : null,
+    diferencia: arqueo ? Number(arqueo.diferencia) : null,
+    estadoDiferencia: arqueo ? estadoDiferencia(Number(arqueo.diferencia)) : null,
+    dentroTolerancia: arqueo ? arqueo.dentro_tolerancia : null,
+  };
+}
+
+/** `parametro_sucursal.tolerancia_arqueo` en Bs, o el valor por defecto (igual que al cerrar). */
+async function toleranciaActual(op: OperacionesCaja): Promise<Prisma.Decimal> {
+  const valor = await op.parametro(PARAMETRO_TOLERANCIA_ARQUEO);
+  const numero = typeof valor === 'number' || (typeof valor === 'string' && valor.trim()) ? Number(valor) : NaN;
+  return new Prisma.Decimal(Number.isFinite(numero) && numero >= 0 ? numero : TOLERANCIA_ARQUEO_POR_DEFECTO);
 }
 
 /** Estado del turno. Lo esperado solo viaja con `caja.ver_esperado` (arqueo ciego). */

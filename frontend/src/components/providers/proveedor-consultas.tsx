@@ -9,7 +9,8 @@ export function ProveedorConsultas({ children }: { children: ReactNode }) {
       new QueryClient({
         defaultOptions: {
           queries: {
-            staleTime: 20_000,
+            staleTime: 30_000,
+            refetchOnWindowFocus: false,
             retry: (intentos, error) => {
               if (error && typeof error === 'object' && 'status' in error) {
                 const status = (error as { status: number }).status;

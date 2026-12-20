@@ -5,13 +5,13 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Boton } from '@/components/ui/boton';
-import { Insignia } from '@/components/ui/insignia';
 import { CampoClave, CampoCorreo } from '@/components/ui/campos';
 import { avisar } from '@/components/ui/dialogo';
 import { InterruptorTema } from '@/components/theme/interruptor-tema';
 import { ingresar } from '@/services/auth.service';
 import { ErrorApiCliente } from '@/services/api';
 import { textoPoliticaBloqueo } from '@/utils/texto-bloqueo';
+import { MarcaElJunte, NombreNegocio } from '@/components/ui/marca-el-junte';
 
 export function PantallaIngreso() {
   const router = useRouter();
@@ -53,16 +53,16 @@ export function PantallaIngreso() {
         className="-z-20 object-cover object-[50%_55%]"
       />
       <div
-        className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_center,rgba(5,9,14,0.25)_0%,rgba(5,9,14,0.7)_100%)]"
+        className="pointer-events-none absolute inset-0 -z-10 bg-[rgba(5,9,14,0.58)]"
         aria-hidden
       />
 
-      <header className="flex items-center justify-between gap-4 px-5 py-4 sm:px-10 sm:py-6">
+      <header className="flex items-center justify-between gap-3 px-4 py-3 sm:px-8 sm:py-5">
         <div className="flex items-center gap-3">
-          <Insignia numero="8" color="#0b0b0b" tamano="lg" />
+          <MarcaElJunte tamano="lg" sinSesion />
           <div className="flex flex-col leading-none">
-            <span className="text-lg font-extrabold tracking-wide">TACO</span>
-            <span className="mt-1 text-sm text-white/75">Billar El Junte</span>
+            <span className="text-lg font-extrabold tracking-[0.18em]">TACO</span>
+            <NombreNegocio sinSesion className="mt-1 text-sm text-white/75" />
           </div>
         </div>
         <span className="rounded-full bg-[var(--sup)] shadow-[0_4px_16px_rgba(0,0,0,0.35)]">
@@ -70,11 +70,11 @@ export function PantallaIngreso() {
         </span>
       </header>
 
-      <div className="flex w-full flex-1 items-center justify-center px-5 pb-10 sm:px-10">
-        <main className="w-full sm:max-w-[440px]">
-          <div className="flex flex-col gap-6 rounded-[var(--radio-dialogo)] border border-white/20 bg-[color-mix(in_srgb,var(--sup)_70%,transparent)] p-6 text-[var(--txt)] shadow-[0_24px_64px_rgba(0,0,0,0.45)] backdrop-blur-xl backdrop-saturate-150 sm:p-8">
-            <header className="flex flex-col gap-1.5">
-              <h1 className="titulo-lg">Bienvenido</h1>
+      <div className="flex w-full flex-1 items-center justify-center px-4 pb-8 sm:px-8">
+        <main className="w-full max-w-sm">
+          <div className="flex flex-col gap-4 rounded-lg border border-white/15 bg-[color-mix(in_srgb,var(--sup)_70%,transparent)] p-6 text-[var(--txt)] shadow-[0_24px_64px_rgba(0,0,0,0.45)] backdrop-blur-xl backdrop-saturate-150 ">
+            <header className="flex flex-col gap-1">
+              <h1 className="text-lg font-semibold">Bienvenido</h1>
               <p className="text-sm text-[var(--sec)]">Ingresa con tu correo y contraseña.</p>
             </header>
 
@@ -111,7 +111,7 @@ function FormularioCorreo({
   return (
     // Formulario real: Enter envía, y los gestores de contraseñas lo reconocen
     <form
-      className="flex flex-col gap-5"
+      className="flex flex-col gap-4"
       noValidate
       aria-label="Iniciar sesión con correo"
       onSubmit={(e) => {
@@ -128,7 +128,7 @@ function FormularioCorreo({
         disabled={enviando}
       />
       <CampoClave etiqueta="Contraseña" valor={clave} onCambio={onClave} conIcono disabled={enviando} />
-      <Boton type="submit" variante="primario" altoExtra className="mt-1 w-full" disabled={enviando} aria-busy={enviando}>
+      <Boton type="submit" variante="primario" className="mt-1 w-full" disabled={enviando} aria-busy={enviando}>
         {enviando ? 'Verificando…' : 'Iniciar sesión'}
       </Boton>
       <p className="text-center text-xs leading-snug text-[var(--sec)]">{textoPoliticaBloqueo()}</p>

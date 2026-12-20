@@ -257,7 +257,7 @@ export function DialogoReserva({
       <form id={ID_FORMULARIO} noValidate onSubmit={(e) => void enviar(e)} className="flex flex-col gap-2.5">
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
           <div className={`flex flex-col gap-0.5 ${puedeVerClientes ? 'sm:col-span-5' : 'sm:col-span-12'}`}>
-            <label htmlFor={idMesa} className="etiqueta texto-secundario text-[10px] leading-tight">
+            <label htmlFor={idMesa} className="etiqueta-campo">
               Mesa
             </label>
             <select
@@ -286,7 +286,7 @@ export function DialogoReserva({
 
           {puedeVerClientes ? (
             <div className="flex flex-col gap-0.5 sm:col-span-7">
-              <label htmlFor={idCliente} className="etiqueta texto-secundario text-[10px] leading-tight">
+              <label htmlFor={idCliente} className="etiqueta-campo">
                 Cliente registrado (opcional)
               </label>
               <select
@@ -340,7 +340,7 @@ export function DialogoReserva({
 
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
           <div className="flex flex-col gap-0.5 sm:col-span-3">
-            <label htmlFor={idFecha} className="etiqueta texto-secundario text-[10px] leading-tight">
+            <label htmlFor={idFecha} className="etiqueta-campo">
               Fecha
             </label>
             <input
@@ -363,7 +363,7 @@ export function DialogoReserva({
           </div>
 
           <div className="flex flex-col gap-0.5 sm:col-span-2">
-            <label htmlFor={idHoraInicio} className="etiqueta texto-secundario text-[10px] leading-tight">
+            <label htmlFor={idHoraInicio} className="etiqueta-campo">
               Inicio
             </label>
             <input
@@ -387,7 +387,7 @@ export function DialogoReserva({
           </div>
 
           <div className="flex flex-col gap-0.5 sm:col-span-2">
-            <label htmlFor={idHoraFin} className="etiqueta texto-secundario text-[10px] leading-tight">
+            <label htmlFor={idHoraFin} className="etiqueta-campo">
               Fin
             </label>
             <input
@@ -411,8 +411,8 @@ export function DialogoReserva({
           </div>
 
           <div className="flex flex-col gap-0.5 sm:col-span-5">
-            <span className="etiqueta texto-secundario text-[10px] leading-tight">Estado inicial</span>
-            <div className="grid grid-cols-2 border border-[var(--linf)] bg-[var(--bg)]" role="group" aria-label="Estado de reserva">
+            <span className="etiqueta-campo">Estado inicial</span>
+            <div className="grid grid-cols-2 overflow-hidden rounded-sm border border-[var(--linf)] bg-[var(--bg)]" role="group" aria-label="Estado de reserva">
               {(
                 [
                   ['PENDIENTE', 'Pendiente'],
@@ -428,7 +428,7 @@ export function DialogoReserva({
                     disabled={enviando}
                     onClick={() => setEstado(valor)}
                     className={[
-                      'min-h-[40px] border-l border-[var(--linf)] px-2 text-xs font-semibold first:border-l-0 [@media(pointer:coarse)]:min-h-[44px]',
+                      'min-h-[var(--control-h)] border-l border-[var(--linf)] px-2 text-xs font-semibold first:border-l-0 ',
                       activo ? 'bg-[var(--txt)] text-[var(--bg)]' : 'text-[var(--txt)]',
                     ].join(' ')}
                   >
@@ -456,8 +456,8 @@ export function DialogoReserva({
         />
 
         {!esEdicion ? (
-          <div className="flex flex-col gap-2 border border-[var(--lin)] bg-[var(--ele)] px-3 py-2">
-            <label className="flex min-h-[36px] cursor-pointer items-center gap-2 text-xs font-semibold [@media(pointer:coarse)]:min-h-[44px]">
+          <div className="flex flex-col gap-2 rounded-md border border-[var(--lin)] bg-[var(--ele)] px-3 py-2">
+            <label className="flex min-h-[36px] cursor-pointer items-center gap-2 text-xs font-semibold ">
               <input
                 type="checkbox"
                 checked={conSena}
@@ -482,7 +482,7 @@ export function DialogoReserva({
                     disabled={enviando}
                   />
                   <div className="flex flex-col gap-0.5">
-                    <label htmlFor={idMetodoSena} className="etiqueta texto-secundario text-[10px] leading-tight">
+                    <label htmlFor={idMetodoSena} className="etiqueta-campo">
                       Método
                     </label>
                     <select

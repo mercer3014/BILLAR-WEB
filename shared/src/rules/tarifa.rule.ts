@@ -127,24 +127,54 @@ function formatoDeZona(zonaHoraria: string): Intl.DateTimeFormat {
 }
 
 /** Devuelve un conversor de instantes a día y hora de la zona indicada */
+// Consultar Intl por cada minuto jugado era el mayor costo del salón (una partida de 10 h = 600 consultas
+// por mesa y por segundo). El desfase de la zona solo cambia en cortes de horario de verano, que caen en
+// múltiplos de 15 min: se consulta una vez por cuarto de hora y se reutiliza (también entre llamadas).
+const MS_CUARTO_HORA = 900_000;
+const MAX_CUARTOS_EN_CACHE = 20_000;
+const desfasesPorZona = new Map<string, Map<number, number>>();
+
 function crearRelojLocal(zonaHoraria: string): (instante: number) => HoraLocal {
   const formato = formatoDeZona(zonaHoraria);
+  let desfases = desfasesPorZona.get(zonaHoraria);
+  if (!desfases) {
+    desfases = new Map();
+    desfasesPorZona.set(zonaHoraria, desfases);
+  }
+  if (desfases.size > MAX_CUARTOS_EN_CACHE) desfases.clear();
+  const cache = desfases;
 
   return (instante) => {
-    const partes = formato.formatToParts(instante);
-    const valor = (tipo: Intl.DateTimeFormatPartTypes) => Number(partes.find((p) => p.type === tipo)?.value);
-    const dia = new Date(Date.UTC(valor('year'), valor('month') - 1, valor('day'))).getUTCDay();
+    const cuarto = Math.floor(instante / MS_CUARTO_HORA);
+    let desfase = cache.get(cuarto);
+    if (desfase === undefined) {
+      const inicioCuarto = cuarto * MS_CUARTO_HORA;
+      const partes = formato.formatToParts(inicioCuarto);
+      const valor = (tipo: Intl.DateTimeFormatPartTypes) => Number(partes.find((p) => p.type === tipo)?.value);
+      desfase =
+        Date.UTC(valor('year'), valor('month') - 1, valor('day'), valor('hour'), valor('minute')) - inicioCuarto;
+      cache.set(cuarto, desfase);
+    }
+    const local = new Date(instante + desfase);
+    const dia = local.getUTCDay();
     return {
       diaSemana: dia === 0 ? 7 : dia,
-      minutoDelDia: valor('hour') * 60 + valor('minute'),
+      minutoDelDia: local.getUTCHours() * 60 + local.getUTCMinutes(),
     };
   };
 }
 
 /** "HH:mm" → minutos desde medianoche */
+const minutosDeHora = new Map<string, number>();
+
 function aMinutoDelDia(hora: string): number {
-  const [horas = 0, minutos = 0] = hora.split(':').map(Number);
-  return horas * 60 + minutos;
+  let minutosDelDia = minutosDeHora.get(hora);
+  if (minutosDelDia === undefined) {
+    const [horas = 0, minutos = 0] = hora.split(':').map(Number);
+    minutosDelDia = horas * 60 + minutos;
+    minutosDeHora.set(hora, minutosDelDia);
+  }
+  return minutosDelDia;
 }
 
 /**
@@ -230,7 +260,10 @@ export function calcularCobroTiempo(e: EntradaCalculoTiempo): ResultadoCalculoTi
       : null;
 
   const reloj = crearRelojLocal(tarifa.zonaHoraria);
-  const franjaEn = (instante: number) => indiceFranja(tarifa.franjas, reloj(instante));
+  // Con una sola franja (o ninguna) el reloj no influye: se evita consultar la hora de cada minuto
+  const franjaUnica = tarifa.franjas.length <= 1 ? (tarifa.franjas.length === 0 ? -1 : 0) : null;
+  const franjaEn = (instante: number) =>
+    franjaUnica !== null ? franjaUnica : indiceFranja(tarifa.franjas, reloj(instante));
   const franjaDelInicio = franjaEn(inicio);
 
   // La franja de cada minuto se calcula una sola vez (la búsqueda del próximo cambio la reutiliza)
@@ -274,6 +307,64 @@ export function calcularCobroTiempo(e: EntradaCalculoTiempo): ResultadoCalculoTi
     return { minutosCobrados: hasta, centavos: redondearTotal(total, tarifa.redondeo), minutosPorFranja };
   };
 
+  // Sumas acumuladas de minutos por franja: valorar "jugados + k" cuesta O(franjas) y no O(minutos)
+  const ranuras = tarifa.franjas.length + 1; // la ranura 0 es "sin franja" (-1)
+  const acumulado: number[][] = Array.from({ length: ranuras }, () => [0]);
+  const asegurarAcumulado = (hastaMinuto: number) => {
+    for (let i = (acumulado[0]?.length ?? 1) - 1; i < hastaMinuto; i++) {
+      const ranura = franjaDelMinuto(i) + 1;
+      for (let s = 0; s < ranuras; s++) {
+        const fila = acumulado[s] as number[];
+        fila.push((fila[i] ?? 0) + (s === ranura ? 1 : 0));
+      }
+    }
+  };
+
+  /** Mismo resultado que `evaluar(jugados).centavos`, sin recorrer minuto a minuto */
+  const centavosRapido = (jugados: number): number => {
+    const m = Math.max(jugados, contratados);
+    let desde = 0;
+    let hasta: number;
+    if (paquete) {
+      desde = paquete.minutos;
+      hasta = desde + redondearABloques(Math.max(0, m - paquete.minutos), tarifa);
+    } else {
+      hasta =
+        m <= tarifa.minutosMinimo
+          ? tarifa.minutosMinimo
+          : Math.max(tarifa.minutosMinimo, redondearABloques(m, tarifa));
+    }
+
+    const minutosPorRanura = new Array<number>(ranuras).fill(0);
+    if (hasta > desde) {
+      if (tarifa.cruceFranja === 'PRECIO_INICIO') {
+        minutosPorRanura[franjaDelInicio + 1] = hasta - desde;
+      } else {
+        const ultimoJugado = Math.max(0, jugados - 1);
+        const limite = Math.min(hasta, ultimoJugado + 1);
+        if (limite > desde) {
+          asegurarAcumulado(limite);
+          for (let s = 0; s < ranuras; s++) {
+            const fila = acumulado[s] as number[];
+            minutosPorRanura[s] = (fila[limite] ?? 0) - (fila[desde] ?? 0);
+          }
+        }
+        // Los minutos cobrados de mas toman la franja del ultimo minuto jugado
+        const restantes = hasta - Math.max(desde, ultimoJugado + 1);
+        if (restantes > 0) {
+          const ranura = franjaDelMinuto(ultimoJugado) + 1;
+          minutosPorRanura[ranura] = (minutosPorRanura[ranura] ?? 0) + restantes;
+        }
+      }
+    }
+
+    let total = paquete ? paquete.centavos * 60 : 0;
+    for (let s = 0; s < ranuras; s++) {
+      total += (minutosPorRanura[s] ?? 0) * aCentavos(tarifa.franjas[s - 1]?.precioHora ?? 0);
+    }
+    return redondearTotal(total, tarifa.redondeo);
+  };
+
   const actual = evaluar(minutosJugados);
 
   // El detalle va sin el redondeo final, así que su suma puede ser menor que `monto`
@@ -302,7 +393,7 @@ export function calcularCobroTiempo(e: EntradaCalculoTiempo): ResultadoCalculoTi
   // minuto al mismo precio es el 80 (faltan 9) y al completarse el 81 ya se cobra el siguiente.
   let proximoCambio: ResultadoCalculoTiempo['proximoCambio'] = null;
   for (let k = 1; k <= MAX_MINUTOS_PROXIMO_CAMBIO; k++) {
-    const siguiente = evaluar(minutosJugados + k).centavos;
+    const siguiente = centavosRapido(minutosJugados + k);
     if (siguiente !== actual.centavos) {
       proximoCambio = { minutosFaltantes: k - 1, montoSiguiente: siguiente / 100 };
       break;

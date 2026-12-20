@@ -111,7 +111,7 @@ export function DialogoCategoria({ categorias, onCerrar }: Props) {
             variante="primario"
             type="submit"
             form={ID_FORMULARIO}
-            className="!min-h-[40px] !px-3.5 [@media(pointer:coarse)]:!min-h-[44px]"
+            className="!min-h-[var(--control-h)] !px-3.5 [@media(pointer:coarse)]:!min-h-[var(--control-h)]"
             disabled={enviando}
           >
             {editando ? 'Guardar' : 'Agregar'}
@@ -119,7 +119,7 @@ export function DialogoCategoria({ categorias, onCerrar }: Props) {
           {editando ? (
             <Boton
               variante="fantasma"
-              className="!min-h-[40px] !px-2.5 [@media(pointer:coarse)]:!min-h-[44px]"
+              className="!min-h-[var(--control-h)] !px-2.5 [@media(pointer:coarse)]:!min-h-[var(--control-h)]"
               onClick={limpiar}
             >
               Cancelar
@@ -130,7 +130,7 @@ export function DialogoCategoria({ categorias, onCerrar }: Props) {
       <ul className="grid max-h-[42dvh] grid-cols-1 gap-1.5 overflow-y-auto sm:grid-cols-2">
         {categorias.length === 0 ? <li className="text-sm text-[var(--sec)]">Todavía no hay categorías.</li> : null}
         {categorias.map((c) => (
-          <li key={c.id} className="flex min-w-0 flex-wrap items-center justify-between gap-2 border border-[var(--lin)] px-2.5 py-1.5 text-sm">
+          <li key={c.id} className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--lin)] px-2.5 py-1.5 text-sm">
             <span className="min-w-0 truncate">
               <strong className="font-semibold">{c.nombre}</strong>
               <span className="ml-1.5 text-xs text-[var(--sec)]">#{c.orden}</span>

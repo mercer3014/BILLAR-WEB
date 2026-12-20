@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import { Body, Controller, Get, Headers, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import {
   abrirTurnoSchema,
   arquearTurnoSchema,
@@ -64,6 +64,23 @@ export class CajaController {
   @Get('reporte-x')
   reporteX(@Contexto() ctx: ContextoSolicitud) {
     return this.arqueos.reporteX(ctx);
+  }
+
+  /** Historial de turnos cerrados (con esperado, contado y diferencia). Solo lectura. */
+  @Requiere('caja.ver_esperado')
+  @Get('historial')
+  historial(
+    @Contexto() ctx: ContextoSolicitud,
+    @Query('despues', new ParseUUIDPipe({ optional: true })) despues: string | undefined,
+  ) {
+    return this.caja.historial(ctx, despues);
+  }
+
+  /** Reporte Z de un turno ya cerrado, para verlo o reimprimirlo. Solo lectura. */
+  @Requiere('caja.ver_esperado')
+  @Get('turnos/:id/reporte')
+  reporteDeTurno(@Contexto() ctx: ContextoSolicitud, @Param('id', ParseUUIDPipe) id: string) {
+    return this.caja.reporteDeTurno(ctx, id);
   }
 
   @Requiere('caja.abrir_cerrar')

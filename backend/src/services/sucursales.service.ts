@@ -6,14 +6,15 @@ import {
   TOLERANCIA_ARQUEO_POR_DEFECTO,
   type ActualizarSucursal,
   type DatosSucursal,
-  type FotoDisponible,
+  type GuardarMarcaNegocio,
   type ListadoSucursales,
+  type MarcaNegocio,
   type SucursalDatos,
   type SucursalDetalle,
 } from '@taco/shared';
 import { ErrorNegocio, NoEncontrado } from '../errors/error-negocio.js';
 import { EventosGateway } from '../gateways/eventos.gateway.js';
-import { SucursalesModel, type AltaSucursal, type SucursalFila } from '../models/sucursales.model.js';
+import { SucursalesModel, type AltaSucursal, type MarcaFila, type SucursalFila } from '../models/sucursales.model.js';
 import type { ContextoSolicitud } from '../types/contexto-solicitud.js';
 import { urlImagenProducto } from '../utils/url-archivo.js';
 import { BitacoraService } from './bitacora.service.js';
@@ -26,7 +27,8 @@ const CAJA_MOSTRADOR_NOMBRE = 'Caja de mostrador';
 const CORRELATIVOS_NUEVA = ['CUENTA', 'TICKET', 'TURNO', 'COMPRA'] as const;
 
 /**
- * CAPA SERVICE: datos, foto y parámetros de la sucursal de la sesión. Solo el propietario.
+ * CAPA SERVICE: datos y parámetros de la sucursal de la sesión, y logo del negocio. Solo el propietario
+ * edita; el logo y el nombre comercial los lee cualquier usuario con sesión.
  * Para editar otra sucursal se cambia de sucursal: el cliente nunca envía su id.
  */
 @Injectable()
@@ -42,10 +44,31 @@ export class SucursalesService {
     return aDetalle(await this.leer(ctx));
   }
 
-  async fotos(ctx: ContextoSolicitud): Promise<FotoDisponible[]> {
+  /** Logo y nombre comercial: los muestran el lobby, el menú lateral y el ingreso. */
+  async obtenerMarca(ctx: ContextoSolicitud): Promise<MarcaNegocio> {
+    const fila = await this.sucursales.leerMarca(ctx.organizacionId);
+    if (!fila) throw new NoEncontrado('El negocio');
+    return aMarca(fila);
+  }
+
+  async guardarMarca(ctx: ContextoSolicitud, d: GuardarMarcaNegocio): Promise<MarcaNegocio> {
     exigirPropietario(ctx);
-    const filas = await this.sucursales.listarImagenes(ctx.organizacionId);
-    return filas.map((f) => ({ id: f.id, ruta: f.ruta, nombre: f.nombre_original }));
+    const antes = await this.obtenerMarca(ctx);
+    if (d.logoId && !(await this.sucursales.existeImagen(ctx.organizacionId, d.logoId))) {
+      throw new ErrorNegocio('REFERENCIA_INVALIDA', 'La imagen del logo no existe.', HttpStatus.UNPROCESSABLE_ENTITY);
+    }
+    await this.sucursales.guardarMarca(ctx.organizacionId, d.nombreComercial, d.logoId);
+    const despues = await this.obtenerMarca(ctx);
+    await this.bitacora.registrar(ctx, {
+      modulo: 'sucursales',
+      accion: 'actualizar',
+      entidad: 'organizacion',
+      entidad_id: ctx.organizacionId,
+      descripcion: `Logo y nombre del negocio: ${despues.nombreComercial}`,
+      datos_antes: { nombreComercial: antes.nombreComercial, logoId: antes.logoId },
+      datos_despues: { nombreComercial: despues.nombreComercial, logoId: despues.logoId },
+    });
+    return despues;
   }
 
   async actualizar(ctx: ContextoSolicitud, d: ActualizarSucursal): Promise<SucursalDetalle> {
@@ -54,9 +77,6 @@ export class SucursalesService {
 
     if (d.codigo !== antes.codigo && (await this.sucursales.existeCodigo(ctx.organizacionId, d.codigo, ctx.sucursalId))) {
       throw new ErrorNegocio('CODIGO_DUPLICADO', `Ya existe una sucursal con el código ${d.codigo}.`, HttpStatus.CONFLICT);
-    }
-    if (d.imagenId && !(await this.sucursales.existeImagen(ctx.organizacionId, d.imagenId))) {
-      throw new ErrorNegocio('REFERENCIA_INVALIDA', 'La imagen no existe.', HttpStatus.UNPROCESSABLE_ENTITY);
     }
 
     await this.sucursales.guardar(
@@ -68,7 +88,6 @@ export class SucursalesService {
         ciudad: d.ciudad,
         telefono: d.telefono,
         municipio: d.municipio,
-        imagen_id: d.imagenId,
         // Caja y salón leen el corte de la columna; el arqueo lee la tolerancia del parámetro
         hora_corte_jornada: new Date(`1970-01-01T${d.corteJornada}:00.000Z`),
         tolerancia_arqueo: d.toleranciaArqueo,
@@ -275,11 +294,16 @@ function aDetalle(s: SucursalFila): SucursalDetalle {
     telefono: s.telefono,
     municipio: s.municipio,
     zonaHoraria: s.zona_horaria,
-    imagenId: s.imagen_id,
-    imagen: s.imagen?.ruta ?? null,
-    imagenUrl: urlImagenProducto(s.imagen),
     corteJornada: s.hora_corte_jornada.toISOString().slice(11, 16),
     toleranciaArqueo: parametro(PARAMETRO_TOLERANCIA_ARQUEO, TOLERANCIA_ARQUEO_POR_DEFECTO),
     minutosCortesia: parametro(PARAMETRO_MINUTOS_CORTESIA, 0),
+  };
+}
+
+function aMarca(f: MarcaFila): MarcaNegocio {
+  return {
+    nombreComercial: f.nombre_comercial,
+    logoId: f.logo?.id ?? null,
+    logoUrl: urlImagenProducto(f.logo),
   };
 }

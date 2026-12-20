@@ -4,6 +4,7 @@ import { ErrorNegocio, NoEncontrado } from '../errors/error-negocio.js';
 import { ComprobantesModel, type TicketFila } from '../models/comprobantes.model.js';
 import type { CuentaFila, EmisorTicket } from '../models/cuentas.model.js';
 import type { ContextoSolicitud } from '../types/contexto-solicitud.js';
+import { urlImagenProducto } from '../utils/url-archivo.js';
 import { BitacoraService } from './bitacora.service.js';
 import { descuentosVigentes } from './cuentas.service.js';
 
@@ -63,11 +64,17 @@ export class ComprobantesService {
       modulo: 'cuentas', accion, entidad: 'comprobante', entidad_id: ticket.id,
       descripcion: `Ticket N.º ${ticket.numero} · copia ${vecesImpreso}`,
     });
+    const [ancho, opciones] = await Promise.all([
+      this.comprobantes.anchoPapel(ctx.sucursalId),
+      this.comprobantes.opcionesImpresion(ctx.organizacionId, ctx.sucursalId),
+    ]);
+    const { logo, ...visibles } = opciones;
     return {
       comprobanteId: ticket.id,
       numero: ticket.numero,
       vecesImpreso,
-      anchoPapel: (await this.comprobantes.anchoPapel(ctx.sucursalId)) === 'MM58' ? 58 : 80,
+      anchoPapel: ancho === 'MM58' ? 58 : 80,
+      opciones: { ...visibles, logoUrl: urlImagenProducto(logo) },
       contenido: ticket.contenido as unknown as ContenidoTicket,
     };
   }
@@ -87,6 +94,7 @@ export function armarTicket(
     numeroCuenta: cuenta.numero,
     // Una cuenta reabierta ya no está en su mesa: se toma la de su última partida
     mesa: cuenta.mesa?.nombre ?? cuenta.sesiones_mesa.at(-1)?.mesa?.nombre ?? null,
+    cliente: cuenta.cliente?.nombre ?? null,
     fecha: cobro.fecha.toISOString(),
     partidas: cuenta.sesiones_mesa
       .filter((s) => s.estado === 'FINALIZADA')

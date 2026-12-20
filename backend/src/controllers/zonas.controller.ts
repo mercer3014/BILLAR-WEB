@@ -1,9 +1,13 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Put } from '@nestjs/common';
 import {
+  actualizarTipoMesaSchema,
   actualizarZonaSchema,
+  crearTipoMesaSchema,
   crearZonaSchema,
   ordenarZonasSchema,
+  type ActualizarTipoMesa,
   type ActualizarZona,
+  type CrearTipoMesa,
   type CrearZona,
   type OrdenarZonas,
 } from '@taco/shared';
@@ -45,7 +49,10 @@ export class ZonasController {
   }
 }
 
-/** Catálogo de tipos de mesa, para el formulario de mesas. */
+/**
+ * Catálogo de tipos de mesa (Pool, Snooker, Consumo…). `GET /` da los activos para el
+ * formulario de mesas; `gestion` da todos. Crear y cambiar: el service exige propietario.
+ */
 @Requiere('mesas.editar')
 @Controller('tipos-mesa')
 export class TiposMesaController {
@@ -54,5 +61,24 @@ export class TiposMesaController {
   @Get()
   listar(@Contexto() ctx: ContextoSolicitud) {
     return this.zonas.tiposMesa(ctx);
+  }
+
+  @Get('gestion')
+  listarGestion(@Contexto() ctx: ContextoSolicitud) {
+    return this.zonas.tiposMesaGestion(ctx);
+  }
+
+  @Post()
+  crear(@Contexto() ctx: ContextoSolicitud, @Body(new ValidacionZod(crearTipoMesaSchema)) d: CrearTipoMesa) {
+    return this.zonas.crearTipoMesa(ctx, d);
+  }
+
+  @Patch(':id')
+  actualizar(
+    @Contexto() ctx: ContextoSolicitud,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ValidacionZod(actualizarTipoMesaSchema)) d: ActualizarTipoMesa,
+  ) {
+    return this.zonas.actualizarTipoMesa(ctx, id, d);
   }
 }

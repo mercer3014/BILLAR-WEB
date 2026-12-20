@@ -129,11 +129,11 @@ function ContenidoPanel({ focoId, onCerrar }: { focoId?: string; onCerrar: () =>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {c.mesaId ? (
-                    <Link href={`/salon/${c.mesaId}`} className="inline-flex min-h-[44px] items-center border border-[var(--linf)] px-3 py-2 text-xs font-semibold">
+                    <Link href={`/salon/${c.mesaId}`} className="inline-flex min-h-[var(--control-h)] items-center rounded-sm border border-[var(--linf)] px-3 py-2 text-xs font-semibold">
                       Ir a la mesa
                     </Link>
                   ) : null}
-                  <Boton variante="primario" className="!min-h-[44px] !px-3 !text-xs" onClick={() => setCobrando(c)}>
+                  <Boton variante="primario" className="!min-h-[var(--control-h)] !px-3 !text-xs" onClick={() => setCobrando(c)}>
                     Cobrar
                   </Boton>
                   {puede('cuentas.anular') ? (
