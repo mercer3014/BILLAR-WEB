@@ -38,7 +38,7 @@ type DialogoDetalle =
   | { tipo: 'cobrado'; resultado: ResultadoCobro }
   | { tipo: 'traspaso' }
   | { tipo: 'descuento' }
-  | { tipo: 'anular'; item: ItemCuentaDetalle }
+  | { tipo: 'anular'; items: ItemCuentaDetalle[]; etiqueta: string }
   | { tipo: 'precuenta' }
   | { tipo: 'dividir' };
 
@@ -81,6 +81,15 @@ export function PantallaDetalleMesa({ mesaId }: Props) {
     }
     return mapa;
   }, [cuenta.data?.items]);
+
+  const imagenesPorProducto = useMemo(() => {
+    const mapa = new Map<string, string>();
+    for (const p of productos.data ?? []) {
+      const ruta = p.imagenUrl ?? p.imagen;
+      if (ruta) mapa.set(p.id, ruta);
+    }
+    return mapa;
+  }, [productos.data]);
 
   const ejecutar = async (titulo: string, accion: () => Promise<void>) => {
     if (enCurso.current) return;
@@ -129,7 +138,7 @@ export function PantallaDetalleMesa({ mesaId }: Props) {
     });
   };
 
-  const restarItem = (item: ItemCuentaDetalle) => {
+  const restarItem = (item: ItemCuentaDetalle, cantidadGrupo: number) => {
     if (!cuentaId) return;
     if (item.cantidad > 1 && item.productoId) {
       void ejecutar('No se ajustó', async () => {
@@ -139,7 +148,14 @@ export function PantallaDetalleMesa({ mesaId }: Props) {
       });
       return;
     }
-    setDialogo({ tipo: 'anular', item });
+    if (item.cantidad === 1 && cantidadGrupo > 1) {
+      void ejecutar('No se ajustó', async () => {
+        const detalle = await anularItem(cuentaId, item.id, { motivo: 'Ajuste de cantidad' });
+        queryClient.setQueryData([...CLAVE_CUENTA, cuentaId], detalle);
+      });
+      return;
+    }
+    setDialogo({ tipo: 'anular', items: [item], etiqueta: item.descripcion });
   };
 
   const pausarOReanudar = async () => {
@@ -220,11 +236,18 @@ export function PantallaDetalleMesa({ mesaId }: Props) {
             mesa={mesa}
             desfaseMs={desfaseMs}
             detalle={detalle}
+            imagenesPorProducto={imagenesPorProducto}
             puedeAnular={puede('cuentas.anular_item')}
             enviando={enviando}
             onSumar={sumarItem}
             onRestar={restarItem}
-            onAnular={(item) => setDialogo({ tipo: 'anular', item })}
+            onAnular={(items) =>
+              setDialogo({
+                tipo: 'anular',
+                items,
+                etiqueta: items[0]?.descripcion ?? 'producto',
+              })
+            }
             onCobrar={() => setDialogo({ tipo: 'cobrar' })}
             onPreCuenta={() => setDialogo({ tipo: 'precuenta' })}
             onDescuento={() => setDialogo({ tipo: 'descuento' })}
@@ -303,13 +326,20 @@ export function PantallaDetalleMesa({ mesaId }: Props) {
       ) : null}
       {dialogo?.tipo === 'anular' ? (
         <DialogoMotivo
-          titulo={`Anular ${dialogo.item.descripcion}`}
-          mensaje="El producto vuelve al stock."
-          textoConfirmar="Anular ítem"
+          titulo={`Anular ${dialogo.etiqueta}`}
+          mensaje={
+            dialogo.items.length > 1
+              ? 'Todas las unidades de este producto vuelven al stock.'
+              : 'El producto vuelve al stock.'
+          }
+          textoConfirmar={dialogo.items.length > 1 ? 'Anular producto' : 'Anular ítem'}
           tituloError="No se anuló"
           modo="opciones-quitar-item"
           onConfirmar={async (motivo) => {
-            const detalleNuevo = await anularItem(cuentaId, dialogo.item.id, { motivo });
+            let detalleNuevo = detalle;
+            for (const it of dialogo.items) {
+              detalleNuevo = await anularItem(cuentaId, it.id, { motivo });
+            }
             queryClient.setQueryData([...CLAVE_CUENTA, cuentaId], detalleNuevo);
             invalidar();
             setDialogo(null);

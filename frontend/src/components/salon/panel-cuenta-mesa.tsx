@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import { useMemo } from 'react';
 import type { DetalleCuenta, ItemCuentaDetalle, MesaSalon } from '@taco/shared';
 import { Insignia } from '@/components/ui/insignia';
 import { Icono } from '@/components/ui/icono';
@@ -9,15 +10,26 @@ import { formatoBs } from '@/utils/formato';
 import { BloqueDetalleTiempo } from '@/components/salon/bloque-detalle-tiempo';
 import { numeroInsignia } from '@/utils/salon-vista';
 
+type GrupoConsumo = {
+  clave: string;
+  descripcion: string;
+  productoId: string | null;
+  precioUnitario: number;
+  cantidad: number;
+  subtotal: number;
+  items: ItemCuentaDetalle[];
+};
+
 type Props = {
   mesa: MesaSalon;
   desfaseMs: number;
   detalle: DetalleCuenta;
+  imagenesPorProducto?: ReadonlyMap<string, string>;
   puedeAnular: boolean;
   enviando: boolean;
   onSumar: (item: ItemCuentaDetalle) => void;
-  onRestar: (item: ItemCuentaDetalle) => void;
-  onAnular: (item: ItemCuentaDetalle) => void;
+  onRestar: (item: ItemCuentaDetalle, cantidadGrupo: number) => void;
+  onAnular: (items: ItemCuentaDetalle[]) => void;
   onCobrar: () => void;
   onPreCuenta: () => void;
   onDescuento: () => void;
@@ -29,6 +41,7 @@ export function PanelCuentaMesa({
   mesa,
   desfaseMs,
   detalle,
+  imagenesPorProducto,
   puedeAnular,
   enviando,
   onSumar,
@@ -39,8 +52,35 @@ export function PanelCuentaMesa({
   onDescuento,
 }: Props) {
   const partida = detalle.partidas.find((p) => p.estado === 'EN_JUEGO' || p.estado === 'PAUSADA');
-  const consumos = detalle.items.filter((i) => i.tipo !== 'TIEMPO');
-  const productos = consumos.reduce((n, i) => n + i.cantidad, 0);
+
+  // En la base cada toque crea una fila inmutable para el kardex; aquí se agrupan por producto para mostrar el contador real
+  const { grupos, productos } = useMemo(() => {
+    const mapa = new Map<string, GrupoConsumo>();
+    let totalCantidad = 0;
+    for (const item of detalle.items) {
+      if (item.tipo === 'TIEMPO') continue;
+      totalCantidad += item.cantidad;
+      const clave = `${item.productoId ?? item.descripcion}::${item.precioUnitario}`;
+      const existente = mapa.get(clave);
+      if (existente) {
+        existente.cantidad += item.cantidad;
+        existente.subtotal += item.subtotal;
+        existente.items.push(item);
+      } else {
+        mapa.set(clave, {
+          clave,
+          descripcion: item.descripcion,
+          productoId: item.productoId,
+          precioUnitario: item.precioUnitario,
+          cantidad: item.cantidad,
+          subtotal: item.subtotal,
+          items: [item],
+        });
+      }
+    }
+    return { grupos: [...mapa.values()], productos: totalCantidad };
+  }, [detalle.items]);
+
   const saldo = detalle.totales.saldo;
   const cliente = mesa.partida?.cliente ?? detalle.cliente?.nombre ?? null;
 
@@ -68,57 +108,61 @@ export function PanelCuentaMesa({
             partida={mesa.partida ?? undefined}
             desfaseMs={desfaseMs}
             totalTiempo={detalle.totales.tiempo}
-            className="my-2"
+            className="my-2 lg:hidden"
           />
         ) : null}
 
         <ul className="divide-y divide-[var(--lin)]">
-          {consumos.map((item) => (
-            <li key={item.id} className="flex flex-wrap items-center gap-2 py-2">
-              <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-sm bg-[var(--ele)]">
-                <Image src={IMAGEN_PRODUCTO} alt="" fill sizes="40px" className="object-cover" />
-              </div>
-              <div className="min-w-0 flex-1 basis-[calc(100%-3rem)] sm:basis-auto">
-                <p className="truncate text-sm font-semibold">{item.descripcion}</p>
-                <p className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--sec)]">
-                  <span>{formatoBs(item.precioUnitario)} c/u</span>
-                </p>
-              </div>
-              <div className="ml-auto flex w-full shrink-0 items-center justify-end gap-1 sm:w-auto">
-                <button
-                  type="button"
-                  className="flex min-h-[var(--control-h)] min-w-[var(--control-h)] items-center justify-center rounded-sm border border-[var(--linf)] disabled:opacity-40"
-                  disabled={enviando}
-                  aria-label="Quitar una unidad"
-                  onClick={() => onRestar(item)}
-                >
-                  <Icono nombre="menos" tamano={14} />
-                </button>
-                <span className="cifras-sm min-w-6 text-center tabular-nums">{item.cantidad}</span>
-                <button
-                  type="button"
-                  className="flex min-h-[var(--control-h)] min-w-[var(--control-h)] items-center justify-center rounded-sm border border-[var(--linf)] disabled:opacity-40"
-                  disabled={enviando}
-                  aria-label="Sumar una unidad"
-                  onClick={() => onSumar(item)}
-                >
-                  <Icono nombre="mas" tamano={14} />
-                </button>
-                <span className="cifras-sm min-w-16 shrink-0 text-right tabular-nums">{formatoBs(item.subtotal)}</span>
-                {puedeAnular ? (
+          {grupos.map((grupo) => {
+            const ultimo = grupo.items[grupo.items.length - 1]!;
+            const imagen = (grupo.productoId && imagenesPorProducto?.get(grupo.productoId)) || IMAGEN_PRODUCTO;
+            return (
+              <li key={grupo.clave} className="flex flex-wrap items-center gap-2 py-2">
+                <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-sm bg-[var(--ele)]">
+                  <Image src={imagen} alt="" fill sizes="40px" className="object-cover" />
+                </div>
+                <div className="min-w-0 flex-1 basis-[calc(100%-3rem)] sm:basis-auto">
+                  <p className="truncate text-sm font-semibold">{grupo.descripcion}</p>
+                  <p className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--sec)]">
+                    <span>{formatoBs(grupo.precioUnitario)} c/u</span>
+                  </p>
+                </div>
+                <div className="ml-auto flex w-full shrink-0 items-center justify-end gap-1 sm:w-auto">
                   <button
                     type="button"
-                    className="flex min-h-[var(--control-h)] min-w-[var(--control-h)] shrink-0 items-center justify-center text-[var(--sec)]"
+                    className="flex min-h-[var(--control-h)] min-w-[var(--control-h)] items-center justify-center rounded-sm border border-[var(--linf)] disabled:opacity-40"
                     disabled={enviando}
-                    aria-label={`Quitar ${item.descripcion}`}
-                    onClick={() => onAnular(item)}
+                    aria-label={`Quitar una unidad de ${grupo.descripcion}`}
+                    onClick={() => onRestar(ultimo, grupo.cantidad)}
                   >
-                    <Icono nombre="basurero" tamano={18} aria-hidden />
+                    <Icono nombre="menos" tamano={14} />
                   </button>
-                ) : null}
-              </div>
-            </li>
-          ))}
+                  <span className="cifras-sm min-w-6 text-center font-semibold tabular-nums">{grupo.cantidad}</span>
+                  <button
+                    type="button"
+                    className="flex min-h-[var(--control-h)] min-w-[var(--control-h)] items-center justify-center rounded-sm border border-[var(--linf)] disabled:opacity-40"
+                    disabled={enviando}
+                    aria-label={`Sumar una unidad de ${grupo.descripcion}`}
+                    onClick={() => onSumar(ultimo)}
+                  >
+                    <Icono nombre="mas" tamano={14} />
+                  </button>
+                  <span className="cifras-sm min-w-16 shrink-0 text-right tabular-nums">{formatoBs(grupo.subtotal)}</span>
+                  {puedeAnular ? (
+                    <button
+                      type="button"
+                      className="flex min-h-[var(--control-h)] min-w-[var(--control-h)] shrink-0 items-center justify-center text-[var(--sec)]"
+                      disabled={enviando}
+                      aria-label={`Quitar ${grupo.descripcion}`}
+                      onClick={() => onAnular(grupo.items)}
+                    >
+                      <Icono nombre="basurero" tamano={18} aria-hidden />
+                    </button>
+                  ) : null}
+                </div>
+              </li>
+            );
+          })}
         </ul>
       </div>
 
